@@ -284,6 +284,7 @@ const CFG = {
   fj40: { wb: 2.285, tyreYMax: 0.77, tyreZ: [-1.3, 1.6], tyre: /^M_3XE_TIRES$/, rim: /^WHEELS_3XE$/, disc: /^NESSUNO$/, paint: /^FJ_BODYPAINT2$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.3, 0.1], error: [0.002, 0.008] },
   etype: { wb: 2.44, rotX: true, flip: true, tyre: /^rubber___tires$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^body_color_xke$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.3, 0.1], error: [0.002, 0.008] },
   sec560: { wb: 2.85, clip: [1.1, 1.8, 2.7], rotX: true, flip: true, tyre: /^tyre$/, rim: /^rims_1$/, disc: /^NESSUNO$/, paint: /^body_color_1$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.3, 0.1], error: [0.002, 0.008] },
+  silvia: { wb: 2.475, flip: true, tyre: /^Tire$/, rim: /^Material\.001$/, disc: /^NESSUNO$/, paint: /^Primary_Body_Paint(\.001)?$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.3, 0.1], error: [0.002, 0.008] },
   brz: { wb: 2.57, tyre: /^Tire_DUNROP_BRZ$/, rim: /^Wheel_BBS$/, disc: /^Brake_Disc$/, paint: /^Car_Body_WR_Blue$/,
     drop: /^Belt$|^CockPit_|^INT_NET$|^Interia_|^Lumirank$|^material$|^BackMoniter$|^InteriaLabel$|^SteeringShaft1$|^SeatBelt$|^Steering$|^Glass_In$|^Wheel_Blur1$/, livery: /^PAINT$/, ratio: [0.3, 0.08], error: [0.0012, 0.005] },
 }[id];

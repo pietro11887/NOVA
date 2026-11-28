@@ -15,7 +15,8 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'panda3', 'f500n', 'seicento', 'mito', 'aygo', 'yaris3', 'corolla18', 'golf4', 'p107', 'ka2', 'transit', 'picanto', 'carisma', 'corsad', 'zafira', 'p206t', 'ptcruiser', 'corollah', 'megane06', 'bmw335t', 'saab93', 'bmw330', 'camry06', 'punto11', 'newbeetle',
   'tucson15', 'q7', 'countryman', 'tt', 'hondae', 'xclass', 'fiestan', 'kona', 'nv200', 'sprinter19', 'forester', 'a6c8', 'a4b5', 'aclass', 'c4lounge', 'x3', 'fox', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 's60r', 'e500', 'expert',
   'veloster', 'v40n', 'x2', 'modely', 'stelvio', 'imiev', 'ml250', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'c32', 'sonata', 'galant', 'hilux05', 'impala08', 'stinger', 'gladiator', 'lx570', 'z350', 'f150', 'verano', 'explorer16', 'magnum',
-  'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560'];
+  'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560',
+  'silvia'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
   if (s && (['f1', 'kart', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
@@ -776,6 +777,9 @@ export const ROAD_DB = {
     mass: 1305, torque: 353, rpm: 5500, idle: 750, gears: [9.23, 5.08, 3.49, 2.73], wheelR: 0.33, wb: 2.44, tw: 0.7, len: 4.45, wid: 1.75, cg: 0.46, CdA: 0.6, mu: 1.02, brake: 16500, drive: 'rwd', lsd: 0.1, paint: 0x5c9e8f, snd: ['eng-gt', 0.95] },
   sec560: { label: 'MERCEDES 560 SEC', year: 1986, short: '560 SEC', engine: 'V8 5,5 L · 4 marce automatico', hp: 300, kg: 1760, vmax: 250,
     mass: 1835, torque: 455, rpm: 5200, idle: 750, gears: [9.43, 6.18, 3.69, 2.56], wheelR: 0.34, wb: 2.85, tw: 0.78, len: 4.93, wid: 1.95, cg: 0.5, CdA: 0.68, mu: 1.02, brake: 23000, drive: 'rwd', lsd: 0.3, paint: 0x5e4f5a, snd: ['eng-v8', 0.7] },
+  // --- Nissan Silvia S13 ---
+  silvia: { label: 'NISSAN SILVIA S13', year: 1990, short: 'SILVIA S13', engine: '4 cilindri turbo 1,8 L CA18DET · 5 marce', hp: 172, kg: 1170, vmax: 225,
+    mass: 1245, torque: 226, rpm: 6800, idle: 900, gears: [13.42, 7.68, 5.3, 4.04, 3.4], wheelR: 0.31, wb: 2.475, tw: 0.73, len: 4.47, wid: 1.88, cg: 0.48, CdA: 0.63, mu: 1.0, brake: 15500, drive: 'rwd', lsd: 0.5, paint: null, snd: ['eng-gt', 1.2] },
 };
 // fisica completa di una stradale dai suoi dati
 function roadSpec(d) {
