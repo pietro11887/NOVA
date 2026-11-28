@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=245';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=245';
-import { SURF, SURF_PROPS } from './track.js?v=245';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=246';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=246';
+import { SURF, SURF_PROPS } from './track.js?v=246';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 import { WX, wetGrip } from './wx.js?v=d0b88a44';
 
@@ -220,6 +220,9 @@ export class CarPhysics {
 
     // --- comandi ---
     let throttle = inp.throttle, brake = inp.brake;
+    // freno a mano (stradali): blocca le ruote dietro e stacca la frizione, per le derapate
+    const hand = speed > 1 ? (inp.handbrake || 0) : 0;
+    this.handT = hand > 0.5 ? 1.2 : Math.max(0, (this.handT || 0) - dt);
     if (this.gear === -1) { const t = throttle; throttle = brake; brake = t; }
     // retromarcia automatica: freno tenuto a vettura ferma
     if (this.gear === 1 && speed < 0.8 && inp.brake > 0.5 && inp.throttle < 0.05) {
@@ -406,6 +409,8 @@ export class CarPhysics {
         drive += i === a0 ? -lock : lock;
       }
       let bf = brakeF * (front ? this.brakeBias : 1 - this.brakeBias) / 2;
+      const hb = !front && hand > 0 ? hand * Math.max(this.maxBrakeForce * 0.35, m * G * 0.8) : 0;
+      if (hb && driven) drive = 0;
       // gli aiuti elettronici non chiedono alla gomma più di quanto può dare (lasciando margine in curva)
       const fyPure = Fmax * Math.sin(1.65 * Math.atan(12 * Math.abs(alpha)));
       const fxAid = Math.sqrt(Math.max(0, Fmax * Fmax - fyPure * fyPure)) * 0.92 + Fmax * 0.06;
@@ -420,6 +425,7 @@ export class CarPhysics {
       const kap0 = (w.spin - vlong) / vRef;
       if (tcOn && kap0 > 0.13 && drive * Math.sign(vlong || 1) > 0) { drive *= Math.max(0, 1 - (kap0 - 0.13) * 8) * 0.6; w.tcActive = true; }
       if (absOn && Math.abs(vlong) > 1.5 && kap0 * Math.sign(vlong) < -0.13) { bf *= Math.max(0, 1 - (-kap0 * Math.sign(vlong) - 0.13) * 8) * 0.6; if (drive * Math.sign(vlong) < 0) drive = 0; }
+      bf += hb;
       // inerzia della ruota (riportata alla superficie del battistrada); quelle dietro trascinano anche il motore
       const Iw = this.wheelI + (front || this.shiftTimer > 0 ? 0 : 0.5 * this.engI * ratio * ratio / (this.R * this.R));
       // passo implicito (stabile anche con la ruota leggera): si linearizza la forza della gomma
@@ -493,7 +499,7 @@ export class CarPhysics {
     this.vx += fxw / m * dt;
     this.vz += fzw / m * dt;
     this.yawRate += Mz / this.Iz * dt;
-    if (A) this.arcadeAssist(dt, vxl);
+    if (A) this.arcadeAssist(dt, vxl, this.handT > 0 ? 1 - this.handT / 1.2 : 1);
     // smorzamento a bassa velocità (evita tremolii da fermi)
     if (speed < 0.4 && throttle < 0.05) { this.vx *= 0.9; this.vz *= 0.9; this.yawRate *= 0.9; }
     this.yaw += this.yawRate * dt;
@@ -520,8 +526,8 @@ export class CarPhysics {
 
   // arcade: la vettura non ruota più di quanto chiede lo sterzo e va dove punta
   // (stile iRacing Arcade: ci si gira solo con le ruote posteriori sull'erba o sulla ghiaia)
-  arcadeAssist(dt, vxl) {
-    if (vxl < 4) return;
+  arcadeAssist(dt, vxl, kHand = 1) {
+    if (vxl < 4 || kHand <= 0) return;   // (freno a mano: la derapata si lascia fare, poi l'aiuto torna piano)
     const offRear = [2, 3].some(k => { const t = this.wheels[k].sf.type; return t === SURF.GRASS || t === SURF.GRAVEL; });
     if (offRear) return;
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
@@ -530,7 +536,7 @@ export class CarPhysics {
     const beta = Math.atan2(Math.abs(vlat), Math.abs(vlon));
     if (beta < 0.12) return;                 // curva normale: nessun intervento
     // sbandata vera: la rotazione torna verso quella chiesta dallo sterzo e la vettura si raddrizza
-    const k = Math.min(1, (beta - 0.12) / 0.15);
+    const k = Math.min(1, (beta - 0.12) / 0.15) * kHand;
     const rT = vxl * Math.tan(this.steer) / (this.a + this.b);
     this.yawRate += (rT - this.yawRate) * Math.min(1, dt * 6 * k);
     const maxLat = Math.tan(0.12) * Math.abs(vlon);

@@ -3,8 +3,9 @@
 export class Input {
   constructor() {
     this.keys = new Set();
-    this.touch = { left: false, right: false, gas: false, brake: false };
-    this.state = { throttle: 0, brake: 0, steer: 0, shiftUp: false, shiftDown: false };
+    this.touch = { left: false, right: false, gas: false, brake: false, hand: false };
+    this.roadPad = false;   // stradali: tasto B del pad = freno a mano (la telecamera passa a R3)
+    this.state = { throttle: 0, brake: 0, steer: 0, handbrake: 0, shiftUp: false, shiftDown: false };
     this.pressed = new Set();   // tasti premuti in questo frame (eventi singoli)
     this.usingPad = false;
     // sterzo col giroscopio
@@ -79,6 +80,7 @@ export class Input {
     let tThr = (k.has('ArrowUp') || k.has('KeyW') || this.touch.gas) ? 1 : 0;
     let tBrk = (k.has('ArrowDown') || k.has('KeyS') || this.touch.brake) ? 1 : 0;
     let tSteer = ((k.has('ArrowRight') || k.has('KeyD') || this.touch.right) ? 1 : 0) - ((k.has('ArrowLeft') || k.has('KeyA') || this.touch.left) ? 1 : 0);
+    let tHand = (k.has('Space') || this.touch.hand) ? 1 : 0;
     st.shiftUp = this.consume('KeyE') || this.consume('ShiftRight');
     st.shiftDown = this.consume('KeyQ') || this.consume('ControlRight');
 
@@ -102,7 +104,8 @@ export class Input {
       if (edge(0) || edge(5)) st.shiftUp = true;
       if (edge(2) || edge(4)) st.shiftDown = true;
       if (edge(3)) this.pressed.add('KeyR');
-      if (edge(1)) this.pressed.add('KeyC');
+      if (this.roadPad) { if (btn(1)) tHand = 1; if (edge(11)) this.pressed.add('KeyC'); }
+      else if (edge(1)) this.pressed.add('KeyC');
       if (edge(9)) this.pressed.add('Escape');
       if (edge(8) || edge(10)) this.pressed.add('KeyB');   // Overtake Mode
       if (edge(12)) this.pressed.add('KeyX');            // box
@@ -113,6 +116,7 @@ export class Input {
       break;
     }
 
+    st.handbrake = tHand;
     const tiltS = this.touchMode && this.tiltEnabled ? this.tiltSteer() : null;
     if (tiltS !== null && tSteer === 0) {
       st.steer += (tiltS - st.steer) * Math.min(1, dt * 15);

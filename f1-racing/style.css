@@ -109,6 +109,12 @@ body.touch #topButtons, body.touch .timing, body.touch #minimap { z-index: 3; }
 body.touch #hud > *:not(#touch) { pointer-events: none; }
 body.touch #topButtons { pointer-events: auto !important; }
 
+/* freno a mano (solo stradali): sopra i pedali, a destra */
+#touch .handBtn { display: none; position: absolute; z-index: 2; right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 128px); width: 88px; height: 54px; border-radius: 14px; pointer-events: auto; touch-action: none; border: 2px solid rgba(255,196,0,0.85); background: rgba(10,12,18,0.45); color: #fff; font-family: var(--font); font-weight: 900; font-size: 11px; letter-spacing: 1px; line-height: 1.15; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+body.road-car #touch .handBtn { display: block; }
+body.steer-tilt #touch .handBtn { right: auto; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px); }
+#touch .handBtn.on { background: rgba(255,196,0,0.4); transform: scale(0.95); }
+body.road-car.steer-buttons.touch .dash { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 190px); }
 #rotate { z-index: 20; background: var(--bg); }
 .rotateBox { text-align: center; max-width: 340px; }
 .rotateBox p { color: var(--muted); line-height: 1.45; }
