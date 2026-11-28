@@ -819,66 +819,6 @@
   ],
   "short": "DAYTONA 500"
  },
- "biella": {
-  "name": "Biella Città",
-  "lat": 45.5555,
-  "lon": 8.0535,
-  "half": 1100,
-  "length": 3200,
-  "dir": "cw",
-  "hw": 4.6,
-  "climate": "piemonte",
-  "street": true,
-  "city": true,
-  "place": "Italia · Biella",
-  "flag": [
-   "#c8102e",
-   "#ffffff",
-   "#1e5bd6"
-  ],
-  "km": "3,6",
-  "corners": 16,
-  "info": "Il giro di Biella: l'ITIS Quintino Sella, il mercato e lo skate park con il Joker, lo stadio Vittorio Pozzo e la Banca Sella",
-  "fans": [
-   "ita",
-   "ita",
-   "ita",
-   "ita",
-   "ita",
-   "ita"
-  ],
-  "short": "BIELLA",
-  "pit_synth": true,
-  "max_grade": 0.18,
-  "bmax": 4000,
-  "bmax_d": 1200,
-  "waypoints": [
-   [
-    45.55966,
-    8.04762
-   ],
-   [
-    45.55865,
-    8.04753
-   ],
-   [
-    45.5508,
-    8.0593
-   ],
-   [
-    45.5535,
-    8.0585
-   ],
-   [
-    45.5606,
-    8.0542
-   ]
-  ],
-  "start_ll": [
-   45.5585,
-   8.052
-  ]
- },
  "autostrada": {
   "name": "Autostrada",
   "short": "AUTOSTRADA",
