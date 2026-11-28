@@ -1,39 +1,39 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=248';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=248';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=248';
+import { Track, SURF } from './track.js?v=249';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=249';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=249';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=248';
-import { BakuScenery } from './sceneryBaku.js?v=248';
-import { SpaScenery } from './scenerySpa.js?v=248';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=248';
-import { loadGT, createGT, gtReady, loadKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=248';
-import { SafetyCar } from './safetyCar.js?v=248';
-import { CarPhysics } from './physics.js?v=248';
+import { Scenery, ENV } from './scenery.js?v=249';
+import { BakuScenery } from './sceneryBaku.js?v=249';
+import { SpaScenery } from './scenerySpa.js?v=249';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=249';
+import { loadGT, createGT, gtReady, loadKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=249';
+import { SafetyCar } from './safetyCar.js?v=249';
+import { CarPhysics } from './physics.js?v=249';
 import { Input } from './input.js?v=383bfd58';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=248';
-import { WallMarks } from './wallMarks.js?v=248';
+import { BakuFx } from './bakuFx.js?v=249';
+import { WallMarks } from './wallMarks.js?v=249';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=248';
+import { Sound } from './audio.js?v=249';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=248';
-import { RacingLine } from './racingLine.js?v=248';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=248';
-import { Traffic, LANES } from './traffic.js?v=248';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=249';
+import { RacingLine } from './racingLine.js?v=249';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=249';
+import { Traffic, LANES } from './traffic.js?v=249';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=248';
-import { PitCrew } from './pitCrew.js?v=248';
-import { buildGrassTufts } from './grassTufts.js?v=248';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=248';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=248';
-import { COMPOUNDS } from './physics.js?v=248';
-import { AIDriver } from './ai.js?v=248';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=248';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=248';
+import { PitLane, PitStop } from './pit.js?v=249';
+import { PitCrew } from './pitCrew.js?v=249';
+import { buildGrassTufts } from './grassTufts.js?v=249';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=249';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=249';
+import { COMPOUNDS } from './physics.js?v=249';
+import { AIDriver } from './ai.js?v=249';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=249';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=249';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_NASCAR || IS_ROAD;
@@ -66,7 +66,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=248';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=249';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -92,14 +92,14 @@ if (settings.raceBots > MAX_BOTS) { settings.raceBots = MAX_BOTS; settings.raceS
 try {
   if (!sessionStorage.getItem('novaf1.opened')) {
     sessionStorage.setItem('novaf1.opened', '1');
-    const pool = TRACKS.filter(t => t.id !== 'nordschleife' && t.id !== 'autostrada' && t.id !== settings.track);
+    const pool = TRACKS.filter(t => t.id !== 'nordschleife' && t.id !== 'autostrada' && !t.freeOnly && t.id !== settings.track);
     if (pool.length) { settings.track = pool[Math.floor(Math.random() * pool.length)].id; store.set('novaf1.settings', settings); }
   }
   // l'autostrada (33 km) si costruisce solo quando serve davvero: si sta entrando in guida libera
   // (in tutti gli altri ricaricamenti, per esempio cambiando vettura o tornando al menu, una pista leggera)
   const nx = sessionStorage.getItem('novaf1.next');
-  if (settings.track === 'autostrada' && !(settings.free && ['setup', 'hub', 'trial', 'race', 'replay'].includes(nx))) {
-    const pool = TRACKS.filter(t => t.id !== 'nordschleife' && t.id !== 'autostrada');
+  if ((settings.track === 'autostrada' || settings.track === 'citta') && !(settings.free && ['setup', 'hub', 'trial', 'race', 'replay'].includes(nx))) {
+    const pool = TRACKS.filter(t => t.id !== 'nordschleife' && t.id !== 'autostrada' && !t.freeOnly);
     if (pool.length) { settings.track = pool[Math.floor(Math.random() * pool.length)].id; store.set('novaf1.settings', settings); }
   }
 } catch (e) { /* niente */ }
@@ -288,13 +288,17 @@ let perfAvg = 1 / 60, perfSlow = false, shadowTick = 0;
 const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE.Vector3(), sunUp = new THREE.Vector3(0, 1, 0);
 
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
-if (settings.track === 'baku') {
+let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
+if (settings.track === 'citta') {
+  try { CITY = await import('./city.js?v=249'); selectTrack(CITY.cityTrackDef()); }
+  catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
+} else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
   catch (e) { console.warn('Baku non caricata', e); settings.track = 'nova'; }
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=248`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=249`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -305,7 +309,8 @@ if (settings.track === 'baku') {
 }
 const keyOf = id => (id && id !== 'nova' ? '.' + id : '') + CLS_KEY;
 const trackKey = keyOf(settings.track);   // record separati per circuito e categoria
-const track = new Track();
+const track = CITY ? new CITY.CityTrack() : new Track();
+document.body.classList.toggle('town', !!TRACK.town);
 // Baku e Nova: luce del tramonto: sole basso e caldo, ombre lunghe, cielo che sfuma nell'arancio,
 // foschia dorata in lontananza (in campagna il terreno riflette una luce più verde e si vede più lontano)
 const SUNSET = !TRACK.model && settings.tod === 'sunset';
@@ -323,6 +328,9 @@ const LOOKS = {
   // Baku: luce calda del Caspio, polvere chiara nell'aria, pietra calcarea luminosa
   baku: { top: 0x3f7cc4, hor: 0xd3d0c6, sunC: 0xffeed4, sun: 3.4, sky: 0xc8d8ea, gnd: 0x7d7466, hemi: 0.85, fog: [0xd2cfc5, 420, 2900], exp: 0.98,
     grade: { sat: 0.95, con: 1.08, lift: 0.01, shadow: [0.96, 1.0, 1.05], high: [1.05, 1.0, 0.94] } },
+  // Nova City: luce del Mediterraneo, aria limpida sul mare
+  citta: { top: 0x3478c8, hor: 0xcfdbe6, sunC: 0xfff0da, sun: 3.4, sky: 0xc8dbef, gnd: 0x6f6a5e, hemi: 0.88, fog: [0xcfd9e2, 500, 3400], exp: 1.0,
+    grade: { sat: 0.97, con: 1.07, lift: 0.008, shadow: [0.96, 1.0, 1.05], high: [1.04, 1.0, 0.95] } },
   // Nova: pomeriggio limpido
   nova: { top: 0x2c68bf, hor: 0xb6cbe0, sunC: 0xfff1de, sun: 3.3, sky: 0xc6dcf5, gnd: 0x5c6844, hemi: 0.9, fog: [0xb8cbdf, 600, 3800], exp: 1.0,
     grade: { sat: 0.94, con: 1.06, lift: 0.008, shadow: [0.96, 1.0, 1.05], high: [1.04, 1.0, 0.96] } },
@@ -387,7 +395,9 @@ if (NIGHT) {
   hemi.color.set(0x3a4766); hemi.groundColor.set(0x1c1a17); hemi.intensity = 0.62;
   scene.fog = new THREE.Fog(ENV.horizon, 140, 1300);
   renderer.toneMappingExposure = 1.05;
-  try { nightShading(track); } catch (e) { console.warn('luce notturna non disponibile', e); }
+  // città: niente fari da stadio, luna e lampioni
+  if (TRACK.town) { sun.intensity = 0.5; hemi.intensity = 0.55; scene.fog = new THREE.Fog(ENV.horizon, 120, 1600); }
+  else try { nightShading(track); } catch (e) { console.warn('luce notturna non disponibile', e); }
 }
 const NIGHT_GRADE = { sat: 0.92, con: 1.1, lift: 0.0, shadow: [0.9, 0.96, 1.1], high: [1.05, 1.0, 0.94] };
 document.body.classList.toggle('wet', WET);
@@ -456,7 +466,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v248 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v249 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -473,9 +483,9 @@ function build() {
   track.quality = QS;
   track.tod = SUNSET ? 'sunset' : NIGHT ? 'night' : 'day';
   scene.add(track.build(renderer));
-  scenery = new (TRACK.meta ? RealScenery : TRACK.id === 'spa' ? SpaScenery : track.street ? BakuScenery : Scenery)(scene, track, renderer, QS);
+  scenery = new (CITY ? CITY.CityScenery : TRACK.meta ? RealScenery : TRACK.id === 'spa' ? SpaScenery : track.street ? BakuScenery : Scenery)(scene, track, renderer, QS);
   scenery.build();
-  if (NIGHT) addNightLights(scene, track, scenery);
+  if (NIGHT && !TRACK.town) addNightLights(scene, track, scenery);
   try { landmarks = addLandmarks(scene, TRACK.id, scenery, track, NIGHT); } catch (e) { console.warn('monumenti non disponibili', e); }
 
   // riflessi ambientali generati dal cielo
@@ -524,13 +534,13 @@ function build() {
   pitCrew = new PitCrew(scene);
   racingLine = new RacingLine(track);
   // traiettoria gommata (le piste da modello 3D ce l'hanno già)
-  if (!TRACK.model && !TRACK.highway) scene.add(racingLine.buildRubber());
+  if (!TRACK.model && !TRACK.highway && !TRACK.town) scene.add(racingLine.buildRubber());
   // ultra: erba vera (ciuffi di fili d'erba in 3D) sul prato ai bordi della pista
-  if (ULTRA && !TRACK.model) { tufts = buildGrassTufts(track, 150000); if (tufts) scene.add(tufts); }
+  if (ULTRA && !TRACK.model && !TRACK.town) { tufts = buildGrassTufts(track, 150000); if (tufts) scene.add(tufts); }
   // asfalto e bordi "vissuti": gomma sporca, segni di frenata, terra fuori pista
-  if (!TRACK.model && !TRACK.highway) scene.add(buildTrackDetail(track, racingLine, KERB_WIDTH));
+  if (!TRACK.model && !TRACK.highway && !TRACK.town) scene.add(buildTrackDetail(track, racingLine, KERB_WIDTH));
   scene.add(racingLine.build());
-  if (!TRACK.model) bakuFx = new BakuFx(scene, track, racingLine, scenery, { high: HIQ });
+  if (!TRACK.model && !TRACK.town) bakuFx = new BakuFx(scene, track, racingLine, scenery, { high: HIQ });
   phys = new CarPhysics(track);
   phys.on('impact', onImpact);
   particles = new Particles(scene);
@@ -887,21 +897,21 @@ function startGame() {
   if (FREE()) {
     // guida libera: si parte nella corsia di destra a 90 km/h, niente tempi a schermo
     document.body.classList.add('free-drive');
-    const i0 = Math.round(track.count * 0.03), sm = track.samples[i0], v0 = 25;
-    phys.reset(i0, LANES[2], true); phys.vx = sm.tx * v0; phys.vz = sm.tz * v0;
+    const i0 = Math.round(track.count * 0.03), sm = track.samples[i0], v0 = TRACK.town ? 8 : 25;
+    phys.reset(i0, TRACK.town ? -4 : LANES[2], true); phys.vx = sm.tx * v0; phys.vz = sm.tz * v0;
     for (const w of phys.wheels) w.spin = v0;
     const rpmAt = g => v0 / phys.R * phys.gears[g - 1] / phys.gearLong * 60 / (2 * Math.PI);
     let g = 1; while (g < phys.gears.length && rpmAt(g) > phys.maxRpm * 0.7) g++;
     phys.gear = g; phys.rpm = Math.min(phys.maxRpm * 0.9, rpmAt(g));
     camState.init = false;
-    if (settings.traffic !== false) spawnTraffic();
-    showBanner('GUIDA LIBERA · BUON VIAGGIO', 'green', 2.5);
+    if (settings.traffic !== false && !TRACK.town) spawnTraffic();
+    showBanner(TRACK.town ? 'NOVA CITY · GIRA DOVE VUOI' : 'GUIDA LIBERA · BUON VIAGGIO', 'green', 2.5);
     return;
   }
   showBanner('GIRO DI LANCIO · IL TEMPO PARTE AL TRAGUARDO', 'green', 2.5);
 }
 // traffico dell'autostrada: utilitarie (le stradali piccole), leggere per i bot
-const FREE = () => !!(settings.free && TRACK.highway);
+const FREE = () => !!(settings.free && (TRACK.highway || TRACK.town));
 async function spawnTraffic() {
   const kinds = ['uno', 'yar', 'mul', 'panda', 'punto', 'golf', 'fiesta', 'corsa', 'clio', 'e46', 'polo', 'sandero', 'focus', 'a3', 'c63', 'f500', 'c2cv', 'tipo', 'passat', 'octavia', 'qashqai', 'tesla', 'ducato', 'mini', 'civic', 'corolla', 'jeep', 'megane', 'ypsilon', 'prius', 'duster', 'evoque', 'e30', 'golf1', 'golf2', 'beetle', 'e320', 'm190e', 'townace', 'express', 'quattro', 'polo11', 'a4', 'bravo', 'vwup', 'twingo', 'p3008', 'c15', 'smart', 'panda3', 'f500n', 'seicento', 'mito', 'aygo', 'yaris3', 'corolla18', 'golf4', 'p107', 'ka2', 'transit', 'picanto', 'zafira', 'p206t', 'megane06', 'punto11', 'bmw330', 'corollah', 'tucson15', 'countryman', 'fiestan', 'nv200', 'sprinter19', 'a4b5', 'aclass', 'c4lounge', 'fox', 'tonale', 'renegade', 'gla', 'rav4', 'e500', 'expert', 'v40n', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'sonata', 'galant', 'hilux05', 'impala08', 'f150', 'verano', 'explorer16', 'x4', 'cls250', 'model3n', 'wrv', 'swift04', 'b740', 'escalade', 'e150'];
   try { await Promise.all(kinds.map(k => loadKind(k))); } catch (e) { return; }
@@ -1055,7 +1065,7 @@ function physicsStep(inp, h = DT) {
     if (race.player.finishT == null) raceSectors(sPrev, phys.prCG.s);
     return;
   }
-  if (trialCar && trialPit(h, sPrev)) return;
+  if (trialCar && !TRACK.town && trialPit(h, sPrev)) return;
   phys.step(h, cmd);
   timing(sPrev, phys.prCG.s);
   arcadeRescue(h);
@@ -1079,7 +1089,7 @@ function arcadeCut() {
 // arcade: fermi fuori pista o finiti lontano dalla strada → rimessi in pista da soli
 var arcOffT = 0;
 function arcadeRescue(dt) {
-  if (!ARC() || phys.inPit || dnfTimer >= 0) { arcOffT = 0; return; }
+  if (!ARC() || phys.inPit || dnfTimer >= 0 || TRACK.town) { arcOffT = 0; return; }
   const pr = phys.prCG, sm = track.samples[pr.i0 ?? pr.i];
   const edge = (pr.d > 0 ? sm.hwL : sm.hwR) ?? sm.hw;
   const off = Math.abs(pr.d) - edge;
@@ -2561,6 +2571,8 @@ function showResults() {
 
 // pezzo di pista attorno alla vettura, girato nel senso di marcia (in basso a sinistra, come in F1 25)
 var localMap = null;
+let TOWN_MAP = null;
+function townMapCanvas(tr) { return TOWN_MAP || (TOWN_MAP = Minimap.prototype.townMapOld.call({ track: tr })); }
 class LocalMap {
   constructor(cv, track) { this.cv = cv; this.track = track; this.ctx = cv.getContext('2d'); this.resize(); }
   resize() {
@@ -2572,6 +2584,17 @@ class LocalMap {
     const g = this.ctx, dpr = this.dpr, W = this.w * dpr, H = this.h * dpr;
     g.clearRect(0, 0, W, H);
     const tr = this.track, S = tr.samples, n = tr.count, i0 = p.prCG.i;
+    if (tr.town) {
+      // città: la pianta delle vie intorno, girata nel verso di marcia (si vede più avanti che dietro)
+      const B = townMapCanvas(tr), ahead = 300, behind = 90, k = H / ((ahead + behind) * B.K), oy = H * (ahead / (ahead + behind));
+      g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+      g.translate(W / 2, oy); g.rotate(-Math.PI / 2 - p.yaw); g.scale(k, k);
+      g.globalAlpha = 0.92; g.drawImage(B.c, -(p.x - B.X0) * B.K, -(p.z - B.Z0) * B.K);
+      g.restore();
+      g.fillStyle = '#ff8a1c'; g.strokeStyle = '#000'; g.lineWidth = 1.5 * dpr;
+      const sz = 6 * dpr; g.beginPath(); g.moveTo(W / 2, oy - sz); g.lineTo(W / 2 + sz * 0.7, oy + sz * 0.7); g.lineTo(W / 2, oy + sz * 0.3); g.lineTo(W / 2 - sz * 0.7, oy + sz * 0.7); g.closePath(); g.fill(); g.stroke();
+      return;
+    }
     const ahead = 420, behind = 110, sc = H / (ahead + behind);
     const phi = -Math.PI / 2 - p.yaw, cf = Math.cos(phi), sf = Math.sin(phi);
     const ox = W / 2, oy = H * (ahead / (ahead + behind));
@@ -2611,6 +2634,7 @@ class Minimap {
     this.w = Math.max(50, r.width); this.h = Math.max(40, r.height);
     this.cv.width = this.off.width = this.w * dpr; this.cv.height = this.off.height = this.h * dpr;
     this.dpr = dpr;
+    if (this.track.town) { this.townMap(); return; }
     const S = this.track.samples;
     let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
     S.forEach(s => { minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x); minZ = Math.min(minZ, s.z); maxZ = Math.max(maxZ, s.z); });
@@ -2634,7 +2658,53 @@ class Minimap {
     const [sx, sy] = this.map(S[0].x, S[0].z);
     g.fillStyle = '#fff'; g.fillRect(sx - 2 * dpr, sy - 5 * dpr, 4 * dpr, 10 * dpr);
   }
+  // città: mappa delle vie disegnata una volta (1 px = 1,5 m), poi si mostra la zona intorno alla vettura
+  townMap() { if (!this.big) this.big = townMapCanvas(this.track); }
+  townMapOld() {
+    const W = this.track.world, X0 = -1250, Z0 = -1000, K = 1 / 1.5;
+    const c = document.createElement('canvas'); c.width = Math.round(2500 * K); c.height = Math.round(1550 * K);
+    const g = c.getContext('2d');
+    g.fillStyle = '#44663a'; g.fillRect(0, 0, c.width, c.height);
+    // mare
+    g.fillStyle = '#2f6f92'; g.beginPath(); g.moveTo(0, c.height);
+    for (let x = -1250; x <= 1250; x += 20) g.lineTo((x - X0) * K, (W.seaZ(x) - Z0) * K);
+    g.lineTo(c.width, c.height); g.fill();
+    // isolati
+    for (const b of W.blocks) {
+      g.fillStyle = b.lot === 'park' || b.garden ? '#4f7a43' : b.lot === 'yard' ? '#3a3f45' : b.lot === 'prom' ? '#8c8676' : '#6b6a68';
+      g.beginPath(); b.poly.forEach(([x, z], i) => (i ? g.lineTo((x - X0) * K, (z - Z0) * K) : g.moveTo((x - X0) * K, (z - Z0) * K))); g.closePath(); g.fill();
+    }
+    g.fillStyle = 'rgba(52,50,54,0.95)';
+    for (const b of W.buildings) {
+      const cs = Math.cos(b.rot), sn = Math.sin(b.rot);
+      g.beginPath();
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], i) => { const x = b.x + u * b.w / 2 * cs - v * b.d / 2 * sn, z = b.z + u * b.w / 2 * sn + v * b.d / 2 * cs; i ? g.lineTo((x - X0) * K, (z - Z0) * K) : g.moveTo((x - X0) * K, (z - Z0) * K); });
+      g.closePath(); g.fill();
+    }
+    // strade
+    g.lineCap = g.lineJoin = 'round';
+    for (const pass of [0, 1]) for (const r of W.roads) {
+      g.strokeStyle = pass ? (r.kind === 'avenue' || r.kind === 'lungo' ? '#ffe7a3' : '#ffffff') : 'rgba(0,0,0,0.55)';
+      g.lineWidth = Math.max(2, (r.hw * 2 + (pass ? 0 : 3)) * K);
+      g.beginPath(); r.pts.forEach(([x, z], i) => (i ? g.lineTo((x - X0) * K, (z - Z0) * K) : g.moveTo((x - X0) * K, (z - Z0) * K))); g.stroke();
+    }
+    return { c, X0, Z0, K };
+  }
+  drawTown(p) {
+    const g = this.ctx, B = this.big, w = this.cv.width, h = this.cv.height, dpr = this.dpr;
+    g.clearRect(0, 0, w, h);
+    g.save();
+    g.beginPath(); g.rect(0, 0, w, h); g.clip();
+    // la zona intorno alla vettura (circa 400 m), girata: in alto c'è la direzione in cui si va
+    const span = 420, k = Math.min(w, h) / (span * B.K);
+    g.translate(w / 2, h * 0.62); g.rotate(-Math.PI / 2 - p.yaw); g.scale(k, k);
+    g.drawImage(B.c, -(p.x - B.X0) * B.K, -(p.z - B.Z0) * B.K);
+    g.restore();
+    g.fillStyle = '#ff8a1c'; g.strokeStyle = '#000'; g.lineWidth = 1.5 * dpr;
+    g.beginPath(); const cx = w / 2, cy = h * 0.62, sz = 7 * dpr; g.moveTo(cx, cy - sz); g.lineTo(cx + sz * 0.7, cy + sz * 0.7); g.lineTo(cx, cy + sz * 0.3); g.lineTo(cx - sz * 0.7, cy + sz * 0.7); g.closePath(); g.fill(); g.stroke();
+  }
   draw(p, ghost, bots) {
+    if (this.big) { this.drawTown(p); return; }
     const g = this.ctx;
     g.clearRect(0, 0, this.cv.width, this.cv.height);
     g.drawImage(this.off, 0, 0);
@@ -3524,7 +3594,8 @@ let wizTrack = settings.track;
 function renderTrackList() {
   const box = $('trackCards');
   box.innerHTML = '';
-  for (const t of TRACKS) {
+  // guida libera: solo i posti per girare liberi (autostrada e città); nelle gare la città non c'è
+  for (const t of TRACKS.filter(t => (settings.free ? t.id === 'autostrada' || t.freeOnly : !t.freeOnly))) {
     const b = document.createElement('button');
     b.className = 'trackCardBig' + (t.id === wizTrack ? ' sel' : '');
     b.dataset.track = t.id;
@@ -3545,7 +3616,7 @@ function renderTrackList() {
   const sel = box.querySelector('.sel'); if (sel) requestAnimationFrame(() => sel.scrollIntoView({ inline: 'center', block: 'nearest' }));
   if (!box.dataset.wheel) { box.dataset.wheel = 1; box.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); }
 }
-function openTrackPage() { if (settings.free) { wizTrack = 'autostrada'; trackContinue(); return; } wizTrack = settings.track; renderTrackList(); showMenuPage('menuTrack'); }
+function openTrackPage() { if (settings.free) { wizTrack = settings.track === 'citta' ? 'citta' : 'autostrada'; renderTrackList(); showMenuPage('menuTrack'); return; } wizTrack = settings.track; renderTrackList(); showMenuPage('menuTrack'); }
 function trackContinue() {
   if (wizTrack !== settings.track) {
     settings.track = wizTrack; saveSettings();
@@ -3601,7 +3672,7 @@ function setRows() {
     R.push({ l: 'ORA DEL GIORNO', v: TOD_NAME[S.tod] || 'GIORNO', s: 'giorno, tramonto o notturna coi fari', f: () => { S.tod = nextTod(S.tod); pendingReload = true; } });
     R.push({ l: 'METEO', v: WX_NAMES[S.weather || 'dry'], s: S.weather === 'heavy' ? 'tanta acqua: gomme da bagnato, spruzzi, poca visibilità' : S.weather === 'light' ? 'pista umida: gomme intermedie' : 'pista asciutta, gomme slick',
       f: d => { S.weather = cyc(['dry', 'light', 'heavy'], S.weather || 'dry', d); S.raceTyre = S.weather === 'heavy' ? 'W' : S.weather === 'light' ? 'I' : 'M'; pendingReload = true; } });
-    if (trial && settings.free) R.push({ l: 'TRAFFICO', v: S.traffic !== false ? 'SÌ · MACCHINE IN CORSIA' : 'NO · DA SOLO', s: S.traffic !== false ? 'utilitarie che viaggiano nelle tre corsie, piano a destra e veloci a sinistra' : 'l\'autostrada tutta per te', f: () => { S.traffic = S.traffic === false; } });
+    if (trial && settings.free && settings.track !== 'citta') R.push({ l: 'TRAFFICO', v: S.traffic !== false ? 'SÌ · MACCHINE IN CORSIA' : 'NO · DA SOLO', s: S.traffic !== false ? 'utilitarie che viaggiano nelle tre corsie, piano a destra e veloci a sinistra' : 'l\'autostrada tutta per te', f: () => { S.traffic = S.traffic === false; } });
     if (trial && !settings.free) R.push({ l: 'FANTASMA DEL RECORD', v: S.ghost ? 'SÌ' : 'NO', s: 'la vettura trasparente del tuo giro migliore', f: () => { S.ghost = !S.ghost; } });
   } else if (setTab === 'week') {
     R.push({ l: 'FORMATO DEL WEEKEND', v: S.weekend === 'osq' ? 'QUALIFICA SECCA + GARA' : 'SOLO GARA', s: S.weekend === 'osq' ? 'un solo giro lanciato decide la griglia' : 'scegli tu la posizione di partenza', f: () => { S.weekend = S.weekend === 'osq' ? 'race' : 'osq'; } });
@@ -3645,14 +3716,14 @@ function refreshRaceSetup() {
   const sw = tm ? `<i class="sw" style="background:linear-gradient(135deg, ${tm.colors[0]} 0 55%, ${tm.colors[1]} 55% 80%, ${tm.colors[2]} 80%)"></i>` : '';
   $('setSide').innerHTML = `<svg viewBox="0 0 220 120" aria-hidden="true"><path d="${d}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
     <b>${track.name.toUpperCase()}</b><span class="who">${sw}${who}</span>
-    ${settings.free ? `<span class="sum">Guida libera · ${S.traffic !== false ? 'nel traffico' : 'da solo'} · niente tempi</span>` : trial ? '<span class="sum">Prova a tempo · giri liberi contro il tuo record</span>' : `<span class="sum">${S.weekend === 'osq' ? 'Qualifica secca + gara' : 'Solo gara'} · ${S.raceLaps} ${S.raceLaps === 1 ? 'giro' : 'giri'} · ${S.raceBots + 1} vetture · IA ${S.raceStrength}</span>
+    ${settings.free ? `<span class="sum">Guida libera · ${settings.track === 'citta' ? 'Nova City, vai dove vuoi' : S.traffic !== false ? 'nel traffico' : 'da solo'} · niente tempi</span>` : trial ? '<span class="sum">Prova a tempo · giri liberi contro il tuo record</span>' : `<span class="sum">${S.weekend === 'osq' ? 'Qualifica secca + gara' : 'Solo gara'} · ${S.raceLaps} ${S.raceLaps === 1 ? 'giro' : 'giri'} · ${S.raceBots + 1} vetture · IA ${S.raceStrength}</span>
     <div class="gpCars">${Array.from({ length: S.raceBots + 1 }, (_, k) => `<i class="${S.weekend !== 'osq' && k + 1 === S.raceStart ? 'me' : ''}"></i>`).join('')}</div>`}`;
   $('raceTitle').textContent = (settings.free ? 'GUIDA LIBERA' : trial ? 'PROVA A TEMPO' : 'GRAN PREMIO') + ' · IMPOSTAZIONI';
   $('setupHint').textContent = '';
 }
 const cycleTab = d => { const tabs = TABS.filter(([id]) => !(settings.gameType === 'trial' && id === 'week')).map(t => t[0]); setTab = cyc(tabs, setTab, d); refreshRaceSetup(); };
 function openSetup() { pendingReload = false; refreshDriveMode(); refreshRaceSetup(); showMenuPage('menuRace'); }
-$('raceBack').addEventListener('click', () => (settings.free ? openGarage(true) : openTrackPage()));
+$('raceBack').addEventListener('click', () => openTrackPage());
 // avanti: schermata di caricamento e poi il box del weekend
 $('raceStartBtn').addEventListener('click', () => {
   wk = null;
@@ -4031,6 +4102,19 @@ function cycleCam() {
 }
 
 function rescue() {
+  // città: sulla strada più vicina, nella corsia di destra, nel verso in cui si andava
+  if (TRACK.town) {
+    const n = track.world.nearestRoadFar(phys.x, phys.z);
+    if (n) {
+      let tx = n.tx, tz = n.tz;
+      if (Math.cos(phys.yaw) * tx + Math.sin(phys.yaw) * tz < 0) { tx = -tx; tz = -tz; }
+      const off = n.road.kind === 'mountain' ? 0 : Math.min(n.hw - 2, n.hw / 2);
+      phys.resetAt(n.x - tz * off, n.z + tx * off, Math.atan2(tz, tx), true);
+      skids.cut(); camState.init = false;
+      showBanner('RIMESSO IN STRADA', 'yellow', 1.5);
+      return;
+    }
+  }
   // rimette la vettura in pista nel punto più vicino
   const i = phys.prCG.i;
   phys.reset(i, 0, true);
@@ -4808,6 +4892,7 @@ Promise.all([fontsReady, gtLoad]).then(() => requestAnimationFrame(() => setTime
     skipCountdown() { if (countdown) countdown.t = countdown.out; },
     endQuali(t) { endQuali(t); }, startQuali() { if (!wk) weekendNew(); startQuali(); }, showPodium() { showPodium(); }, get quali() { return quali; }, get wk() { return wk; },
     replayNow() { $('resReplay').click(); }, get rp() { return rp; }, get wallMarks() { return wallMarks; }, get pitLane() { return pitLane; }, get trialCar() { return trialCar; }, get stew() { return stew; }, govTest(l) { GOV.lvl = l; govApply(); return [GOV.lvl, renderer.getPixelRatio(), shadowSize, post && post.ao && post.ao.enabled]; }, get ghost() { return { kind: ghostKind, time: gbest && gbest.time, car: gbest && gbest.car, vis: ghostCar && ghostCar.root.visible }; }, get net() { return net; },
+    teleportXZ(x, z, yaw, speed = 0) { phys.resetAt(x, z, yaw, true); phys.vx = Math.cos(yaw) * speed; phys.vz = Math.sin(yaw) * speed; camState.init = false; },
     teleport(i, lateral = 0, speed = 0) { phys.reset(i, lateral, true); const s = track.samples[i]; phys.vx = s.tx * speed; phys.vz = s.tz * speed; camState.init = false; },
   };
   requestAnimationFrame(frame);

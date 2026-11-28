@@ -1209,3 +1209,7 @@ body.free-drive #lapBox { display: none; }
 }
 .rgNone { color: rgba(255,255,255,0.7); grid-column: 1 / -1; text-align: center; padding: 30px; }
 .gToList { margin-top: 8px; width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-weight: 900; letter-spacing: .05em; cursor: pointer; }
+
+/* Nova City: mappa delle vie più larga, quadrata, con i bordi arrotondati */
+body.town #localMap { width: 170px; height: 170px; border-radius: 14px; border: 1px solid var(--panel-border); background: rgba(10,12,18,0.35); }
+body.town.touch #localMap { width: 118px; height: 118px; }

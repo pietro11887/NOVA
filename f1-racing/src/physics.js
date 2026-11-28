@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=248';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=248';
-import { SURF, SURF_PROPS } from './track.js?v=248';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=249';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=249';
+import { SURF, SURF_PROPS } from './track.js?v=249';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 import { WX, wetGrip } from './wx.js?v=d0b88a44';
 
@@ -151,6 +151,17 @@ export class CarPhysics {
     for (const w of this.wheels) { w.ground = w.pr.y + w.sf.h; avg += w.ground / 4; }
     this.y = avg + this.h;
     for (const w of this.wheels) w.comp = w.ground + this.h + 0.013 - this.y;
+  }
+
+  // rimette la vettura in un punto qualsiasi (città: in strada, nella direzione indicata)
+  resetAt(x, z, yaw, keepDamage = true) {
+    this.reset(this.prCG.i ?? 0, 0, keepDamage);
+    this.x = x; this.z = z; this.yaw = yaw;
+    this.projectAll();
+    let avg = 0;
+    for (const w of this.wheels) { w.ground = w.pr.y + w.sf.h; avg += w.ground / 4; }
+    this.y = avg + this.h;
+    for (const w of this.wheels) { w.comp = w.ground + this.h + 0.013 - this.y; w.groundInit = true; }
   }
 
   // gomme nuove (pit stop)
@@ -547,6 +558,19 @@ export class CarPhysics {
   collide(dt) {
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     const pr = this._pr || (this._pr = {}), sf = this._sf || (this._sf = {});
+    // città (guida libera): gli ostacoli sono palazzi, alberi, pali e muri della città, non i muri del giro
+    if (this.track.solid) {
+      let hit = null; const so = this._so || (this._so = {});
+      for (const [hx, hy, part] of hullOf(this.spec)) {
+        const px = this.x + cy * hx - sy * hy, pz = this.z + sy * hx + cy * hy;
+        this.track.solid(px, pz, so);
+        if (so.pen <= 0 || (hit && so.pen <= hit.pen)) continue;
+        hit = { pen: so.pen, part, px, pz, y: this.y - this.h, nx: so.nx, nz: so.nz, i: this.prCG.i, side: 1, soft: so.soft };
+      }
+      if (hit) this.wallHit(hit);
+      return;
+    }
+    void sf;
     // lontano dai muri non serve controllare lo scafo
     const sc = this.track.samples[this.prCG.i];
     if (Math.abs(this.prCG.d) + 4.5 < Math.min(sc.wallL, sc.wallR)) return;
@@ -563,6 +587,10 @@ export class CarPhysics {
       hit = { pen, part, px, pz, y: pr.y, nx: -sgn * pr.nx, nz: -sgn * pr.nz, i: pr.i, side: sgn };   // normale verso la pista
     }
     if (!hit) return;
+    this.wallHit(hit);
+  }
+
+  wallHit(hit) {
     const { pen, part, px, pz, nx, nz } = hit;
     const rx = px - this.x, rz = pz - this.z;
     // correzione di posizione, a piccoli passi: mai teletrasporti (finire di colpo metri più in là,
@@ -580,7 +608,7 @@ export class CarPhysics {
     const rn = rx * nz - rz * nx;
     // barriere morbide (TecPro, gomme): assorbono l'urto, si rimbalza poco e la vettura si rovina meno
     const smp = this.track.samples[hit.i];
-    const softWall = hit.side > 0 ? !!(smp.gravelL || smp.escL) : !!(smp.gravelR || smp.escR);
+    const softWall = hit.soft != null ? hit.soft : hit.side > 0 ? !!(smp.gravelL || smp.escL) : !!(smp.gravelR || smp.escR);
     const e = softWall ? 0.04 : impact < 4 ? 0.06 : 0.18;
     const j = -(1 + e) * vn / (1 / this.mass + rn * rn / Iz);
     this.vx += j * nx / this.mass; this.vz += j * nz / this.mass;
