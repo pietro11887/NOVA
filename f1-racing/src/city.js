@@ -3,12 +3,12 @@
 // La città è grande (circa 6 × 4 km): la grafica è divisa in riquadri e si disegna solo quella vicina.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Track } from './track.js?v=256';
-import { Scenery, ENV } from './scenery.js?v=256';
-import { buildTrees } from './trees.js?v=256';
-import * as tex from './textures.js?v=256';
+import { Track } from './track.js?v=257';
+import { Scenery, ENV } from './scenery.js?v=257';
+import { buildTrees } from './trees.js?v=257';
+import * as tex from './textures.js?v=257';
 import { CityWorld, terrain, district, coastZ, shoreZ, COAST_HW, PROM_W, SEA_LEVEL, CURB, RIVER, RIVER_HW, BOUNDS, OLD, rng } from './cityWorld.js?v=a4e5a282';
-import { GrassField, buildGreenery } from './cityGrass.js?v=256';
+import { GrassField, buildGreenery } from './cityGrass.js?v=257';
 
 let WORLD = null;
 const world = () => (WORLD || (WORLD = new CityWorld()));
@@ -186,6 +186,30 @@ function groundTex() {
 const _c = new THREE.Color();
 function col(hex, jit = 0, r = Math.random) { _c.set(hex); if (jit) _c.offsetHSL(0, 0, (r() - 0.5) * jit); return _c.clone(); }
 
+// asfalto di città: grigio consumato (più chiaro di quello delle piste), ghiaietto, rattoppi, crepe, macchie d'olio
+function cityAsphTex() {
+  const N = 512, [c, g] = canvas(N, N), r = rng(23);
+  const img = g.createImageData(N, N), d = img.data;
+  for (let i = 0; i < N * N; i++) {
+    let v = 102 + (r() - 0.5) * 24; const q = r();
+    if (q < 0.04) v += 28 + r() * 22; else if (q < 0.1) v -= 22 + r() * 12;
+    d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v + 3; d[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  // velature larghe (usura, sole)
+  for (let k = 0; k < 40; k++) { const x = r() * N, y = r() * N, rad = 30 + r() * 110, gr = g.createRadialGradient(x, y, 0, x, y, rad), l = r() < 0.5;
+    gr.addColorStop(0, l ? 'rgba(255,250,240,0.10)' : 'rgba(20,20,25,0.13)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  // rattoppi rettangolari più scuri con il bordo di catrame
+  for (let k = 0; k < 2; k++) { const w = 60 + r() * 120, h = 40 + r() * 90, x = r() * (N - w), y = r() * (N - h);
+    g.fillStyle = 'rgba(35,35,40,0.14)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(15,15,18,0.3)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); }
+  // crepe
+  g.strokeStyle = 'rgba(20,20,22,0.35)'; g.lineWidth = 1;
+  for (let k = 0; k < 7; k++) { let x = r() * N, y = r() * N; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 8; q++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
+  // macchie d'olio
+  for (let k = 0; k < 8; k++) { const x = r() * N, y = r() * N, rad = 6 + r() * 18, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(10,10,12,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  return finish(c);
+}
+
 // fango: terra bagnata scura con croste più chiare, sassi, impronte di battistrada e lucido d'acqua
 function mudTex() {
   const [c, g] = canvas(256, 256), r = rng(61);
@@ -308,7 +332,7 @@ export class CityScenery extends Scenery {
     const R = rng(7);
     const std = (o) => new THREE.MeshStandardMaterial(o);
     // ---- materiali
-    const asphT = tex.trackAsphalt(); asphT.anisotropy = aniso;
+    const asphT = cityAsphTex(); asphT.anisotropy = aniso;
     const walkT = tex.sidewalk(); walkT.anisotropy = aniso;
     const gT = groundTex(); gT.anisotropy = aniso;
     const cobT = cobbleTex(); cobT.anisotropy = aniso;
@@ -316,7 +340,7 @@ export class CityScenery extends Scenery {
     const off = (n) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
     const M = {
       ground: std({ map: gT, roughness: 1, vertexColors: true }),
-      asph: std({ map: asphT, color: 0xa9a7a3, roughness: 0.9, ...off(1) }),
+      asph: std({ map: asphT, color: 0xffffff, roughness: 0.88, vertexColors: true, ...off(1) }),
       cobble: std({ map: cobT, color: 0xffffff, roughness: 0.85, ...off(1) }),
       dirt: std({ map: gT, color: 0x9a7a55, roughness: 1, ...off(1) }),
       mud: std({ map: mudT, color: 0xffffff, roughness: 0.55, metalness: 0.0, ...off(1) }),
@@ -325,9 +349,9 @@ export class CityScenery extends Scenery {
       walk: std({ map: walkT, roughness: 0.9, vertexColors: true, ...off(2) }),
       curb: std({ color: 0x8e8a83, roughness: 0.8, side: THREE.DoubleSide }),
       curbTop: std({ map: walkT, color: 0xd9d5cc, roughness: 0.7, ...off(3) }),
-      gutter: std({ map: asphT, color: 0x8f8c88, roughness: 0.95, ...off(2) }),
-      white: std({ color: 0xeeeeea, roughness: 0.6, ...off(3) }),
-      yellow: std({ color: 0xe8c23a, roughness: 0.6, ...off(3) }),
+      gutter: std({ map: asphT, color: 0x8a8782, roughness: 0.95, ...off(2) }),
+      white: std({ color: 0xf4f4f0, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }),
+      yellow: std({ color: 0xe8c23a, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }),
       concrete: std({ color: 0xa8a49c, roughness: 0.9, side: THREE.DoubleSide }),
       tunnel: std({ color: 0xc9c4b8, roughness: 0.8, side: THREE.DoubleSide }),
       water: std({ color: 0x2b6a86, roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.9, envMapIntensity: 1.2 }),
@@ -380,7 +404,9 @@ export class CityScenery extends Scenery {
       spans.push([pc.len[st], pc.L, pc.tunnel[pc.pts.length - 1] ? 't' : pc.bridge[pc.pts.length - 1] ? 'b' : 'n']);
       for (const [a0, a1, kind] of spans) {
         const s0 = Math.max(a0, pc.s0), s1 = Math.min(a1, pc.s1); if (s1 <= s0) continue;
-        ribbon(pc, s0, s1, -pc.hw, pc.hw, 0.03, key, rd.kind === 'mountain' || rd.kind === 'dirt' || rd.closed ? 3 : 6, null, rd.surf === 'cobble' ? 4 : rd.surf === 'mud' ? 5 : 9);
+        // (ogni tratto d'asfalto ha la sua tinta: rifatto da poco più scuro, vecchio più chiaro e grigio)
+        const at = key === 'asph' ? col(0xffffff, 0, R).multiplyScalar(0.8 + 0.22 * rng(pc.id * 7 + 3)()) : null;
+        ribbon(pc, s0, s1, -pc.hw, pc.hw, 0.03, key, rd.kind === 'mountain' || rd.kind === 'dirt' || rd.closed ? 3 : 6, at, rd.surf === 'cobble' ? 4 : rd.surf === 'mud' ? 5 : 16);
         if (rd.surf === 'mud' && kind === 'n') {
           // solchi lasciati dalle ruote: strisce più scure e bagnate (lucide)
           const cs = [0.8].concat(pc.hw > 3.6 ? [2.6] : []);
@@ -555,7 +581,7 @@ export class CityScenery extends Scenery {
     const W = this.W, T = this.tiles, rd = pc.road, WH = new THREE.Color(0xffffff);
     if (rd.surf === 'dirt' || rd.surf === 'mud' || rd.surf === 'cobble') return;
     const line = (key, s0, s1, off, w) => {
-      const a = W.along(pc, s0), b = W.along(pc, s1), ya = a.y + 0.045, yb = b.y + 0.045;
+      const a = W.along(pc, s0), b = W.along(pc, s1), ya = a.y + 0.075, yb = b.y + 0.075;
       const P = (p, d, y) => [p.x + p.nx * d, y, p.z + p.nz * d];
       T.get(key, a.x, a.z).quad(P(a, off + w / 2, ya), P(a, off - w / 2, ya), P(b, off - w / 2, yb), P(b, off + w / 2, yb), 0, 1, 0, [0, 0], [1, 0], [1, 1], [0, 1], WH);   // (antiorario visto dall'alto, come i nastri)
     };
@@ -563,12 +589,12 @@ export class CityScenery extends Scenery {
     const two = !rd.oneway, lanes = rd.lanes || 1;
     for (let s = S0; s < S1 - 0.5; s += 3) {
       const e = Math.min(S1, s + 3);
-      if (two && lanes >= 2) { line('white', s, e, 0.13, 0.12); line('white', s, e, -0.13, 0.12); }
-      if (rd.kind === 'hwy' || rd.kind === 'mountain' || rd.kind === 'coast' || rd.kind === 'ind') { line('white', s, e, pc.hw - 0.35, 0.15); line('white', s, e, -pc.hw + 0.35, 0.15); }
+      if (two && lanes >= 2) { line('white', s, e, 0.16, 0.15); line('white', s, e, -0.16, 0.15); }
+      if (rd.kind === 'hwy' || rd.kind === 'mountain' || rd.kind === 'coast' || rd.kind === 'ind') { line('white', s, e, pc.hw - 0.4, 0.2); line('white', s, e, -pc.hw + 0.4, 0.2); }
     }
     for (let s = S0; s < S1 - 4.5; s += 12) {
-      if (two && lanes === 1) line('white', s, s + 4.5, 0, 0.13);
-      if (lanes >= 2) for (const sd of two ? [1, -1] : [1]) { const o = two ? 3.5 : 0; line('white', s, s + 4.5, sd * o, 0.13); }
+      if (two && lanes === 1) line('white', s, s + 4.5, 0, 0.16);
+      if (lanes >= 2) for (const sd of two ? [1, -1] : [1]) { const o = two ? 3.5 : 0; line('white', s, s + 4.5, sd * o, 0.16); }
     }
     // zebre all'inizio e alla fine del tratto (solo in città)
     if (rd.walk) for (const [s, nd] of [[pc.s0, W.nodes[pc.a]], [pc.s1, W.nodes[pc.b]]]) {
@@ -831,7 +857,7 @@ export class CityScenery extends Scenery {
         this.animated.push(t => { lamp.visible = (t % 1.6) < 0.8; });
         g.traverse(o => { if (o.isMesh) o.castShadow = true; }); G.add(g);
         // piazzale del belvedere
-        const s = W.summit, d = new THREE.Mesh(new THREE.CircleGeometry(s.r, 40).rotateX(-Math.PI / 2), this.mats.asph); d.position.set(s.x, s.y + 0.03, s.z); d.receiveShadow = true; G.add(d);
+        const s = W.summit, d = new THREE.Mesh(new THREE.CircleGeometry(s.r, 40).rotateX(-Math.PI / 2), (this._asphNoVC || (this._asphNoVC = Object.assign(this.mats.asph.clone(), { vertexColors: false })))); d.position.set(s.x, s.y + 0.03, s.z); d.receiveShadow = true; G.add(d);
       } else if (p.type === 'sign') {
         const [c, g] = canvas(1024, 160); g.fillStyle = '#fff'; g.font = 'bold 150px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NOVA CITY', 512, 84);
         const t = finish(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;

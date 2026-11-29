@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ROAD_HALF_WIDTH as H } from './trackData.js?v=256';
-import { CAR, CarPhysics } from './physics.js?v=256';
-import { GEOM } from './carModel.js?v=256';
+import { ROAD_HALF_WIDTH as H } from './trackData.js?v=257';
+import { CAR, CarPhysics } from './physics.js?v=257';
+import { GEOM } from './carModel.js?v=257';
 import { ARCADE } from './driveMode.js?v=68c3b840';
-import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=256';
+import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=257';
 
 // linea ideale (colori verde/giallo/rosso): con la F1 è quella vera, al limite della vettura
 // (frenate negli ultimi metri, Eau Rouge in pieno); con la GT resta un po' prudente
