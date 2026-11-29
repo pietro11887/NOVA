@@ -2,10 +2,10 @@
 // guida ovunque: la fisica chiede quota, superficie e ostacoli alla città (cityWorld.js), non al giro.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Track } from './track.js?v=249';
-import { Scenery, ENV } from './scenery.js?v=249';
-import { buildTrees } from './trees.js?v=249';
-import * as tex from './textures.js?v=249';
+import { Track } from './track.js?v=250';
+import { Scenery, ENV } from './scenery.js?v=250';
+import { buildTrees } from './trees.js?v=250';
+import * as tex from './textures.js?v=250';
 import { CityWorld, terrain, lungoZ, LUNGO_HW, PROM_W, PORT_X, CITY_X, NORTH_Z, SEA_LEVEL, SUMMIT, rng } from './cityWorld.js?v=01e28846';
 
 let WORLD = null;
@@ -499,6 +499,7 @@ export class CityScenery extends Scenery {
       const ON = [new THREE.Color(4, 0.25, 0.15), new THREE.Color(4, 2.4, 0.2), new THREE.Color(0.3, 4, 0.8)], OFF = [new THREE.Color(0x3a1210), new THREE.Color(0x3a2a10), new THREE.Color(0x103a1a)];
       let last = -1;
       this.animated.push(t => {
+        W.clock = t;           // (il traffico guarda gli stessi semafori)
         const k = Math.floor(t * 4); if (k === last) return; last = k;
         S.forEach((l, i) => {
           const st = W.lightState(l.j, l.group, t);       // 0 rosso, 1 giallo, 2 verde
