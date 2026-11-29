@@ -3,11 +3,12 @@
 // La città è grande (circa 6 × 4 km): la grafica è divisa in riquadri e si disegna solo quella vicina.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Track } from './track.js?v=255';
-import { Scenery, ENV } from './scenery.js?v=255';
-import { buildTrees } from './trees.js?v=255';
-import * as tex from './textures.js?v=255';
-import { CityWorld, terrain, district, coastZ, shoreZ, COAST_HW, PROM_W, SEA_LEVEL, RIVER, RIVER_HW, BOUNDS, OLD, rng } from './cityWorld.js?v=b9224344';
+import { Track } from './track.js?v=256';
+import { Scenery, ENV } from './scenery.js?v=256';
+import { buildTrees } from './trees.js?v=256';
+import * as tex from './textures.js?v=256';
+import { CityWorld, terrain, district, coastZ, shoreZ, COAST_HW, PROM_W, SEA_LEVEL, CURB, RIVER, RIVER_HW, BOUNDS, OLD, rng } from './cityWorld.js?v=a4e5a282';
+import { GrassField, buildGreenery } from './cityGrass.js?v=256';
 
 let WORLD = null;
 const world = () => (WORLD || (WORLD = new CityWorld()));
@@ -38,7 +39,7 @@ export class CityTrack extends Track {
   project(x, z, hint = -1, out = {}, win = 40) {
     super.project(x, z, hint, out, win);
     const W = this.world, yh = this.yHint, s = W.surface(x, z, this._s, yh);
-    out.wx = x; out.wz = z; out.y = s.y; out.cityH = s.h; out.cityT = s.type;
+    out.wx = x; out.wz = z; out.y = s.y; out.cityH = s.h; out.cityT = s.type; out.cityP = s.puddle;
     // pendenza vera (la gravità tira verso valle)
     const e = 0.6, g = this._g;
     const yx1 = W.surface(x + e, z, g, yh).y, yx0 = W.surface(x - e, z, g, yh).y, yz1 = W.surface(x, z + e, g, yh).y, yz0 = W.surface(x, z - e, g, yh).y;
@@ -48,7 +49,7 @@ export class CityTrack extends Track {
     return out;
   }
   surface(pr, out = {}) {
-    out.h = pr.cityH ?? 0; out.type = pr.cityT ?? 0; out.wall = 999;
+    out.h = pr.cityH ?? 0; out.type = pr.cityT ?? 0; out.puddle = pr.cityP || 0; out.wall = 999;
     return out;
   }
   // ostacolo sotto il punto (per la fisica)
@@ -185,6 +186,21 @@ function groundTex() {
 const _c = new THREE.Color();
 function col(hex, jit = 0, r = Math.random) { _c.set(hex); if (jit) _c.offsetHSL(0, 0, (r() - 0.5) * jit); return _c.clone(); }
 
+// fango: terra bagnata scura con croste più chiare, sassi, impronte di battistrada e lucido d'acqua
+function mudTex() {
+  const [c, g] = canvas(256, 256), r = rng(61);
+  g.fillStyle = '#4a3726'; g.fillRect(0, 0, 256, 256);
+  for (let k = 0; k < 70; k++) { const x = r() * 256, y = r() * 256, rad = 8 + r() * 40, gr = g.createRadialGradient(x, y, 0, x, y, rad), dry = r() < 0.45;
+    gr.addColorStop(0, dry ? 'rgba(128,104,76,0.55)' : 'rgba(30,20,12,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  for (let k = 0; k < 5000; k++) { const v = 40 + r() * 45; g.fillStyle = `rgba(${v + 18},${v + 4},${v - 10},0.55)`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
+  for (let k = 0; k < 120; k++) { const v = 75 + r() * 35; g.fillStyle = `rgb(${v},${v - 8},${v - 20})`; g.beginPath(); g.ellipse(r() * 256, r() * 256, 1 + r() * 2.2, 1 + r() * 1.6, r() * 3, 0, 7); g.fill(); }
+  // impronte di battistrada (tacchetti) in file
+  for (let k = 0; k < 14; k++) { let x = r() * 256, y = r() * 256; const a = r() * 6.28, ca = Math.cos(a), sa = Math.sin(a);
+    for (let q = 0; q < 26; q++) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(25,16,9,0.35)'; g.fillRect(-7, -1.2, 5, 2.4); g.fillRect(2, -1.2, 5, 2.4); g.restore(); x += ca * 5 + sa * 0.3; y += sa * 5; } }
+  for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(140,150,150,0.06)'; g.beginPath(); g.ellipse(r() * 256, r() * 256, 3 + r() * 10, 1 + r() * 3, r() * 3, 0, 7); g.fill(); }
+  return finish(c);
+}
+
 // pavé: cubetti di pietra grigi e bruni
 function cobbleTex() {
   const [c, g] = canvas(256, 256), r = rng(51);
@@ -296,15 +312,20 @@ export class CityScenery extends Scenery {
     const walkT = tex.sidewalk(); walkT.anisotropy = aniso;
     const gT = groundTex(); gT.anisotropy = aniso;
     const cobT = cobbleTex(); cobT.anisotropy = aniso;
+    const mudT = mudTex(); mudT.anisotropy = aniso;
     const off = (n) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
     const M = {
       ground: std({ map: gT, roughness: 1, vertexColors: true }),
       asph: std({ map: asphT, color: 0xa9a7a3, roughness: 0.9, ...off(1) }),
       cobble: std({ map: cobT, color: 0xffffff, roughness: 0.85, ...off(1) }),
       dirt: std({ map: gT, color: 0x9a7a55, roughness: 1, ...off(1) }),
-      mud: std({ map: gT, color: 0x4a3626, roughness: 0.35, metalness: 0.05, ...off(1) }),
+      mud: std({ map: mudT, color: 0xffffff, roughness: 0.55, metalness: 0.0, ...off(1) }),
+      mudRut: std({ map: mudT, color: 0xa89888, roughness: 0.22, metalness: 0.0, ...off(2) }),
+      puddle: std({ color: 0x4d3b29, roughness: 0.1, metalness: 0.0, envMapIntensity: 0.55, transparent: true, opacity: 0.9, ...off(4) }),
       walk: std({ map: walkT, roughness: 0.9, vertexColors: true, ...off(2) }),
-      curb: std({ color: 0xb9b4aa, roughness: 0.8, side: THREE.DoubleSide }),
+      curb: std({ color: 0x8e8a83, roughness: 0.8, side: THREE.DoubleSide }),
+      curbTop: std({ map: walkT, color: 0xd9d5cc, roughness: 0.7, ...off(3) }),
+      gutter: std({ map: asphT, color: 0x8f8c88, roughness: 0.95, ...off(2) }),
       white: std({ color: 0xeeeeea, roughness: 0.6, ...off(3) }),
       yellow: std({ color: 0xe8c23a, roughness: 0.6, ...off(3) }),
       concrete: std({ color: 0xa8a49c, roughness: 0.9, side: THREE.DoubleSide }),
@@ -359,13 +380,21 @@ export class CityScenery extends Scenery {
       spans.push([pc.len[st], pc.L, pc.tunnel[pc.pts.length - 1] ? 't' : pc.bridge[pc.pts.length - 1] ? 'b' : 'n']);
       for (const [a0, a1, kind] of spans) {
         const s0 = Math.max(a0, pc.s0), s1 = Math.min(a1, pc.s1); if (s1 <= s0) continue;
-        ribbon(pc, s0, s1, -pc.hw, pc.hw, 0.03, key, rd.kind === 'mountain' || rd.kind === 'dirt' || rd.closed ? 3 : 6, null, rd.surf === 'cobble' ? 4 : 9);
+        ribbon(pc, s0, s1, -pc.hw, pc.hw, 0.03, key, rd.kind === 'mountain' || rd.kind === 'dirt' || rd.closed ? 3 : 6, null, rd.surf === 'cobble' ? 4 : rd.surf === 'mud' ? 5 : 9);
+        if (rd.surf === 'mud' && kind === 'n') {
+          // solchi lasciati dalle ruote: strisce più scure e bagnate (lucide)
+          const cs = [0.8].concat(pc.hw > 3.6 ? [2.6] : []);
+          for (const cc of cs) for (const sd of [1, -1]) ribbon(pc, s0, s1, sd * (cc - 0.24), sd * (cc + 0.24), 0.036, 'mudRut', 3, null, 5);
+        }
         if (kind === 'n' && rd.walk) {
           const tint = rd.kind === 'old' ? oldTint : walkTint;
           for (const sd of [1, -1]) {
             const w = rd.promenade && sd < 0 ? PROM_W : 3.6;
-            ribbon(pc, s0, s1, sd * pc.hw, sd * (pc.hw + w), 0.12, 'walk', 6, rd.promenade && sd < 0 ? promTint : tint, 3);
-            curbStrip(pc, s0, s1, sd * pc.hw, 0, 0.12);
+            ribbon(pc, s0, s1, sd * pc.hw, sd * (pc.hw + w), CURB, 'walk', 6, rd.promenade && sd < 0 ? promTint : tint, 3);
+            curbStrip(pc, s0, s1, sd * pc.hw, 0, CURB);
+            // lista di pietra in cima al cordolo e cunetta scura lungo il bordo della carreggiata
+            ribbon(pc, s0, s1, sd * pc.hw, sd * (pc.hw + 0.32), CURB + 0.004, 'curbTop', 6, null, 1.2);
+            ribbon(pc, s0, s1, sd * (pc.hw - 0.45), sd * pc.hw, 0.034, rd.surf === 'cobble' ? 'curbTop' : 'gutter', 6, null, rd.surf === 'cobble' ? 1.2 : 3);
           }
         }
         if (kind === 'b') this.bridgeDeck(pc, s0, s1);
@@ -373,6 +402,19 @@ export class CityScenery extends Scenery {
       }
       // segnaletica
       this.markings(pc);
+    }
+    // pozzanghere sulle strade di fango: ovali dal bordo irregolare, acqua torbida che riflette il cielo
+    for (const P of W.puddles || []) {
+      const b = T.get('puddle', P.x, P.z), N = 18, y = P.y + 0.05, Rr = rng(Math.floor(P.x * 7 + P.z * 13)), pts = [];
+      const so = {}, yAt = (x, z) => W.surface(x, z, so, P.y).y + 0.05;
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, w = 0.82 + Rr() * 0.3, u = Math.cos(a) * P.a * w, v = Math.sin(a) * P.b * w, x = P.x + u * P.c - v * P.s, z = P.z + u * P.s + v * P.c; pts.push([x, z, yAt(x, z)]); }
+      const yc = yAt(P.x, P.z); void y;
+      for (let k = 0; k < N; k++) {
+        const A = pts[k], B = pts[(k + 1) % N];
+        const cr = (A[0] - P.x) * (B[1] - P.z) - (A[1] - P.z) * (B[0] - P.x);
+        const C = [P.x, yc, P.z], AA = [A[0], A[2], A[1]], BB = [B[0], B[2], B[1]];
+        if (cr < 0) b.tri(C, AA, BB, 0, 1, 0, [0, 0], [1, 0], [1, 1], WH); else b.tri(C, BB, AA, 0, 1, 0, [0, 0], [1, 1], [1, 0], WH);
+      }
     }
     // incroci: toppa d'asfalto (involucro dei bracci) e angoli dei marciapiedi
     for (const n of W.nodes) {
@@ -399,7 +441,7 @@ export class CityScenery extends Scenery {
         if (da > Math.PI * 1.2) continue;                                   // (vicolo cieco o angolo aperto)
         // A.left è dalla parte di B (giro antiorario degli angoli in x/z con z verso sud: si controlla la distanza)
         const pa = Math.hypot(A.left[0] - B.right[0], A.left[1] - B.right[1]) < Math.hypot(A.right[0] - B.left[0], A.right[1] - B.left[1]) ? [A.left, B.right] : [A.right, B.left];
-        const wa = 3.6, ya = n.y + 0.12;
+        const wa = 3.6, ya = n.y + CURB;
         const out = (pnt, e) => { const dx = pnt[0] - e.p.x, dz = pnt[1] - e.p.z, l = Math.hypot(dx, dz) || 1; return [pnt[0] + dx / l * wa, pnt[1] + dz / l * wa]; };
         const a1 = out(pa[0], A), b1 = out(pa[1], B);
         // spigolo verso l'interno dell'isolato
@@ -412,7 +454,7 @@ export class CityScenery extends Scenery {
           const bk = T.get('walk', n.x, n.z);
           if (cr < 0) bk.tri(P, Q, S, 0, 1, 0, wuv(P[0], P[2], 3), wuv(Q[0], Q[2], 3), wuv(S[0], S[2], 3), walkTint); else bk.tri(P, S, Q, 0, 1, 0, wuv(P[0], P[2], 3), wuv(S[0], S[2], 3), wuv(Q[0], Q[2], 3), walkTint);
         }
-        T.get('curb', n.x, n.z).quad([pa[0][0], n.y, pa[0][1]], [pa[1][0], n.y, pa[1][1]], [pa[1][0], n.y + 0.12, pa[1][1]], [pa[0][0], n.y + 0.12, pa[0][1]], 0, 0, 1, [0, 0], [1, 0], [1, 1], [0, 1], WH);
+        T.get('curb', n.x, n.z).quad([pa[0][0], n.y, pa[0][1]], [pa[1][0], n.y, pa[1][1]], [pa[1][0], n.y + CURB, pa[1][1]], [pa[0][0], n.y + CURB, pa[0][1]], 0, 0, 1, [0, 0], [1, 0], [1, 1], [0, 1], WH);
       }
       // isola della rotonda
     }
@@ -451,14 +493,18 @@ export class CityScenery extends Scenery {
       G.add(new THREE.Mesh(q.geo(), M.concrete));
     }
 
-    const mats = { asph: M.asph, cobble: M.cobble, dirt: M.dirt, mud: M.mud, walk: M.walk, curb: M.curb, white: M.white, yellow: M.yellow, concrete: M.concrete, tunnel: M.tunnel };
-    T.flush(G, mats, { curb: { far: 0.6 }, white: { far: 0.7 }, yellow: { far: 0.7 }, walk: { far: 0.9 }, tunnel: { cast: false } });
+    const mats = { asph: M.asph, cobble: M.cobble, dirt: M.dirt, mud: M.mud, walk: M.walk, curb: M.curb, white: M.white, yellow: M.yellow, concrete: M.concrete, tunnel: M.tunnel, mudRut: M.mudRut, puddle: M.puddle, curbTop: M.curbTop, gutter: M.gutter };
+    T.flush(G, mats, { curb: { far: 0.6 }, curbTop: { far: 0.6 }, gutter: { far: 0.6 }, puddle: { far: 0.6, receive: false }, mudRut: { far: 0.7 }, white: { far: 0.7 }, yellow: { far: 0.7 }, walk: { far: 0.9 }, tunnel: { cast: false } });
     // ---- palazzi
     this.buildings(night);
     // ---- lampioni, semafori, guard-rail, luci delle gallerie
     this.streetFurniture(night);
     // ---- alberi
     this.cityTrees();
+    // verde vero: cespugli e siepi, ciuffi d'erba intorno alla telecamera
+    buildGreenery(this.W, this.group, this.tiles.list, this.low);
+    this.grass = new GrassField(this.W, this.group, this.low ? 'low' : this.ultra ? 'ultra' : 'high', (x, z, y) => { const c = groundColor(this.W, x, z, y, this.W.nearRoad(x, z, this._gn || (this._gn = {}))); return c[1] > c[0] * 1.15 && c[1] > c[2] * 1.3; });
+    this.animated.push(() => { if (this.cam) this.grass.update(this.cam); });
     // ---- monumenti e attrazioni
     this.landmarks(night);
   }
@@ -511,7 +557,7 @@ export class CityScenery extends Scenery {
     const line = (key, s0, s1, off, w) => {
       const a = W.along(pc, s0), b = W.along(pc, s1), ya = a.y + 0.045, yb = b.y + 0.045;
       const P = (p, d, y) => [p.x + p.nx * d, y, p.z + p.nz * d];
-      T.get(key, a.x, a.z).quad(P(b, off - w / 2, yb), P(a, off - w / 2, ya), P(a, off + w / 2, ya), P(b, off + w / 2, yb), 0, 1, 0, [0, 0], [1, 0], [1, 1], [0, 1], WH);
+      T.get(key, a.x, a.z).quad(P(a, off + w / 2, ya), P(a, off - w / 2, ya), P(b, off - w / 2, yb), P(b, off + w / 2, yb), 0, 1, 0, [0, 0], [1, 0], [1, 1], [0, 1], WH);   // (antiorario visto dall'alto, come i nastri)
     };
     const S0 = pc.s0 + 2, S1 = pc.s1 - 2;
     const two = !rd.oneway, lanes = rd.lanes || 1;
@@ -763,7 +809,7 @@ export class CityScenery extends Scenery {
     const stone = std({ color: 0xd8d2c4, roughness: 0.85 });
     for (const p of W.props) {
       if (p.type === 'fountain') {
-        const g = new THREE.Group(); g.position.set(p.x, 0.12, p.z);
+        const g = new THREE.Group(); g.position.set(p.x, CURB, p.z);
         const basin = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.4, 0.7, 40, 1, true), stone); basin.position.y = 0.35; g.add(basin);
         const rim = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.25, 6, 40).rotateX(Math.PI / 2), stone); rim.position.y = 0.7; g.add(rim);
         const water = new THREE.Mesh(new THREE.CircleGeometry(6.1, 40).rotateX(-Math.PI / 2), std({ color: 0x4f97b0, roughness: 0.05, metalness: 0.2 })); water.position.y = 0.55; g.add(water);
@@ -827,7 +873,7 @@ export class CityScenery extends Scenery {
   duomo(p, stone) {
     const G = this.group, mt = marbleTex(); mt.repeat.set(4, 2);
     const marble = new THREE.MeshStandardMaterial({ map: mt, roughness: 0.6 });
-    const g = new THREE.Group(); g.position.set(p.x, 0.12, p.z);
+    const g = new THREE.Group(); g.position.set(p.x, CURB, p.z);
     const nave = new THREE.Mesh(new THREE.BoxGeometry(24, 22, 60), marble); nave.position.set(0, 11, 2); g.add(nave);
     const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 13.5, 8, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 2.45), new THREE.MeshStandardMaterial({ color: 0xa65a3a, roughness: 0.8 }));
     roof.position.set(0, 26, 2); g.add(roof);

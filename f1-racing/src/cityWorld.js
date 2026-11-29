@@ -11,6 +11,7 @@
 // - montagna: strada asfaltata a tornanti fino alla vetta, sterrati e fango nel bosco, la cava
 // - collegamenti: il fiume con i ponti, la tangenziale con il tunnel sotto la collina
 
+export const CURB = 0.16;           // altezza dei marciapiedi (grafica e fisica)
 export const SEA_LEVEL = -0.35;
 // superfici (come SURF di track.js): 0 asfalto, 3 prato, 4 sabbia/ghiaia, 5 sterrato, 6 fango
 export const S_ROAD = 0, S_GRASS = 3, S_SAND = 4, S_DIRT = 5, S_MUD = 6;
@@ -387,7 +388,7 @@ export class CityWorld {
     this.nodes = N.nodes; this.pieces = N.pieces;
     this.indexRoads();
     this.buildings = []; this.trees = []; this.lamps = []; this.solids = []; this.props = []; this.lights = []; this.rails = [];
-    this.parking = []; this.stalls = []; this.walks = []; this.lots = []; this.parks = [];
+    this.parking = []; this.stalls = []; this.walks = []; this.lots = []; this.parks = []; this.hedges = []; this.bushes = [];
     this.populate();
     this.indexSolids();
     this.buildTime = Date.now() - t0;
@@ -458,21 +459,26 @@ export class CityWorld {
   // superficie per la fisica: quota (y), tipo e dislivello (h)
   surface(x, z, out, yHint) {
     const r = this.nearRoad(x, z, this._ns || (this._ns = {}), yHint);
-    out.h = 0; out.type = S_ROAD; out.tun = false;
+    out.h = 0; out.type = S_ROAD; out.tun = false; out.puddle = 0;
     if (r.pc && r.e <= 0) {
       out.y = r.y; out.tun = r.tun;
       const s = r.road.surf;
       if (s === 'cobble') out.h = 0.012 * Math.sin(x * 4.1) * Math.sin(z * 3.7);
       else if (s === 'dirt') { out.type = S_DIRT; out.h = 0.03 * Math.sin(x * 0.9) * Math.sin(z * 1.1); }
-      else if (s === 'mud') { out.type = S_MUD; out.h = -0.06 + 0.04 * Math.sin(x * 0.7) * Math.sin(z * 0.8); }
+      else if (s === 'mud') {
+        out.type = S_MUD; out.h = -0.06 + 0.04 * Math.sin(x * 0.7) * Math.sin(z * 0.8);
+        // solchi delle ruote (due per verso) e pozzanghere: si affonda un po' di più
+        const sd = Math.abs(r.d ?? 0); out.h -= 0.02 * Math.max(0, 1 - Math.abs(sd - 0.8) / 0.4, r.pc.hw > 3.6 ? 1 - Math.abs(sd - 2.6) / 0.4 : 0);
+        const P = this.puddleAt(x, z); if (P) { out.puddle = 1; out.h -= 0.05 * P; } else out.puddle = 0;
+      }
       return out;
     }
     const n = this.nodeAt(x, z, yHint);
     if (n) { out.y = n.y; return out; }
     out.y = this.ground(x, z, r);
     // marciapiede lungo le strade di città
-    if (r.pc && r.road.walk && r.e < (r.road.promenade ? 3.5 : 3.5) && !r.bri && !r.tun) { out.h = 0.12; return out; }
-    if (r.pc && r.road.promenade && r.e < PROM_W && z > r.pz) { out.h = 0.12; return out; }
+    if (r.pc && r.road.walk && r.e < (r.road.promenade ? 3.5 : 3.5) && !r.bri && !r.tun) { out.h = CURB; return out; }
+    if (r.pc && r.road.promenade && r.e < PROM_W && z > r.pz) { out.h = CURB; return out; }
     const D = district(x, z);
     if (z > coastZ(x) + COAST_HW && !(x > 2320 && x < 3050)) { out.type = S_SAND; out.h = -0.02; return out; }
     if (D === 'old' || D === 'modern' || D === 'ind' || D === 'coast' || (D === 'mixed' && !this.inPark(x, z))) {
@@ -480,6 +486,12 @@ export class CityWorld {
     }
     out.type = S_GRASS; out.h = 0.02 * Math.sin(x * 0.4) * Math.sin(z * 0.37);
     return out;
+  }
+  // pozzanghera sotto il punto: 0 (no) .. 1 (al centro)
+  puddleAt(x, z) {
+    const L = this.pgrid && this.pgrid.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)); if (!L) return 0;
+    for (const p of L) { const dx = x - p.x, dz = z - p.z, u = (dx * p.c + dz * p.s) / p.a, v = (-dx * p.s + dz * p.c) / p.b, q = u * u + v * v; if (q < 1) return 1 - q; }       // (il fondo scende piano dal bordo: niente scalino)
+    return 0;
   }
   inPark(x, z) { for (const p of this.parks) if (Math.hypot(x - p.x, z - p.z) < p.r) return true; return false; }
 
@@ -635,7 +647,7 @@ export class CityWorld {
         const rot = side > 0 ? Math.atan2(-p.tz, -p.tx) : Math.atan2(p.tz, p.tx);       // la facciata guarda la strada
         if (!p.tun && !p.bri && district(cx, cz) === cfg.district) {
           const b = this.addBuilding(cx, cz, w, d, rot, cfg.h(), { ...cfg.o(), front: side });
-          if (b && cfg.after) cfg.after(b, p, side, off);
+          if (b && cfg.after) cfg.after(b, p, side, off, pc);
         }
         s += w + cfg.gap();
         void L;
@@ -647,7 +659,26 @@ export class CityWorld {
       coast: { district: 'coast', w: [26, 48], d: [15, 20], set: 6, gap: () => 8 + r() * 10, h: () => 15 + Math.floor(r() * 9) * 3.2, o: () => ({ style: 'plaster', shop: true, color: pick(HOTEL), roof: 'flat', hotel: true }) },
       mixed: { district: 'mixed', w: [12, 26], d: [12, 16], set: 1, gap: () => (r() < 0.6 ? 0 : 3 + r() * 6), h: () => 4.4 + (3 + Math.floor(r() * 4)) * 3.2, o: () => ({ style: 'plaster', shop: r() < 0.6, color: pick(PLASTER), roof: 'flat' }) },
       res: { district: 'res', w: [9, 14], d: [9, 12], set: 5, gap: () => 5 + r() * 7, h: () => 3.2 * (1 + Math.floor(r() * 2)) + 0.5, o: () => ({ style: 'house', color: pick(PLASTER), roof: 'gable' }),
-        after: (b, p, side) => { if (r() < 0.8) { const bx = b.x + p.nx * side * (b.d / 2 + 4), bz = b.z + p.nz * side * (b.d / 2 + 4); this.tree(bx + (r() - 0.5) * 6, bz + (r() - 0.5) * 6, r() < 0.3 ? 'cypress' : 'broad', 0.7 + r() * 0.3); } } },
+        after: (b, p, side, off, pc) => {
+          if (r() < 0.8) { const bx = b.x + p.nx * side * (b.d / 2 + 4), bz = b.z + p.nz * side * (b.d / 2 + 4); this.tree(bx + (r() - 0.5) * 6, bz + (r() - 0.5) * 6, r() < 0.3 ? 'cypress' : 'broad', 0.7 + r() * 0.3); }
+          // siepe sul confine del giardino davanti (tra il marciapiede e la casa), con il varco del cancello
+          if (r() < 0.75) {
+            const hx = b.x - p.nx * side * (b.d / 2 + 2.2), hz = b.z - p.nz * side * (b.d / 2 + 2.2);
+            if (off - b.d / 2 - 2.2 < pc.hw + 3.6 + 0.5) { /* (giardino troppo stretto) */ } else {
+            const len = b.w + 1.5, gate = 1.6, rot = Math.atan2(p.tz, p.tx), c = Math.cos(rot), s = Math.sin(rot), hh = 0.9 + r() * 0.5;
+            const half = (len - gate) / 4;
+            for (const sg of [-1, 1]) {
+              const u = sg * (gate / 2 + half), x = hx + c * u, z = hz + s * u;
+              this.hedges.push({ x, z, hx: half, hz: 0.4, rot, h: hh });
+              this.solids.push({ x, z, hx: half, hz: 0.4, c, s });
+            }
+          } }
+          // cespugli intorno alla casa
+          for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
+            const a = r() * Math.PI * 2, d = Math.max(b.w, b.d) / 2 + 1.2 + r() * 1.5;
+            this.bushes.push({ x: b.x + Math.cos(a) * d, z: b.z + Math.sin(a) * d, s: 0.6 + r() * 0.6, k: r() < 0.25 ? 1 : 0 });
+          }
+        } },
       ind: { district: 'ind', w: [40, 90], d: [30, 60], set: 8, gap: () => 12 + r() * 20, h: () => 9 + r() * 7, o: () => ({ style: 'metal', color: pick([0xb9c0c6, 0x9aa6ad, 0xc8b89a, 0x8a9aa0, 0xa4826a, 0xd0d4d6]), roof: 'flat' }) },
     };
     for (const pc of this.pieces) {
@@ -714,6 +745,39 @@ export class CityWorld {
       }
     }
 
+    // pozzanghere sulle strade di fango (ovali allungati nel verso della strada, a volte da bordo a bordo)
+    this.puddles = []; this.pgrid = new Map();
+    for (const pc of this.pieces) {
+      if (pc.road.surf !== 'mud') continue;
+      for (let s = pc.s0 + 6 + r() * 10; s < pc.s1 - 6; s += 9 + r() * 22) {
+        const p = this.along(pc, s); if (p.bri || p.tun) continue;
+        const big = r() < 0.3, a = big ? 3.5 + r() * 3.5 : 1.2 + r() * 2, b = big ? pc.hw * (0.7 + r() * 0.35) : 0.6 + r() * 0.9;
+        const d = big ? (r() - 0.5) * 0.8 : (r() < 0.5 ? -1 : 1) * (0.8 + r() * 0.6);
+        const P = { x: p.x + p.nx * d, z: p.z + p.nz * d, y: p.y, a, b, c: p.tx, s: p.tz, rot: Math.atan2(p.tz, p.tx) };
+        this.puddles.push(P);
+        const R = Math.max(a, b);
+        for (let i = Math.floor((P.x - R) / 20); i <= Math.floor((P.x + R) / 20); i++) for (let j = Math.floor((P.z - R) / 20); j <= Math.floor((P.z + R) / 20); j++) { const k = i + ',' + j; if (!this.pgrid.has(k)) this.pgrid.set(k, []); this.pgrid.get(k).push(P); }
+      }
+    }
+
+    // cespugli: nei parchi, sui prati di campagna e ai margini del bosco
+    {
+      const o = {};
+      for (const pk of this.parks) for (let k = 0; k < pk.r * 1.2; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * pk.r; this.bushes.push({ x: pk.x + Math.cos(a) * d, z: pk.z + Math.sin(a) * d, s: 0.7 + r() * 0.8, k: r() < 0.3 ? 1 : 0 }); }
+      for (let k = 0, tries = 0; k < 5000 && tries < 30000; tries++) {
+        const x = BOUNDS.x0 + 150 + r() * (BOUNDS.x1 - BOUNDS.x0 - 300), z = BOUNDS.z0 + 150 + r() * (BOUNDS.z1 - BOUNDS.z0 - 150);
+        const D = district(x, z); if (D !== 'mountain' && D !== 'res') continue;
+        const nr = this.nearRoad(x, z, o); if (!nr.pc || nr.e > 140) continue;
+        this.bushes.push({ x, z, s: 0.6 + r() * 0.9, k: r() < 0.2 ? 1 : 0 }); k++;
+      }
+      // niente cespugli su strade, marciapiedi, incroci, case, acqua
+      this.bushes = this.bushes.filter(b => {
+        const nr = this.nearRoad(b.x, b.z, o); if (nr.pc && nr.e < (nr.road.walk ? 3.6 : 0) + 0.8 * b.s + 0.5) return false;
+        if (this.nodeAt(b.x, b.z) || riverDist(b.x, b.z) < RIVER_HW + 2 || b.z > coastZ(b.x) - 2) return false;
+        return this.boxFree(b.x, b.z, 0.8 * b.s, 0.8 * b.s, 1, 0, 0.3);
+      });
+    }
+
     // lampioni lungo le strade illuminate (non nelle gallerie: lì ci sono le luci al soffitto)
     for (const pc of this.pieces) {
       const rd = pc.road; if (!rd.lit) continue;
@@ -725,7 +789,7 @@ export class CityWorld {
           if (rd.kind === 'coast' && sd > 0 && Math.floor(s / step) % 2) continue;
           const off = pc.hw + (p.bri ? 0.6 : 0.7), x = p.x + p.nx * off * sd, z = p.z + p.nz * off * sd;
           if (this.nodeAt(x, z)) continue;
-          const y = p.bri ? p.y : this.ground(x, z) + (rd.walk ? 0.12 : 0);
+          const y = p.bri ? p.y : this.ground(x, z) + (rd.walk ? CURB : 0);
           this.lamps.push({ x, z, y, ax: -p.nx * sd, az: -p.nz * sd });
           this.solids.push({ x, z, r: 0.16, y, hy: 5 });
         }

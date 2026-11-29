@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=255';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=255';
-import { SURF, SURF_PROPS } from './track.js?v=255';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=256';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=256';
+import { SURF, SURF_PROPS } from './track.js?v=256';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 import { WX, wetGrip } from './wx.js?v=d0b88a44';
 
@@ -257,11 +257,15 @@ export class CarPhysics {
         if (nr < this.maxRpm + 300) { this.gear--; this.shiftTimer = 0.04; }
       }
       if (inp.autoGear) {
-        if (this.gear < this.gears.length && this.shiftTimer <= 0 && ((this.rpm > 11850 * this.rpmK && throttle > 0.2) || this.rpm > 12400 * this.rpmK)) { this.gear++; this.shiftTimer = 0.05 + gb * 0.25; }
+        // (come un cambio automatico vero decide con la velocità della vettura, non con i giri: se le ruote pattinano
+        //  nel fango o sull'erba i giri salgono ma la macchina non va, e non deve salire di marcia)
+        const rg = this.gear >= 1 ? Math.abs(vxl) / this.R * this.gears[this.gear - 1] / this.gearLong * 60 / (2 * Math.PI) : this.rpm;
+        const rpmA = Math.min(this.rpm, Math.max(rg, this.idleRpm));
+        if (this.gear < this.gears.length && this.shiftTimer <= 0 && rg > 0.8 * this.rpm && ((this.rpm > 11850 * this.rpmK && throttle > 0.2) || this.rpm > 12400 * this.rpmK)) { this.gear++; this.shiftTimer = 0.05 + gb * 0.25; }
         else if (this.gear > 1 && this.shiftTimer <= 0) {
           const nr = Math.abs(vxl) / this.R * this.gears[this.gear - 2] / this.gearLong * 60 / (2 * Math.PI);
           const low = (throttle > 0.5 ? 7200 : 8600) * this.rpmK;
-          if (this.rpm < low && nr < 11300 * this.rpmK) { this.gear--; this.shiftTimer = 0.04; }
+          if (rpmA < low && nr < 11300 * this.rpmK) { this.gear--; this.shiftTimer = 0.04; }
         }
       }
     }
@@ -388,7 +392,8 @@ export class CarPhysics {
       const vlong = wvx * cd + wvy * sd;
       const vlat = -wvx * sd + wvy * cd;
       const props = SURF_PROPS[w.sf.type] || SURF_PROPS[0];
-      const offK = w.sf.type >= SURF.DIRT ? (this.spec.offroad ? (w.sf.type === SURF.MUD ? 1.45 : 1.15) : 1) : 1;
+      // fuori dall'asfalto i fuoristrada (pick-up, 4x4) tengono di più; nelle pozzanghere di fango si scivola ancora di più
+      const offK = (w.sf.type >= SURF.DIRT ? (this.spec.offroad ? (w.sf.type === SURF.MUD ? 1.5 : 1.15) : 1) : w.sf.type === SURF.GRASS && this.spec.offroad ? 1.12 : 1) * (w.sf.puddle ? 0.82 : 1);
       const load = w.fz;
       if (A) { w.temp = 95; w.flat = 0; }   // arcade: gomme sempre in temperatura, niente spiattellamenti
       const loadSens = Math.max(0.62, 1 - 0.07 * (load / (m * G * 0.25) - 1));
@@ -460,7 +465,13 @@ export class CarPhysics {
       w.lock = Math.abs(vlong) > 1.5 && (u1 === 0 || kap < -0.45);
       w.spinning = !front && kap > 0.2 && Math.abs(vlong) < 90;
       // resistenza al rotolamento (e ghiaia) direttamente sulla vettura
-      const roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? 0.01 * load * Math.abs(vlong) : 0);
+      let roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? 0.01 * load * Math.abs(vlong) : 0);
+      if (w.sf.type === SURF.MUD) {
+        // fango: le ruote affondano e il fango tira di più quanto più si va forte; le auto basse ci strisciano con la pancia;
+        // nelle pozzanghere si affonda di più. I fuoristrada (ruote grandi, assetto alto) ne soffrono molto meno.
+        const sink = (w.sf.puddle ? 0.09 : 0) + (this.spec.offroad ? 0 : (this.spec.cg || 0.5) < 0.5 ? 0.09 : 0.03);
+        roll += (sink + 0.006 * Math.abs(vlong)) * load * (this.spec.offroad ? 0.35 : 1);
+      }
       const stopCap = Math.abs(vlong) * m / 4 / dt * 0.5;
       fxOut -= Math.sign(vlong) * Math.min(roll, stopCap);
       // da fermi con il freno tirato la vettura sta ferma

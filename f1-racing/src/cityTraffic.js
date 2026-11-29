@@ -5,9 +5,9 @@
 // - Si accodano dietro alle altre macchine e a te; rallentano nei tornanti della strada del monte.
 // - Se le urti diventano corpi liberi (come in autostrada), poi si rimettono in strada da sole.
 // - Restano intorno a te: quelle troppo lontane ricompaiono vicino, fuori dalla tua vista.
-import { SPECS } from './vehicle.js?v=255';
-import { Traffic } from './traffic.js?v=255';
-import { rng } from './cityWorld.js?v=b9224344';
+import { SPECS } from './vehicle.js?v=256';
+import { Traffic } from './traffic.js?v=256';
+import { rng } from './cityWorld.js?v=a4e5a282';
 
 const KMH = 1 / 3.6;
 
