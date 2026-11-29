@@ -505,6 +505,33 @@ export class CityWorld {
     }
     // confini del mondo (colline ripide ai lati e in fondo)
     for (const [x, z, hx, hz] of [[-1180, -300, 10, 1200], [1180, -300, 10, 1200], [0, -1180, 1200, 10]]) this.solids.push({ x, z, hx, hz, c: 1, s: 0, soft: true });
+    // posti auto lungo le vie (non sui viali, sul lungomare né sul monte): metà occupati
+    this.parking = [];
+    for (const rd of this.roads) {
+      if (rd.kind !== 'street' && rd.kind !== 'ind') continue;
+      const L = rd.len[rd.len.length - 1], off = rd.hw - 1.05;
+      for (const sd of [1, -1]) for (let s = 8; s < L - 8; s += 6.3) {
+        if (r() < 0.45) continue;
+        const p = this.along(rd, s), x = p.x + p.nx * off * sd, z = p.z + p.nz * off * sd;
+        if (inJ(x, z, 10)) continue;
+        // parcheggiate nel verso di marcia della loro corsia (a destra)
+        const yaw = sd < 0 ? Math.atan2(p.tz, p.tx) : Math.atan2(-p.tz, -p.tx);
+        this.parking.push({ x, z, yaw, k: Math.floor(r() * 1e6) });
+        this.solids.push({ x, z, hx: 2.15, hz: 0.92, c: Math.cos(yaw), s: Math.sin(yaw) });
+      }
+    }
+    // percorsi dei pedoni: il giro di ogni isolato sul marciapiede, e la passeggiata del lungomare
+    this.walks = [];
+    for (const b of this.blocks) {
+      if (!b.rect || b.lot === 'yard') continue;
+      const m = 1.7, x0 = b.x0 + m, x1 = b.x1 - m, z0 = b.z0 + m, z1 = b.z1 - m;
+      this.walks.push({ pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], loop: true, w: (x1 - x0 + z1 - z0) * 2 });
+    }
+    for (const off of [2.2, 5.0]) {
+      const P = []; for (let x = -975; x <= 975; x += 10) P.push([x, lungoZ(x) + LUNGO_HW + off]);
+      this.walks.push({ pts: P, loop: false, w: 1950 });
+    }
+    for (const w of this.walks) { w.len = [0]; for (let i = 1; i < w.pts.length; i++) w.len.push(w.len[i - 1] + Math.hypot(w.pts[i][0] - w.pts[i - 1][0], w.pts[i][1] - w.pts[i - 1][1])); w.L = w.len[w.len.length - 1]; }
     // semafori agli incroci dei viali
     for (const j of J) {
       if (!j.ave || j.kind !== 'grid') continue;

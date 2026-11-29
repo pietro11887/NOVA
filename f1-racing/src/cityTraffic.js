@@ -5,13 +5,16 @@
 // - Si accodano dietro alle altre macchine e a te; rallentano nei tornanti della strada del monte.
 // - Se le urti diventano corpi liberi (come in autostrada), poi si rimettono in strada da sole.
 // - Restano intorno a te: quelle troppo lontane ricompaiono vicino, fuori dalla tua vista.
-import { SPECS } from './vehicle.js?v=250';
-import { Traffic } from './traffic.js?v=250';
-import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=01e28846';
+import { SPECS } from './vehicle.js?v=251';
+import { Traffic } from './traffic.js?v=251';
+import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=f948b96e';
 
 const KMH = 1 / 3.6;
 const LANE = { avenue: [1.75, 5.25], lungo: [1.75, 5.25], street: [1.9], ind: [2.6], mountain: [2.0] };
 const VMAX = { avenue: 55, lungo: 50, street: 40, ind: 40, mountain: 50 };
+
+// corsie di un tratto (nelle vie strette si sta più al centro: ai lati ci sono le auto parcheggiate)
+const lanesOf = e => (e.kind === 'street' && e.hw < 4.8 ? [1.5] : LANE[e.kind] || [2]);
 
 // ---------------------------------------------------------------- rete delle strade
 function buildGraph(W) {
@@ -26,7 +29,7 @@ function buildGraph(W) {
     for (const dir of [1, -1]) {
       const P = dir > 0 ? pts : pts.slice().reverse(), Y = dir > 0 ? y : y.slice().reverse(), A = dir > 0 ? a : b, B = dir > 0 ? b : a;
       const L = len[len.length - 1], cum = dir > 0 ? len : len.map(v => L - v).reverse();
-      const e = { kind: rd.kind, pts: P, y: Y, len: cum, L, from: A, to: B, axis, id: edges.length };
+      const e = { kind: rd.kind, hw: rd.hw, pts: P, y: Y, len: cum, L, from: A, to: B, axis, id: edges.length };
       // dove finisce l'incrocio (in partenza e in arrivo)
       const clr = n => { const N = nodes[n]; if (!N.j) return 0; return axis === 'z' ? N.az + 0.5 : axis === 'x' ? N.ax + 0.5 : Math.max(N.ax, N.az) + 0.5; };
       e.s0 = clr(A); e.s1 = Math.max(e.s0 + 1, L - clr(B));
@@ -97,7 +100,7 @@ export class CityTraffic {
     const E = this.G.edges, r = this.rnd;
     for (let t = 0; t < 60; t++) {
       const e = E[Math.floor(r() * E.length)], s = e.s0 + r() * Math.max(0, e.s1 - e.s0 - 1);
-      const lanes = LANE[e.kind] || [2], d = lanes[Math.floor(r() * lanes.length)];
+      const lanes = lanesOf(e), d = lanes[Math.floor(r() * lanes.length)];
       const p = onEdge(e, s, d, {});
       const dx = p.x - me.x, dz = p.z - me.z, dist = Math.hypot(dx, dz);
       if (dist > (first ? 300 : 400) || dist < (first ? 25 : 150)) continue;
@@ -128,7 +131,7 @@ export class CityTraffic {
 
   // curva dentro l'incrocio: Bézier dalla corsia di arrivo a quella di partenza
   makeTurn(c, nx) {
-    const p0 = onEdge(c.e, c.e.s1, c.d, {}), lanes = LANE[nx.kind] || [2];
+    const p0 = onEdge(c.e, c.e.s1, c.d, {}), lanes = lanesOf(nx);
     const d1 = lanes.includes(c.d) ? c.d : lanes[lanes.length > 1 && c.d > 3 ? 1 : 0];
     const p2 = onEdge(nx, nx.s0, d1, {});
     // punto di controllo: incrocio delle due rette (se sono parallele, a metà)
@@ -273,7 +276,7 @@ export class CityTraffic {
         }
       }
       if (best) {
-        const e = best.e, lanes = LANE[e.kind] || [2];
+        const e = best.e, lanes = lanesOf(e);
         c.e = e; c.s = Math.max(e.s0, Math.min(e.s1 - 0.5, best.s)); c.d = lanes[0]; c.v = 0; c.turn = null; c.p = {};
       } else c.e = null;
       c.loose = null;

@@ -1,40 +1,41 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=250';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=250';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=250';
+import { Track, SURF } from './track.js?v=251';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=251';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=251';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=250';
-import { BakuScenery } from './sceneryBaku.js?v=250';
-import { SpaScenery } from './scenerySpa.js?v=250';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=250';
-import { loadGT, createGT, gtReady, loadKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=250';
-import { SafetyCar } from './safetyCar.js?v=250';
-import { CarPhysics } from './physics.js?v=250';
+import { Scenery, ENV } from './scenery.js?v=251';
+import { BakuScenery } from './sceneryBaku.js?v=251';
+import { SpaScenery } from './scenerySpa.js?v=251';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=251';
+import { loadGT, createGT, gtReady, loadKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=251';
+import { SafetyCar } from './safetyCar.js?v=251';
+import { CarPhysics } from './physics.js?v=251';
 import { Input } from './input.js?v=383bfd58';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=250';
-import { WallMarks } from './wallMarks.js?v=250';
+import { BakuFx } from './bakuFx.js?v=251';
+import { WallMarks } from './wallMarks.js?v=251';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=250';
+import { Sound } from './audio.js?v=251';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=250';
-import { RacingLine } from './racingLine.js?v=250';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=250';
-import { Traffic, LANES } from './traffic.js?v=250';
-import { CityTraffic } from './cityTraffic.js?v=250';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=251';
+import { RacingLine } from './racingLine.js?v=251';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=251';
+import { Traffic, LANES } from './traffic.js?v=251';
+import { CityTraffic } from './cityTraffic.js?v=251';
+import { CityLife } from './cityLife.js?v=251';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=250';
-import { PitCrew } from './pitCrew.js?v=250';
-import { buildGrassTufts } from './grassTufts.js?v=250';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=250';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=250';
-import { COMPOUNDS } from './physics.js?v=250';
-import { AIDriver } from './ai.js?v=250';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=250';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=250';
+import { PitLane, PitStop } from './pit.js?v=251';
+import { PitCrew } from './pitCrew.js?v=251';
+import { buildGrassTufts } from './grassTufts.js?v=251';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=251';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=251';
+import { COMPOUNDS } from './physics.js?v=251';
+import { AIDriver } from './ai.js?v=251';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=251';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=251';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_NASCAR || IS_ROAD;
@@ -67,7 +68,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=250';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=251';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -291,7 +292,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=250'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=251'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -299,7 +300,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=250`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=251`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -467,7 +468,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v250 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v251 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -477,6 +478,7 @@ addEventListener('unhandledrejection', e => showErr(e.reason || e));
 // anche gli shader che la scheda grafica rifiuta (finirebbero solo nella console)
 { const ce = console.error.bind(console); console.error = (...a) => { ce(...a); const t = a.map(String).join(' '); if (/Shader Error|WebGL|Program Info Log/i.test(t) && !t.includes('GL Driver')) { const m = t.slice(0, 400); setTimeout(() => showErr({ message: m }), 0); } }; }
 let traffic = null;     // guida libera: macchine in autostrada (traffic.js)
+let life = null;        // Nova City: pedoni e auto parcheggiate (cityLife.js)
 let scenery, car, ghostCar, phys, particles, skids, debris, racingLine, pitLane, pitCrew;
 let minimap, post = null, glow = null, bakuFx = null, wallMarks = null, rain = null, spray = null, reflector = null, reflDone = false, reflFrame = 0, lightning = null, hemiBase = null, expBase = null;
 
@@ -704,6 +706,7 @@ function startCountdown() {
 function clearRace() {
   trialCar = null;
   if (traffic) { traffic.dispose(); traffic = null; }
+  if (life) { life.dispose(); life = null; }
   document.body.classList.remove('free-drive');
   if (podium && podium.stage) podium.stage.dispose(); podium = null; $('podium').classList.add('hidden');
   if (recorder && !recorder.stopped && recorder.frames.length > HZ_MIN_FRAMES) saveReplay(recorder.pack());
@@ -906,6 +909,7 @@ function startGame() {
     phys.gear = g; phys.rpm = Math.min(phys.maxRpm * 0.9, rpmAt(g));
     camState.init = false;
     if (settings.traffic !== false) spawnTraffic();
+    if (TRACK.town) spawnLife();
     showBanner(TRACK.town ? 'NOVA CITY · GIRA DOVE VUOI' : 'GUIDA LIBERA · BUON VIAGGIO', 'green', 2.5);
     return;
   }
@@ -925,6 +929,16 @@ async function spawnTraffic() {
     return;
   }
   traffic = new Traffic(track, scene, (kind, color) => { const m = createGT({ kind, lod: 'mid', primary: color }); m.root.traverse(o => { if (o.isMesh) o.castShadow = sh; }); return m; }, kinds, MINQ ? 60 : 100);
+}
+
+// città: pedoni sui marciapiedi e auto parcheggiate (anche senza traffico)
+async function spawnLife() {
+  const kinds = ['uno', 'yar', 'mul', 'panda', 'punto', 'golf', 'fiesta', 'corsa', 'clio', 'polo', 'sandero', 'focus', 'a3', 'tipo', 'passat', 'octavia', 'qashqai', 'tesla', 'mini', 'civic', 'corolla', 'megane', 'ypsilon', 'prius', 'duster', 'f500n', 'panda3', 'vwup', 'twingo', 'c15', 'smart', 'yaris3', 'golf4', 'p206t', 'punto11', 'aclass', 'renegade', 'tonale'];
+  try { await Promise.all(kinds.map(k => loadKind(k))); } catch (e) { return; }
+  if (!FREE() || !TRACK.town || mode !== 'race' || life) return;
+  const sh = settings.quality === 'high' || settings.quality === 'ultra';
+  life = new CityLife(track, scene, (kind, color) => { const m = createGT({ kind, lod: 'mid', primary: color }); m.root.traverse(o => { if (o.isMesh) o.castShadow = sh; }); return m; }, kinds,
+    { parked: MINQ ? 8 : QS === 'low' ? 14 : 36, walkers: MINQ ? 50 : QS === 'low' ? 80 : 140, shadows: sh });
 }
 
 function prepareStart() {
@@ -4663,6 +4677,7 @@ function frame(now) {
     const live = mode === 'race' || !!attract;
     updateCarVisual(live ? dt : 0);
     if (traffic) traffic.update(mode === 'race' ? dt : 0, mode === 'race' ? phys : null);
+    if (life) life.update(mode === 'race' ? dt : 0, mode === 'race' ? phys : null);
     if (traffic) traffic.cull(camera.position.x, camera.position.z, TRACK.town ? (MINQ ? 150 : QS === 'low' ? 200 : 300) : MINQ ? 420 : 650);   // (in città i palazzi nascondono quelle lontane)
     if (race) for (const c of race.cars) if (c.model) {
       c.model.root.visible = !c.gone;
@@ -4895,7 +4910,7 @@ Promise.all([fontsReady, gtLoad]).then(() => requestAnimationFrame(() => setTime
   else if (onlineRe && onlineRe.host && gtReady()) { openOnline(); $('onHost').click(); }
   window.__game = {
     phys, track, startGame, startRaceGame, settings, scene, camera, get race() { return race; }, get calls() { return renderer.info.render.calls; },
-    get mode() { return mode; }, get traffic() { return traffic; }, get lap() { return lap; }, get scenery() { return scenery; }, get car() { return car; }, get debris() { return debris; }, get sc() { return sc; }, get info() { return renderer.info.render; },
+    get mode() { return mode; }, get traffic() { return traffic; }, get life() { return life; }, get lap() { return lap; }, get scenery() { return scenery; }, get car() { return car; }, get debris() { return debris; }, get sc() { return sc; }, get info() { return renderer.info.render; },
     skipCountdown() { if (countdown) countdown.t = countdown.out; },
     endQuali(t) { endQuali(t); }, startQuali() { if (!wk) weekendNew(); startQuali(); }, showPodium() { showPodium(); }, get quali() { return quali; }, get wk() { return wk; },
     replayNow() { $('resReplay').click(); }, get rp() { return rp; }, get wallMarks() { return wallMarks; }, get pitLane() { return pitLane; }, get trialCar() { return trialCar; }, get stew() { return stew; }, govTest(l) { GOV.lvl = l; govApply(); return [GOV.lvl, renderer.getPixelRatio(), shadowSize, post && post.ao && post.ao.enabled]; }, get ghost() { return { kind: ghostKind, time: gbest && gbest.time, car: gbest && gbest.car, vis: ghostCar && ghostCar.root.visible }; }, get net() { return net; },
