@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=254';
-import * as tex from './textures.js?v=254';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=255';
+import * as tex from './textures.js?v=255';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 
 // ammaccature delle barriere morbide: [x, z, profondità, raggio] e [direzione verso l'esterno x, z, quota dell'urto]
 export const DENTS = { a: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, d: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, next: 0 };
 
-export const SURF = { ROAD: 0, KERB: 1, SAUSAGE: 2, GRASS: 3, GRAVEL: 4 };
+export const SURF = { ROAD: 0, KERB: 1, SAUSAGE: 2, GRASS: 3, GRAVEL: 4, DIRT: 5, MUD: 6 };
 // aderenza e resistenza al rotolamento (in g) per superficie
 export const SURF_PROPS = [
   { grip: 1.0, roll: 0.012 },
@@ -15,6 +15,8 @@ export const SURF_PROPS = [
   { grip: 0.7, roll: 0.05 },
   { grip: 0.55, roll: 0.09 },
   { grip: 0.42, roll: 0.18 },          // ghiaia: frena tanto in velocità (vedi fisica), ma da fermi si riesce a uscire piano
+  { grip: 0.78, roll: 0.035 },         // sterrato (Nova City, montagna)
+  { grip: 0.46, roll: 0.15 },          // fango: si slitta e si affonda (meglio pick-up e 4x4)
 ];
 
 // guard-rail (Nordschleife): lame d'acciaio zincato a doppia onda su paletti, con righe di sporco

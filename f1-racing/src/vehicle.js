@@ -804,6 +804,8 @@ function roadSpec(d) {
     circles: [[Math.min(a, L2 - hw), hw], [0, hw], [-Math.min(a, L2 - hw), hw]],
     ai: { hazard: [9, 3, 0.0008], follow: 16, pit: 12 },
     dirtyAir: 0.02,
+    // pick-up, 4x4 e SUV alti: nel fango e sullo sterrato tengono di più e affondano meno
+    offroad: /pick-up|4x4|fuoristrada/i.test(d.engine || '') || (d.drive === 'awd' && d.cg >= 0.58) || d.cg >= 0.68,
   };
 }
 for (const k of ROAD_NEW) SPECS[k] = roadSpec(ROAD_DB[k]);

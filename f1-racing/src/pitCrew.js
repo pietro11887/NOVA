@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { PIT } from './trackData.js?v=254';
-import { IS_F1 } from './vehicle.js?v=254';
+import { PIT } from './trackData.js?v=255';
+import { IS_F1 } from './vehicle.js?v=255';
 
 // Meccanici al box (come nei giochi di F1): aspettano in corsia quando la vettura arriva,
 // pistole alle ruote e cric davanti e dietro durante il cambio, semaforo sopra il muso,

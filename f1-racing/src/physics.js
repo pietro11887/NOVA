@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=254';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=254';
-import { SURF, SURF_PROPS } from './track.js?v=254';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=255';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=255';
+import { SURF, SURF_PROPS } from './track.js?v=255';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 import { WX, wetGrip } from './wx.js?v=d0b88a44';
 
@@ -199,6 +199,8 @@ export class CarPhysics {
 
   projectAll() {
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    // città: la quota della vettura sceglie la strada giusta dove due passano una sopra l'altra (tunnel, ponti)
+    if (this.track.town) this.track.yHint = Number.isFinite(this.y) ? this.y - (this.h || 0.3) : null;
     this.track.project(this.x, this.z, this.hint, this.prCG);
     this.hint = this.prCG.i;
     for (const w of this.wheels) {
@@ -385,11 +387,12 @@ export class CarPhysics {
       const wvx = vxl - r * w.y, wvy = vyl + r * w.x;
       const vlong = wvx * cd + wvy * sd;
       const vlat = -wvx * sd + wvy * cd;
-      const props = SURF_PROPS[w.sf.type];
+      const props = SURF_PROPS[w.sf.type] || SURF_PROPS[0];
+      const offK = w.sf.type >= SURF.DIRT ? (this.spec.offroad ? (w.sf.type === SURF.MUD ? 1.45 : 1.15) : 1) : 1;
       const load = w.fz;
       if (A) { w.temp = 95; w.flat = 0; }   // arcade: gomme sempre in temperatura, niente spiattellamenti
       const loadSens = Math.max(0.62, 1 - 0.07 * (load / (m * G * 0.25) - 1));
-      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * (1 - (w.debrisGrip || 0)) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
+      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * (1 - (w.debrisGrip || 0)) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
       const Fmax = mu * load;
 
       // Ogni ruota ha la sua velocità di rotazione (w.spin = velocità della superficie del battistrada, m/s):
@@ -457,7 +460,7 @@ export class CarPhysics {
       w.lock = Math.abs(vlong) > 1.5 && (u1 === 0 || kap < -0.45);
       w.spinning = !front && kap > 0.2 && Math.abs(vlong) < 90;
       // resistenza al rotolamento (e ghiaia) direttamente sulla vettura
-      const roll = (props.roll + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? 0.01 * load * Math.abs(vlong) : 0);
+      const roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? 0.01 * load * Math.abs(vlong) : 0);
       const stopCap = Math.abs(vlong) * m / 4 / dt * 0.5;
       fxOut -= Math.sign(vlong) * Math.min(roll, stopCap);
       // da fermi con il freno tirato la vettura sta ferma

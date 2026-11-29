@@ -5,68 +5,41 @@
 // - Si accodano dietro alle altre macchine e a te; rallentano nei tornanti della strada del monte.
 // - Se le urti diventano corpi liberi (come in autostrada), poi si rimettono in strada da sole.
 // - Restano intorno a te: quelle troppo lontane ricompaiono vicino, fuori dalla tua vista.
-import { SPECS } from './vehicle.js?v=254';
-import { Traffic } from './traffic.js?v=254';
-import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=40a4b0f1';
+import { SPECS } from './vehicle.js?v=255';
+import { Traffic } from './traffic.js?v=255';
+import { rng } from './cityWorld.js?v=b9224344';
 
 const KMH = 1 / 3.6;
-const LANE = { avenue: [1.75, 5.25], lungo: [1.75, 5.25], street: [1.9], ind: [2.6], mountain: [2.0] };
-const VMAX = { avenue: 55, lungo: 50, street: 40, ind: 40, mountain: 50 };
 
-// corsie di un tratto (nelle vie strette si sta più al centro: ai lati ci sono le auto parcheggiate)
-const lanesOf = e => (e.kind === 'street' && e.hw < 4.8 ? [1.75] : LANE[e.kind] || [2]);
+// corsie di un tratto, nel suo verso (d > 0 = a destra): doppio senso = dalla mezzeria verso destra; senso unico = centrate
+const lanesOf = e => {
+  const n = e.nl || 1, w = Math.min(3.4, (e.hw * (e.oneway ? 2 : 1)) / n - 0.3);
+  const out = [];
+  for (let k = 0; k < n; k++) out.push(e.oneway ? (k + 0.5 - n / 2) * w : (k + 0.5) * w);
+  return out;
+};
 
-// ---------------------------------------------------------------- rete delle strade
+// ---------------------------------------------------------------- rete delle strade: un arco per tratto e per verso permesso
 function buildGraph(W) {
-  const nodes = [], key = new Map();
-  const node = (x, z, o) => { const k = Math.round(x) + ',' + Math.round(z); if (!key.has(k)) { key.set(k, nodes.length); nodes.push({ x, z, out: [], ...o }); } return key.get(k); };
-  for (const j of W.junctions) node(j.x, j.z, { j, light: j.kind === 'grid' && j.ave, ax: j.ax, az: j.az });
+  const nodes = W.nodes.map(n => ({ ...n, out: [] }));
   const edges = [];
-  const addEdge = (rd, pts, a, b, axis) => {
-    const len = [0];
-    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const y = pts.map(p => p[2] || 0);
+  for (const pc of W.pieces) {
+    const rd = pc.road;
     for (const dir of [1, -1]) {
-      const P = dir > 0 ? pts : pts.slice().reverse(), Y = dir > 0 ? y : y.slice().reverse(), A = dir > 0 ? a : b, B = dir > 0 ? b : a;
-      const L = len[len.length - 1], cum = dir > 0 ? len : len.map(v => L - v).reverse();
-      const e = { kind: rd.kind, hw: rd.hw, pts: P, y: Y, len: cum, L, from: A, to: B, axis, id: edges.length };
-      // dove finisce l'incrocio (in partenza e in arrivo)
-      const clr = n => { const N = nodes[n]; if (!N.j) return 0; return axis === 'z' ? N.az + 0.5 : axis === 'x' ? N.ax + 0.5 : Math.max(N.ax, N.az) + 0.5; };
-      e.s0 = clr(A); e.s1 = Math.max(e.s0 + 1, L - clr(B));
+      if (rd.oneway && rd.oneway !== dir) continue;
+      const P = dir > 0 ? pc.pts : pc.pts.slice().reverse(), Y = dir > 0 ? pc.y : pc.y.slice().reverse();
+      const L = pc.L, cum = dir > 0 ? pc.len : pc.len.map(v => L - v).reverse();
+      const A = dir > 0 ? pc.a : pc.b, B = dir > 0 ? pc.b : pc.a;
+      const e = { kind: rd.kind, hw: pc.hw, oneway: !!rd.oneway, nl: rd.lanes || 1, speed: rd.speed || 40, surf: rd.surf, pts: P, y: Y, len: cum, L, from: A, to: B, id: edges.length, pc: pc.id, dir };
+      e.s0 = dir > 0 ? pc.s0 : L - pc.s1; e.s1 = dir > 0 ? pc.s1 : L - pc.s0;
+      // braccio d'arrivo (per il semaforo)
+      const arm = W.nodes[B].arms.find(a => a.pc === pc.id && a.end === (dir > 0 ? 1 : 0));
+      e.group = arm ? arm.group : 0;
       edges.push(e); nodes[A].out.push(e.id);
     }
-  };
-  // vie verticali (lungo z) e orizzontali (lungo x): da un incrocio al successivo
-  for (const x of XS) {
-    const ns = nodes.filter(n => n.j && Math.abs(n.x - x) < 0.5).sort((p, q) => p.z - q.z);
-    const rd = W.roads.find(r => r.axis === 'z' && r.pts[0][0] === x);
-    for (let i = 0; i < ns.length - 1; i++) addEdge(rd, [[x, ns[i].z], [x, ns[i + 1].z]], key.get(Math.round(x) + ',' + Math.round(ns[i].z)), key.get(Math.round(x) + ',' + Math.round(ns[i + 1].z)), 'z');
   }
-  for (const z of ZS) {
-    const rd = W.roads.find(r => r.axis === 'x' && r.pts[0][1] === z), [a, b] = [rd.pts[0][0], rd.pts[1][0]];
-    const ns = nodes.filter(n => n.j && n.j.kind === 'grid' && Math.abs(n.z - z) < 0.5 && n.x >= a - 0.5 && n.x <= b + 0.5).sort((p, q) => p.x - q.x);
-    for (let i = 0; i < ns.length - 1; i++) addEdge(rd, [[ns[i].x, z], [ns[i + 1].x, z]], key.get(Math.round(ns[i].x) + ',' + Math.round(z)), key.get(Math.round(ns[i + 1].x) + ',' + Math.round(z)), 'x');
-  }
-  // lungomare: tratti curvi tra una via e l'altra
-  {
-    const rd = W.roads.find(r => r.kind === 'lungo');
-    for (let i = 0; i < XS.length - 1; i++) {
-      const xa = XS[i], xb = XS[i + 1], P = [[xa, lungoZ(xa)]];
-      for (let x = Math.ceil((xa + 1) / 10) * 10; x < xb; x += 10) P.push([x, lungoZ(x)]);
-      P.push([xb, lungoZ(xb)]);
-      addEdge(rd, P, key.get(Math.round(xa) + ',' + Math.round(lungoZ(xa))), key.get(Math.round(xb) + ',' + Math.round(lungoZ(xb))), 'x');
-    }
-  }
-  // strada del monte: dal viale al belvedere (in cima si fa inversione)
-  {
-    const rd = W.roads.find(r => r.kind === 'mountain');
-    const top = node(rd.pts[rd.pts.length - 1][0], rd.pts[rd.pts.length - 1][1], { dead: true });
-    addEdge(rd, rd.pts.map((p, i) => [p[0], p[1], rd.y[i]]), key.get('0,-360'), top, 'm');
-  }
-  void MOUNTAIN; void hwX; void hwZ; void LUNGO_HW;
   return { nodes, edges };
 }
-
 // punto e direzione lungo un arco (con lo scostamento di corsia: d > 0 = a destra)
 function onEdge(e, s, d, out) {
   const L = e.len; let i = out.i != null && out.e === e && L[out.i] <= s ? out.i : 0;
@@ -99,7 +72,8 @@ export class CityTraffic {
   spawn(c, me, first) {
     const E = this.G.edges, r = this.rnd;
     for (let t = 0; t < 60; t++) {
-      const e = E[Math.floor(r() * E.length)], s = e.s0 + r() * Math.max(0, e.s1 - e.s0 - 1);
+      const e = E[Math.floor(r() * E.length)]; if (e.surf === 'mud' || e.L < 12) continue;
+      const s = e.s0 + r() * Math.max(0, e.s1 - e.s0 - 1);
       const lanes = lanesOf(e), d = lanes[Math.floor(r() * lanes.length)];
       const p = onEdge(e, s, d, {});
       const dx = p.x - me.x, dz = p.z - me.z, dist = Math.hypot(dx, dz);
@@ -107,7 +81,7 @@ export class CityTraffic {
       // dopo l'inizio: non davanti a te, dove la vedresti comparire
       if (!first && (dx * me.fx + dz * me.fz) / dist > 0.3 && dist < 230) continue;
       if (this.cars.some(o => o !== c && o.e && Math.hypot(o.x - p.x, o.z - p.z) < 14)) continue;
-      Object.assign(c, { e, s, d, v: (VMAX[e.kind] || 40) * KMH * 0.6, turn: null, loose: null, x: p.x, z: p.z, y: p.y, yaw: Math.atan2(p.tz, p.tx), wait: 0 });
+      Object.assign(c, { e, s, d, v: e.speed * KMH * 0.6, turn: null, loose: null, x: p.x, z: p.z, y: p.y, yaw: Math.atan2(p.tz, p.tx), wait: 0 });
       c.p = {};
       return true;
     }
@@ -119,7 +93,8 @@ export class CityTraffic {
   nextEdge(c) {
     const e = c.e, N = this.G.nodes[e.to], E = this.G.edges;
     // niente inversione (l'arco di ritorno ha stessi estremi e stessa lunghezza), tranne in fondo alla strada
-    let opts = N.out.map(i => E[i]).filter(o => !(o.to === e.from && Math.abs(o.L - e.L) < 0.01));
+    let opts = N.out.map(i => E[i]).filter(o => !(o.pc === e.pc && o.dir !== e.dir) && o.surf !== 'mud');
+    if (!opts.length) opts = N.out.map(i => E[i]).filter(o => o.surf !== 'mud');
     if (!opts.length) opts = N.out.map(i => E[i]);
     // più spesso dritto, ogni tanto si gira
     const ex = e.pts[e.pts.length - 1][0] - e.pts[e.pts.length - 2][0], ez = e.pts[e.pts.length - 1][1] - e.pts[e.pts.length - 2][1], el = Math.hypot(ex, ez);
@@ -132,7 +107,7 @@ export class CityTraffic {
   // curva dentro l'incrocio: Bézier dalla corsia di arrivo a quella di partenza
   makeTurn(c, nx) {
     const p0 = onEdge(c.e, c.e.s1, c.d, {}), lanes = lanesOf(nx);
-    const d1 = lanes.includes(c.d) ? c.d : lanes[lanes.length > 1 && c.d > 3 ? 1 : 0];
+    const d1 = lanes.reduce((a, b) => (Math.abs(b - c.d) < Math.abs(a - c.d) ? b : a), lanes[0]);
     const p2 = onEdge(nx, nx.s0, d1, {});
     // punto di controllo: incrocio delle due rette (se sono parallele, a metà)
     const ax = p0.tx, az = p0.tz, bx = p2.tx, bz = p2.tz, den = ax * bz - az * bx;
@@ -152,9 +127,9 @@ export class CityTraffic {
 
   // stato del semaforo per chi arriva lungo questo arco (0 rosso, 1 giallo, 2 verde; -1 niente semaforo)
   light(e) {
-    const N = this.G.nodes[e.to];
-    if (!N.light) return -1;
-    return this.W.lightState(N.j, e.axis === 'z' ? 'V' : 'H', this.W.clock || 0);
+    const N = this.W.nodes[e.to];
+    if (!N.signal) return -1;
+    return this.W.lightState(N, e.group, this.W.clock || 0);
   }
 
   update(dt, phys) {
@@ -177,9 +152,9 @@ export class CityTraffic {
 
   drive(c, dt, me) {
     const e = c.e;
-    let vT = (VMAX[e.kind] || 40) * KMH * c.vMul;
+    let vT = e.speed * KMH * c.vMul;
     // tornanti: più piano dove la strada gira (si guarda 25 m avanti)
-    if (e.kind === 'mountain' && !c.turn) {
+    if (!c.turn && e.pts.length > 3) {
       const a = onEdge(e, Math.min(e.L, c.s + 6), 0, this.tmp), tx0 = a.tx, tz0 = a.tz, b = onEdge(e, Math.min(e.L, c.s + 26), 0, this.tmp);
       const ang = Math.acos(Math.max(-1, Math.min(1, tx0 * b.tx + tz0 * b.tz)));
       if (ang > 0.05) vT = Math.min(vT, Math.sqrt(3.2 * 20 / ang));
@@ -243,7 +218,7 @@ export class CityTraffic {
         // sterzo dolce (niente scatti di direzione tra un pezzo e l'altro)
         let dy = yaw - c.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
         c.yaw += dy * Math.min(1, dt * 10 + (dt === 0 ? 1 : 0));
-        c.x = x; c.z = z; c.y = c.e.kind === 'mountain' || (c.turn && c.turn.next.kind === 'mountain') ? W.surface(x, z, sf).y : y;
+        c.x = x; c.z = z; c.y = y; void sf;
       }
       const r = c.m.root;
       r.position.set(c.x, c.y + c.spec.geom.cgHeight + 0.02, c.z);
@@ -265,7 +240,7 @@ export class CityTraffic {
       W.solidAt(c.x + ox, c.z + oz, so);
       if (so.pen > 0) { c.x += so.nx * so.pen; c.z += so.nz * so.pen; const vn = l.vx * so.nx + l.vz * so.nz; if (vn < 0) { l.vx -= so.nx * vn * 1.4; l.vz -= so.nz * vn * 1.4; l.w += vn * 0.1; } }
     }
-    c.y = W.surface(c.x, c.z, sf).y;
+    c.y = W.surface(c.x, c.z, sf, c.y).y;
     if (sp < 0.6 && Math.abs(l.w) < 0.2) l.still += dt; else l.still = 0;
     if (l.still > 4) {
       // sul tratto di strada più vicino, nel verso in cui guarda

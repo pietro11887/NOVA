@@ -5,9 +5,9 @@
 //   lungomare. Se arrivi con la macchina si spostano di corsa: nessuno viene investito.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng } from './cityWorld.js?v=40a4b0f1';
-import { SPECS } from './vehicle.js?v=254';
-import { Traffic } from './traffic.js?v=254';
+import { rng } from './cityWorld.js?v=b9224344';
+import { SPECS } from './vehicle.js?v=255';
+import { Traffic } from './traffic.js?v=255';
 
 const SHIRT = [0xd23c3c, 0x2f6fb3, 0xf0f0ea, 0x2b2b2b, 0x3f8f4f, 0xe0b040, 0x7a4fa0, 0xe07a3a, 0x8fb4d0, 0xc05a80, 0x5a6470, 0xa0522d];
 const PANTS = [0x23314d, 0x2a2a2a, 0x5b4a3a, 0x8a8f96, 0x1f3a5f, 0xc8b89a, 0x3d3d45];
