@@ -2,10 +2,10 @@
 // guida ovunque: la fisica chiede quota, superficie e ostacoli alla città (cityWorld.js), non al giro.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Track } from './track.js?v=253';
-import { Scenery, ENV } from './scenery.js?v=253';
-import { buildTrees } from './trees.js?v=253';
-import * as tex from './textures.js?v=253';
+import { Track } from './track.js?v=254';
+import { Scenery, ENV } from './scenery.js?v=254';
+import { buildTrees } from './trees.js?v=254';
+import * as tex from './textures.js?v=254';
 import { CityWorld, terrain, lungoZ, LUNGO_HW, PROM_W, PORT_X, CITY_X, NORTH_Z, SEA_LEVEL, SUMMIT, rng } from './cityWorld.js?v=40a4b0f1';
 
 let WORLD = null;

@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './cityWorld.js?v=40a4b0f1';
-import { SPECS } from './vehicle.js?v=253';
-import { Traffic } from './traffic.js?v=253';
+import { SPECS } from './vehicle.js?v=254';
+import { Traffic } from './traffic.js?v=254';
 
 const SHIRT = [0xd23c3c, 0x2f6fb3, 0xf0f0ea, 0x2b2b2b, 0x3f8f4f, 0xe0b040, 0x7a4fa0, 0xe07a3a, 0x8fb4d0, 0xc05a80, 0x5a6470, 0xa0522d];
 const PANTS = [0x23314d, 0x2a2a2a, 0x5b4a3a, 0x8a8f96, 0x1f3a5f, 0xc8b89a, 0x3d3d45];
@@ -213,10 +213,12 @@ const _V = new THREE.Vector3();
 const SPEC_H = p => SPECS[p.kind].geom.cgHeight + 0.02;
 
 // unisce i pezzi di un modello fermo, un oggetto per materiale (tiene posizione, normali e coordinate texture)
-function mergeStatic(root) {
+export function mergeStatic(root, skip = []) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert(), groups = new Map(), meshes = [];
-  root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o !== root) meshes.push(o); });
+  // (si lasciano stare i pezzi nascosti e quelli dentro "skip", per esempio le ruote che girano)
+  const skipped = o => { for (let p = o; p && p !== root; p = p.parent) if (skip.includes(p)) return true; return false; };
+  root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o !== root && o.visible && !skipped(o)) meshes.push(o); });
   for (const o of meshes) {
     const mat = Array.isArray(o.material) ? null : o.material;
     if (!mat) continue;
@@ -237,6 +239,6 @@ function mergeStatic(root) {
     root.add(m);
   }
   // via i gruppi rimasti vuoti
-  const empty = []; root.traverse(o => { if (o !== root && !o.isMesh && !o.children.length) empty.push(o); });
+  const empty = []; root.traverse(o => { if (o !== root && !o.isMesh && !o.children.length && !skip.includes(o)) empty.push(o); });
   for (const o of empty) if (o.parent) o.parent.remove(o);
 }

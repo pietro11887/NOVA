@@ -5,8 +5,8 @@
 // - Si accodano dietro alle altre macchine e a te; rallentano nei tornanti della strada del monte.
 // - Se le urti diventano corpi liberi (come in autostrada), poi si rimettono in strada da sole.
 // - Restano intorno a te: quelle troppo lontane ricompaiono vicino, fuori dalla tua vista.
-import { SPECS } from './vehicle.js?v=253';
-import { Traffic } from './traffic.js?v=253';
+import { SPECS } from './vehicle.js?v=254';
+import { Traffic } from './traffic.js?v=254';
 import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=40a4b0f1';
 
 const KMH = 1 / 3.6;
@@ -103,9 +103,9 @@ export class CityTraffic {
       const lanes = lanesOf(e), d = lanes[Math.floor(r() * lanes.length)];
       const p = onEdge(e, s, d, {});
       const dx = p.x - me.x, dz = p.z - me.z, dist = Math.hypot(dx, dz);
-      if (dist > (first ? 300 : 400) || dist < (first ? 25 : 150)) continue;
+      if (dist > (first ? 260 : 320) || dist < (first ? 25 : 110)) continue;
       // dopo l'inizio: non davanti a te, dove la vedresti comparire
-      if (!first && (dx * me.fx + dz * me.fz) / dist > 0.3 && dist < 330) continue;
+      if (!first && (dx * me.fx + dz * me.fz) / dist > 0.3 && dist < 230) continue;
       if (this.cars.some(o => o !== c && o.e && Math.hypot(o.x - p.x, o.z - p.z) < 14)) continue;
       Object.assign(c, { e, s, d, v: (VMAX[e.kind] || 40) * KMH * 0.6, turn: null, loose: null, x: p.x, z: p.z, y: p.y, yaw: Math.atan2(p.tz, p.tx), wait: 0 });
       c.p = {};
@@ -160,10 +160,13 @@ export class CityTraffic {
   update(dt, phys) {
     if (!phys) return;
     const me = { x: phys.x, z: phys.z, fx: Math.cos(phys.yaw), fz: Math.sin(phys.yaw), v: phys.speed };
-    if (!this.init) { this.init = true; for (const c of this.cars) this.spawn(c, me, true); }
+    // all'inizio e dopo un salto (rimesso in strada lontano): macchine sparse anche vicino a te
+    const jump = this.lastMe && Math.hypot(me.x - this.lastMe.x, me.z - this.lastMe.z) > 80;
+    this.lastMe = { x: me.x, z: me.z };
+    if (!this.init || jump) { this.init = true; for (const c of this.cars) this.spawn(c, me, true); }
     for (const c of this.cars) {
       if (!c.e && !c.loose) { if (this.rnd() < 0.05) this.spawn(c, me, false); continue; }
-      if ((c.x - me.x) ** 2 + (c.z - me.z) ** 2 > 470 * 470) { if (!this.spawn(c, me, false)) continue; }
+      if ((c.x - me.x) ** 2 + (c.z - me.z) ** 2 > 360 * 360) { if (!this.spawn(c, me, false)) continue; }
       if (c.loose) { this.looseStep(c, dt); continue; }
       this.drive(c, dt, me);
     }
