@@ -5,16 +5,16 @@
 // - Si accodano dietro alle altre macchine e a te; rallentano nei tornanti della strada del monte.
 // - Se le urti diventano corpi liberi (come in autostrada), poi si rimettono in strada da sole.
 // - Restano intorno a te: quelle troppo lontane ricompaiono vicino, fuori dalla tua vista.
-import { SPECS } from './vehicle.js?v=252';
-import { Traffic } from './traffic.js?v=252';
-import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=fb917260';
+import { SPECS } from './vehicle.js?v=253';
+import { Traffic } from './traffic.js?v=253';
+import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=40a4b0f1';
 
 const KMH = 1 / 3.6;
 const LANE = { avenue: [1.75, 5.25], lungo: [1.75, 5.25], street: [1.9], ind: [2.6], mountain: [2.0] };
 const VMAX = { avenue: 55, lungo: 50, street: 40, ind: 40, mountain: 50 };
 
 // corsie di un tratto (nelle vie strette si sta più al centro: ai lati ci sono le auto parcheggiate)
-const lanesOf = e => (e.kind === 'street' && e.hw < 4.8 ? [1.5] : LANE[e.kind] || [2]);
+const lanesOf = e => (e.kind === 'street' && e.hw < 4.8 ? [1.75] : LANE[e.kind] || [2]);
 
 // ---------------------------------------------------------------- rete delle strade
 function buildGraph(W) {

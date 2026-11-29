@@ -5,9 +5,9 @@
 //   lungomare. Se arrivi con la macchina si spostano di corsa: nessuno viene investito.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng } from './cityWorld.js?v=fb917260';
-import { SPECS } from './vehicle.js?v=252';
-import { Traffic } from './traffic.js?v=252';
+import { rng } from './cityWorld.js?v=40a4b0f1';
+import { SPECS } from './vehicle.js?v=253';
+import { Traffic } from './traffic.js?v=253';
 
 const SHIRT = [0xd23c3c, 0x2f6fb3, 0xf0f0ea, 0x2b2b2b, 0x3f8f4f, 0xe0b040, 0x7a4fa0, 0xe07a3a, 0x8fb4d0, 0xc05a80, 0x5a6470, 0xa0522d];
 const PANTS = [0x23314d, 0x2a2a2a, 0x5b4a3a, 0x8a8f96, 0x1f3a5f, 0xc8b89a, 0x3d3d45];
@@ -98,14 +98,20 @@ export class CityLife {
   parked(dt, me) {
     if ((this.slotT -= dt) > 0) return;
     this.slotT = 0.5;
-    const S = this.W.parking, R2 = 170 * 170, near = [];
+    // (si riempiono da lontano, 330 m: dietro i palazzi; e un posto vuoto davanti a te, vicino, resta vuoto)
+    const S = this.W.parking, R2 = 330 * 330, near = [];
     for (const s of S) { const d = (s.x - me.x) ** 2 + (s.z - me.z) ** 2; if (d < R2) near.push([d, s]); }
     near.sort((a, b) => a[0] - b[0]);
     const want = new Set(near.slice(0, this.pool.length).map(a => a[1]));
     const free = [];
     // (una macchina che sta ancora scivolando dopo un urto non si sposta altrove)
     for (const p of this.pool) { if (p.slot && (want.has(p.slot) || (p.car && p.car.loose))) want.delete(p.slot); else { p.slot = null; p.car = null; free.push(p); } }
+    // all'inizio (o dopo un salto: rimesso in strada, ripartenza) si riempie tutto subito
+    const jump = !this.lastMe || Math.hypot(me.x - this.lastMe.x, me.z - this.lastMe.z) > 60;
+    this.lastMe = { x: me.x, z: me.z };
     for (const s of want) {
+      const dx = s.x - me.x, dz = s.z - me.z, d = Math.hypot(dx, dz);
+      if (!jump && d < 220 && (dx * me.fx + dz * me.fz) / Math.max(d, 1) > -0.2) continue;
       // il modello che c'era l'ultima volta su questo posto, se è libero (così la stessa macchina resta lì)
       let k = free.findIndex(p => p.last === s); if (k < 0) k = 0;
       const p = free.splice(k, 1)[0]; if (!p) break;

@@ -2,11 +2,11 @@
 // guida ovunque: la fisica chiede quota, superficie e ostacoli alla città (cityWorld.js), non al giro.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Track } from './track.js?v=252';
-import { Scenery, ENV } from './scenery.js?v=252';
-import { buildTrees } from './trees.js?v=252';
-import * as tex from './textures.js?v=252';
-import { CityWorld, terrain, lungoZ, LUNGO_HW, PROM_W, PORT_X, CITY_X, NORTH_Z, SEA_LEVEL, SUMMIT, rng } from './cityWorld.js?v=fb917260';
+import { Track } from './track.js?v=253';
+import { Scenery, ENV } from './scenery.js?v=253';
+import { buildTrees } from './trees.js?v=253';
+import * as tex from './textures.js?v=253';
+import { CityWorld, terrain, lungoZ, LUNGO_HW, PROM_W, PORT_X, CITY_X, NORTH_Z, SEA_LEVEL, SUMMIT, rng } from './cityWorld.js?v=40a4b0f1';
 
 let WORLD = null;
 const world = () => (WORLD || (WORLD = new CityWorld()));
@@ -221,7 +221,7 @@ export class CityScenery extends Scenery {
     }
 
     // ---- isolati: marciapiedi rialzati 12 cm, prato nei parchi e nei giardini
-    const top = new Bucket(), side = new Bucket(), green = new Bucket();
+    const top = new Bucket(), side = new Bucket(), green = new Bucket(), lot = new Bucket();
     const WALK = { prom: 0xf1ead8, piazza: 0xe8d6b6, duomo: 0xeadcc2, port: 0xb9b9b4 };
     for (const b of W.blocks) {
       if (b.lot === 'yard') continue;
@@ -242,6 +242,11 @@ export class CityScenery extends Scenery {
         const nx = sgn * dz / l, nz = -sgn * dx / l;
         side.quad([a[0], 0, a[1]], [c[0], 0, c[1]], [c[0], Y, c[1]], [a[0], Y, a[1]], -nx, 0, -nz, [0, 0], [l, 0], [l, 1], [0, 1], _c.set(0xffffff));
       }
+      if (b.lot === 'parking') {
+        // parcheggio: asfalto dentro il marciapiede
+        const x0 = b.x0 + b.walk, x1 = b.x1 - b.walk, z0 = b.z0 + b.walk, z1 = b.z1 - b.walk, y = 0.124;
+        lot.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], 0, 1, 0, [x0 / 9, z1 / 9], [x1 / 9, z1 / 9], [x1 / 9, z0 / 9], [x0 / 9, z0 / 9], _c.set(0xffffff));
+      }
       if (b.lot === 'park' || b.garden) {
         const x0 = b.x0 + b.walk, x1 = b.x1 - b.walk, z0 = b.z0 + b.walk, z1 = b.z1 - b.walk, y = 0.125;
         const z1c = b.rect ? z1 : Math.min(z1, lungoZ((x0 + x1) / 2) - LUNGO_HW - b.walk);
@@ -250,6 +255,7 @@ export class CityScenery extends Scenery {
       }
     }
     const addB = (bk, mat, shadow = false) => { if (bk.empty) return null; const m = new THREE.Mesh(bk.geo(), mat); m.receiveShadow = true; m.castShadow = shadow; G.add(m); return m; };
+    addB(lot, std({ map: asphT, color: 0xa9a7a3, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     addB(top, walk); addB(side, curb); addB(green, std({ map: grassT, roughness: 1, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
 
     // ---- strada del monte (nastro d'asfalto sul pendio) e piazzale del belvedere
@@ -360,6 +366,12 @@ export class CityScenery extends Scenery {
           zebra(j.x - j.ax - 2.2, j.z, false, j.az);
           zebra(j.x + j.ax + 2.2, j.z, false, j.az);
         } else zebra(j.x, j.z - j.az - 2.2, true, j.ax);
+      }
+      // stalli dei parcheggi: righe bianche tra un posto e l'altro, e in fondo
+      for (const st of W.stalls) {
+        const y = 0.13, zb = st.z - 2.5 * st.face, ze = st.z + 2.5 * st.face;
+        for (const xl of [st.x - 1.3, st.x + 1.3]) bk.quad([xl - 0.06, y, Math.max(zb, ze)], [xl + 0.06, y, Math.max(zb, ze)], [xl + 0.06, y, Math.min(zb, ze)], [xl - 0.06, y, Math.min(zb, ze)], 0, 1, 0, [0, 0], [1, 0], [1, 1], [0, 1], WH);
+        bk.quad([st.x - 1.3, y, zb + 0.06], [st.x + 1.3, y, zb + 0.06], [st.x + 1.3, y, zb - 0.06], [st.x - 1.3, y, zb - 0.06], 0, 1, 0, [0, 0], [1, 0], [1, 1], [0, 1], WH);
       }
       addB(bk, white);
     }

@@ -323,6 +323,8 @@ export class CityWorld {
       else b.lot = Math.hypot(cx - 200, cz + 150) < 250 && r() < 0.75 ? 'tower' : 'mid';
     }
     const set = (x, z, lot) => { const b = at(x, z); if (b) b.lot = lot; };
+    // parcheggi (isolati d'asfalto con le strisce): vicino al centro, alle torri, al mare, tra le villette e al porto
+    for (const [x, z] of [[-300, 45], [180, 135], [-60, 225], [420, -225], [-180, -315], [-780, -225], [-900, 135], [300, -45]]) set(x, z, 'parking');
     set(-60, -45, 'piazza'); set(60, -45, 'duomo'); set(300, 135, 'park'); set(-300, -225, 'park'); set(-660, -135, 'park');
     set(600, 90, 'yard'); set(840, -270, 'yard'); set(-180, 135, 'park'); set(840, 90, 'warehouse');
   }
@@ -505,19 +507,23 @@ export class CityWorld {
     }
     // confini del mondo (colline ripide ai lati e in fondo)
     for (const [x, z, hx, hz] of [[-1180, -300, 10, 1200], [1180, -300, 10, 1200], [0, -1180, 1200, 10]]) this.solids.push({ x, z, hx, hz, c: 1, s: 0, soft: true });
-    // posti auto lungo le vie (non sui viali, sul lungomare né sul monte): metà occupati
-    this.parking = [];
-    for (const rd of this.roads) {
-      if (rd.kind !== 'street' && rd.kind !== 'ind') continue;
-      const L = rd.len[rd.len.length - 1], off = rd.hw - 1.05;
-      for (const sd of [1, -1]) for (let s = 8; s < L - 8; s += 6.3) {
-        if (r() < 0.45) continue;
-        const p = this.along(rd, s), x = p.x + p.nx * off * sd, z = p.z + p.nz * off * sd;
-        if (inJ(x, z, 10)) continue;
-        // parcheggiate nel verso di marcia della loro corsia (a destra)
-        const yaw = sd < 0 ? Math.atan2(p.tz, p.tx) : Math.atan2(-p.tz, -p.tx);
-        this.parking.push({ x, z, yaw, k: Math.floor(r() * 1e6) });
-        // (niente ostacolo fisso: le parcheggiate vicine a te sono vetture vere che si spostano se le urti, cityLife.js)
+    // posti auto: solo nei parcheggi (le vie restano libere). File di stalli da 2,6 × 5 m con le corsie in mezzo
+    this.parking = []; this.stalls = [];
+    for (const b of this.blocks) {
+      if (b.lot !== 'parking') continue;
+      const m = b.walk + 1.5, x0 = b.x0 + m, x1 = b.x1 - m, z0 = b.z0 + m, z1 = b.z1 - m;
+      const rows = []; let z = z0;
+      // modulo: fila, corsia, fila, fila (schiena contro schiena), corsia, ...
+      while (z + 5 <= z1 && rows.length < 4) { rows.push([z, 1]); z += 5; if (z + 6.5 + 5 > z1) break; z += 6.5; if (z + 5 > z1) break; rows.push([z, -1]); z += 5; }
+      for (const [rz, face] of rows) {
+        const n = Math.floor((x1 - x0) / 2.6);
+        for (let k = 0; k < n; k++) {
+          const x = x0 + 1.3 + k * 2.6, cz = rz + 2.5;
+          this.stalls.push({ x, z: cz, face });
+          if (r() < 0.55) continue;
+          // muso verso la corsia
+          this.parking.push({ x, z: cz, yaw: face > 0 ? Math.PI / 2 : -Math.PI / 2, k: Math.floor(r() * 1e6) });
+        }
       }
     }
     // percorsi dei pedoni: il giro di ogni isolato sul marciapiede, e la passeggiata del lungomare
