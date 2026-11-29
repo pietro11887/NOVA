@@ -5,8 +5,9 @@
 //   lungomare. Se arrivi con la macchina si spostano di corsa: nessuno viene investito.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng } from './cityWorld.js?v=f948b96e';
-import { SPECS } from './vehicle.js?v=251';
+import { rng } from './cityWorld.js?v=fb917260';
+import { SPECS } from './vehicle.js?v=252';
+import { Traffic } from './traffic.js?v=252';
 
 const SHIRT = [0xd23c3c, 0x2f6fb3, 0xf0f0ea, 0x2b2b2b, 0x3f8f4f, 0xe0b040, 0x7a4fa0, 0xe07a3a, 0x8fb4d0, 0xc05a80, 0x5a6470, 0xa0522d];
 const PANTS = [0x23314d, 0x2a2a2a, 0x5b4a3a, 0x8a8f96, 0x1f3a5f, 0xc8b89a, 0x3d3d45];
@@ -89,6 +90,7 @@ export class CityLife {
     const me = { x: phys.x, z: phys.z, fx: Math.cos(phys.yaw), fz: Math.sin(phys.yaw), vx: phys.vx, vz: phys.vz, v: phys.speed };
     if (!this.init) { this.init = true; for (const p of this.peds) this.spawnPed(p, me, true); this.slotT = 0; }
     this.parked(dt, me);
+    this.bump(dt, phys);
     this.walk(dt, me);
   }
 
@@ -101,16 +103,54 @@ export class CityLife {
     near.sort((a, b) => a[0] - b[0]);
     const want = new Set(near.slice(0, this.pool.length).map(a => a[1]));
     const free = [];
-    for (const p of this.pool) { if (p.slot && want.has(p.slot)) want.delete(p.slot); else { p.slot = null; free.push(p); } }
+    // (una macchina che sta ancora scivolando dopo un urto non si sposta altrove)
+    for (const p of this.pool) { if (p.slot && (want.has(p.slot) || (p.car && p.car.loose))) want.delete(p.slot); else { p.slot = null; p.car = null; free.push(p); } }
     for (const s of want) {
       // il modello che c'era l'ultima volta su questo posto, se è libero (così la stessa macchina resta lì)
       let k = free.findIndex(p => p.last === s); if (k < 0) k = 0;
       const p = free.splice(k, 1)[0]; if (!p) break;
       p.slot = s; p.last = s;
-      const g = SPEC_H(p);
-      p.m.root.position.set(s.x, g, s.z); p.m.root.rotation.set(0, -s.yaw, 0); p.m.root.visible = true;
+      const sp = SPECS[p.kind];
+      // vettura vera (come quelle del traffico): massa, ingombro a cerchi, si muove solo se urtata
+      p.car = { x: s.x, z: s.z, y: 0, yaw: s.yaw, v: 0, s: 0, d: 0, loose: null, spec: sp, mass: sp.car.mass, Iz: sp.car.mass * 1.3, m: p.m, slot: s, parked: true, moved: !!s.moved };
+      this.place(p);
+      p.m.root.visible = true;
     }
     for (const p of free) p.m.root.visible = false;
+  }
+
+  place(p) {
+    const c = p.car;
+    p.m.root.position.set(c.x, c.y + SPEC_H(p), c.z); p.m.root.rotation.set(0, -c.yaw, 0);
+  }
+  // le parcheggiate in gioco (con un modello addosso)
+  get cars() { return this.pool.filter(p => p.car).map(p => p.car); }
+
+  // urti: con te e con le macchine del traffico; poi scivolano, rimbalzano sui palazzi e si fermano dove capita
+  bump(dt, phys) {
+    const live = this.pool.filter(p => p.car);
+    const cars = live.map(p => p.car);
+    Traffic.prototype.collide.call({ cars, toLoose: Traffic.prototype.toLoose, vel: Traffic.prototype.vel }, phys);
+    const all = this.traffic ? cars.concat(this.traffic.cars.filter(c => c.e || c.loose)) : cars;
+    Traffic.prototype.crashes.call({ cars: all, toLoose: Traffic.prototype.toLoose, vel: Traffic.prototype.vel });
+    const W = this.W, so = this.so || (this.so = {}), sf = this.sf;
+    for (const p of live) {
+      const c = p.car, l = c.loose;
+      if (!l) continue;
+      const sp = Math.hypot(l.vx, l.vz), dec = Math.min(sp, (l.t < 0.5 ? 3.5 : 7) * dt);
+      if (sp > 1e-4) { l.vx -= l.vx / sp * dec; l.vz -= l.vz / sp * dec; }
+      l.w *= Math.max(0, 1 - dt * 1.4);
+      c.x += l.vx * dt; c.z += l.vz * dt; c.yaw += l.w * dt; l.t += dt;
+      for (const [ox, oz] of [[0, 0], [Math.cos(c.yaw) * 1.8, Math.sin(c.yaw) * 1.8], [-Math.cos(c.yaw) * 1.8, -Math.sin(c.yaw) * 1.8]]) {
+        W.solidAt(c.x + ox, c.z + oz, so);
+        if (so.pen > 0) { c.x += so.nx * so.pen; c.z += so.nz * so.pen; const vn = l.vx * so.nx + l.vz * so.nz; if (vn < 0) { l.vx -= so.nx * vn * 1.3; l.vz -= so.nz * vn * 1.3; l.w += vn * 0.08; } }
+      }
+      const g = W.surface(c.x, c.z, sf); c.y = g.y + g.h;
+      if (sp < 0.3 && Math.abs(l.w) < 0.1) l.still += dt; else l.still = 0;
+      // ferma: resta dov'è (il posto si sposta con lei, la ritrovi lì se ripassi)
+      if (l.still > 1) { c.loose = null; c.v = 0; Object.assign(c.slot, { x: c.x, z: c.z, yaw: c.yaw, moved: true }); c.moved = true; }
+      this.place(p);
+    }
   }
 
   walk(dt, me) {

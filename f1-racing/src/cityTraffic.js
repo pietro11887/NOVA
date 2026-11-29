@@ -5,9 +5,9 @@
 // - Si accodano dietro alle altre macchine e a te; rallentano nei tornanti della strada del monte.
 // - Se le urti diventano corpi liberi (come in autostrada), poi si rimettono in strada da sole.
 // - Restano intorno a te: quelle troppo lontane ricompaiono vicino, fuori dalla tua vista.
-import { SPECS } from './vehicle.js?v=251';
-import { Traffic } from './traffic.js?v=251';
-import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=f948b96e';
+import { SPECS } from './vehicle.js?v=252';
+import { Traffic } from './traffic.js?v=252';
+import { XS, ZS, hwX, hwZ, lungoZ, LUNGO_HW, MOUNTAIN, rng } from './cityWorld.js?v=fb917260';
 
 const KMH = 1 / 3.6;
 const LANE = { avenue: [1.75, 5.25], lungo: [1.75, 5.25], street: [1.9], ind: [2.6], mountain: [2.0] };
@@ -206,6 +206,8 @@ export class CityTraffic {
     if (c.ignore > 0) c.ignore -= dt;
     else for (const o of this.cars) if (o !== c && (o.e || o.loose)) check(o.x, o.z, o.loose ? 0 : o.v, true);
     check(me.x, me.z, Math.max(0, me.v), false);
+    // le parcheggiate spinte in mezzo alla strada: ci si ferma dietro
+    if (this.life) for (const o of this.life.cars) if (o.loose || o.moved) check(o.x, o.z, 0, false);
     const safe = 7 + c.v * 1.1;
     if (gap < 60) vT = Math.min(vT, Math.max(0, lv + (gap - safe) * 0.45));
     if (byBot && c.v < 0.5 && gap < 12 && lv < 0.5) { c.wait += dt; if (c.wait > 4) { c.wait = 0; c.ignore = 3; } } else c.wait = 0;

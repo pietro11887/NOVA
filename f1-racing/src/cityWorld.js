@@ -517,7 +517,7 @@ export class CityWorld {
         // parcheggiate nel verso di marcia della loro corsia (a destra)
         const yaw = sd < 0 ? Math.atan2(p.tz, p.tx) : Math.atan2(-p.tz, -p.tx);
         this.parking.push({ x, z, yaw, k: Math.floor(r() * 1e6) });
-        this.solids.push({ x, z, hx: 2.15, hz: 0.92, c: Math.cos(yaw), s: Math.sin(yaw) });
+        // (niente ostacolo fisso: le parcheggiate vicine a te sono vetture vere che si spostano se le urti, cityLife.js)
       }
     }
     // percorsi dei pedoni: il giro di ogni isolato sul marciapiede, e la passeggiata del lungomare
