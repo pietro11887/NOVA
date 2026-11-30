@@ -16,7 +16,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'tucson15', 'q7', 'countryman', 'tt', 'hondae', 'xclass', 'fiestan', 'kona', 'nv200', 'sprinter19', 'forester', 'a6c8', 'a4b5', 'aclass', 'c4lounge', 'x3', 'fox', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 's60r', 'e500', 'expert',
   'veloster', 'v40n', 'x2', 'modely', 'stelvio', 'imiev', 'ml250', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'c32', 'sonata', 'galant', 'hilux05', 'impala08', 'stinger', 'gladiator', 'lx570', 'z350', 'f150', 'verano', 'explorer16', 'magnum',
   'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560',
-  'silvia', 'yarisr1', 'i20r1', 'pumar1'];
+  'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
   if (s && (['f1', 'kart', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
@@ -649,6 +649,9 @@ export const ROAD_DB = {
     mass: 1163, torque: 240, rpm: 6500, idle: 900, gears: [17.37, 9.55, 6.33, 4.8, 3.82, 3.21], wheelR: 0.3, wb: 2.49, tw: 0.75, len: 3.97, wid: 1.9, cg: 0.48, CdA: 0.62, mu: 1.1, brake: 14500, drive: 'fwd', paint: null, snd: ['eng-gt', 1.05] },
   kona: { label: 'HYUNDAI KONA ELECTRIC', year: 2019, short: 'KONA EV', engine: 'Elettrica · motore anteriore · una marcia', hp: 204, kg: 1685, vmax: 167,
     mass: 1760, torque: 395, rpm: 12000, idle: 900, gears: [8.6], wheelR: 0.33, wb: 2.6, tw: 0.78, len: 4.18, wid: 2.0, cg: 0.55, CdA: 0.7, mu: 1.0, brake: 22000, drive: 'fwd', ev: 5000, paint: null, snd: ['eng-gt', 0.45] },
+  // Fiat Fiorino Natural Power: va a metano (bombole sotto il pianale, 70 CV; a benzina sarebbero 77), furgoncino da città
+  fiorino: { label: 'FIAT FIORINO NATURAL POWER', year: 2012, short: 'FIORINO', engine: '4 cilindri 1,4 L 8V · metano · 5 marce · furgone', hp: 70, kg: 1220, vmax: 148,
+    mass: 1300, torque: 104, rpm: 6000, idle: 800, gears: [16.0, 9.2, 6.25, 4.75, 3.78], wheelR: 0.317, wb: 2.513, tw: 0.72, len: 3.86, wid: 1.72, cg: 0.66, CdA: 0.86, mu: 0.95, brake: 13000, drive: 'fwd', paint: null, snd: ['eng-gt', 0.85] },
   nv200: { label: 'NISSAN NV200', year: 2011, short: 'NV200', engine: '4 cilindri 1,6 L · 5 marce · furgone', hp: 110, kg: 1400, vmax: 160,
     mass: 1475, torque: 153, rpm: 6000, idle: 900, gears: [20.68, 11.37, 7.32, 5.38, 4.21], wheelR: 0.31, wb: 2.725, tw: 0.74, len: 4.4, wid: 1.9, cg: 0.7, CdA: 1.05, mu: 0.95, brake: 18500, drive: 'fwd', paint: null, snd: ['eng-gt', 1.2] },
   sprinter19: { label: 'MERCEDES SPRINTER', year: 2019, short: 'SPRINTER', engine: '4 cilindri 2,1 L diesel · 6 marce · furgone', hp: 163, kg: 2300, vmax: 160,

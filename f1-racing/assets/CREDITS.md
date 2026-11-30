@@ -313,3 +313,9 @@ scala vera dal passo, ruote separate in quattro, poligoni ridotti, texture ridim
 **Col de Turini** (prova speciale del Rally di Monte Carlo): strade, paesi, boschi da OpenStreetMap (© OpenStreetMap contributors, ODbL);
 quote lungo la strada dal rilievo IGN RGE ALTI (Licence Ouverte); terreno attorno dai riquadri Terrarium (SRTM/GMTED, Mapzen/AWS).
 Costruita con `tools/build_stage.py`.
+
+## Fiat Fiorino Natural Power
+**Fiat Fiorino** — autore: [Marcy_BeamNG_Lover](https://sketchfab.com/marcymac) (Sketchfab, da una mod di BeamNG), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonte: https://sketchfab.com/3d-models/fiat-fiorino-beaf9dfe1edd445399edd4817350c6ee
+File `gt_fiorino_*.glb` = versioni modificate (`tools/prep_fiorino.mjs` + `tools/build_gt.mjs`): pezzi doppi, abitacolo e accessori
+tolti, gomme 205/65 R15 aggiunte, ruota copiata nei quattro passaruota, poligoni ridotti, normali ricalcolate.

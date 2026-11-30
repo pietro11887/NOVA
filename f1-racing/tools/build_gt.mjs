@@ -6,7 +6,7 @@
 // Uso: node tools/build_classic.mjs <id> <scene.gltf> <uscita.glb> [mid]
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { flatten, clearNodeTransform, dedup, prune, weld, simplify, transformPrimitive, metalRough } from '@gltf-transform/functions';
+import { flatten, clearNodeTransform, dedup, prune, weld, simplify, transformPrimitive, metalRough, normals } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 const [id, src, out, mode] = process.argv.slice(2);
@@ -188,6 +188,10 @@ const CFG = {
   pumar1: { wb: 2.59, rotX: true, tyre: /^MI_Tm_Tread_Spare$/, rim: /^MI_Tm_Wheel$/, disc: /^NESSUNO$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.14, 0.05], error: [0.005, 0.014] },
   // Skoda Fabia R5 (SenturyUK): gomme molto dettagliate
   fabiar5: { wb: 2.47, tyre: /^TIRES\.001$/, rim: /^mat_14$/, disc: /^NESSUNO$/, paint: /^Car_body$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.06, 0.025], error: [0.01, 0.025] },
+  // Fiat Fiorino Natural Power (mod di BeamNG, Marcy_BeamNG_Lover, CC BY 4.0): una sola ruota all'origine, senza gomma
+  // (la gomma 205/65 R15 la aggiunge tools/prep_fiorino.mjs); molto dettagliata
+  fiorino: { wb: 2.513, wheelNodes: /^Object_(161|162|163|354|355|356)$/, synth: { outer: 1, at: [-1.128, 1.385, 0.38, 0.70] }, tyre: /^TYRE_SYNTH$/, rim: /^WHEEL_NODE$/, disc: /^NESSUNO$/, paint: /^fiorino_main-effect$/,
+    drop: /leather|interior|gauges|kicker|felt-effect|mechanical|euvan_engine/, livery: /^PAINT$/, bare: true, ratio: [0.06, 0.035], error: [0.003, 0.008] },
   // giro 8: modelli presi dal gioco con una sola ruota (vedi synth)
   panda3: { wb: 2.3, synth: { outer: 1 }, tint: AM5, tyre: /^tire_01a$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^am5eu2$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.5, 0.2], error: [0.002, 0.008] },
   f500n: { wb: 2.3, synth: { outer: 1 }, tint: AM5, tyre: /^tire_01a$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^am5eunew1$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.14, 0.05], error: [0.003, 0.012] },
@@ -402,15 +406,17 @@ if (CFG.synth) {
   const win = Math.round(R * 1.4 / B), W = Math.round(CFG.wb / B);
   const score = c => { let s = 0, n = 0; for (let k = -win / 2; k <= win / 2; k++) { const i = Math.round(c + k); if (i >= 0 && i < nb) { s += lo[i]; n++; } } return n ? s / n : -1e9; };
   let best = -1e9, bi = 0; for (let i = 0; i + W < nb; i++) { const sc = score(i) + score(i + W); if (sc > best) { best = sc; bi = i; } }
-  const zR = C0 ? (C0[2] < 0 ? C0[2] : C0[2] - CFG.wb) : z0 + bi * B, zF = zR + CFG.wb;
+  let zR = C0 ? (C0[2] < 0 ? C0[2] : C0[2] - CFG.wb) : z0 + bi * B, zF = zR + CFG.wb;
   const archTop = Math.min(score(bi), score(bi + W)) * 0.5 + Math.max(score(bi), score(bi + W)) * 0.5;
-  const yc = C0 ? C0[1] : CFG.synth.y != null ? CFG.synth.y : archTop - R - (CFG.synth.gap ?? 0.04);
+  let yc = C0 ? C0[1] : CFG.synth.y != null ? CFG.synth.y : archTop - R - (CFG.synth.gap ?? 0.04);
   // larghezza: il parafango attorno ai passaruota
   let xo = 0; for (const v of P) if (v[1] < archTop && (Math.abs(v[2] - zF) < R || Math.abs(v[2] - zR) < R)) xo = Math.max(xo, Math.abs(v[0]));
-  const xc = C0 ? Math.abs(C0[0]) : xo - (CFG.synth.inset ?? 0.03) - (wx1 - (wx0 + wx1) / 2) - (CFG.synth.outer > 0 ? (wx0 + wx1) / 2 : -(wx0 + wx1) / 2);
+  let xc = C0 ? Math.abs(C0[0]) : xo - (CFG.synth.inset ?? 0.03) - (wx1 - (wx0 + wx1) / 2) - (CFG.synth.outer > 0 ? (wx0 + wx1) / 2 : -(wx0 + wx1) / 2);
   // la gomma è l'anello esterno: se non ha un suo colore scuro, la si annerisce
   if (CFG.synth.darkTyre) for (const p of wheel) { const a = p.getAttribute('POSITION'), v = []; let rmin = 1e9; for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); rmin = Math.min(rmin, Math.hypot(v[1], v[2])); }
     if (rmin > R * 0.6 && p.getMaterial()) p.setMaterial(p.getMaterial().clone().setName(p.getMaterial().getName() + '_TYRE').setBaseColorFactor([0.035, 0.035, 0.04, 1]).setMetallicFactor(0).setRoughnessFactor(0.9).setBaseColorTexture(null)); }
+  // posizioni misurate a mano (dove i passaruota non si trovano da soli): [asse posteriore z, anteriore z, centro y, centro x]
+  if (CFG.synth.at) { [zR, zF, yc, xc] = CFG.synth.at; }
   console.log('ruote sintetiche: R', R.toFixed(3), 'assi', zR.toFixed(2), zF.toFixed(2), 'centro y', yc.toFixed(2), 'x', xc.toFixed(2));
   const sx = C0 ? (Math.sign(C0[0]) || 1) : CFG.synth.outer || 1;
   for (const p of wheel) {
@@ -433,7 +439,7 @@ const inCab = p => { if (!CFG.cab) return false; const a = p.getAttribute('POSIT
   const B = CFG.cab; return lo[0] > B[0] && hi[0] < B[1] && lo[1] > B[2] && hi[1] < B[3] && lo[2] > B[4] && hi[2] < B[5]; };
 const isInt = p => { const n = p.getMaterial()?.getName() || ''; return CFG.cab ? inCab(p) && !CFG.tyre.test(n) && !CFG.paint.test(n) && !/Window|Glass/i.test(n) : CFG.drop.test(n); };
 for (const mesh of root.listMeshes()) for (const p of [...mesh.listPrimitives()]) if (INT ? !(isInt(p) || CFG.tyre.test(p.getMaterial()?.getName() || '')) : CFG.drop.test(p.getMaterial()?.getName() || '')) p.dispose();
-for (const m of root.listMaterials()) if (CFG.paint.test(m.getName())) m.setName('PAINT');
+for (const m of root.listMaterials()) if (CFG.paint.test(m.getName())) m.setName('PAINT').setExtras({ paint: 1 });     // (extras: la deduplica non la fonde con un materiale uguale)
 for (const m of root.listMaterials()) {
   for (const e of m.listExtensions()) m.setExtension(e.extensionName, null);
   if (m.getEmissiveTexture()) m.setEmissiveFactor([0, 0, 0]);     // (senza la sua texture, la luce "piena" renderebbe tutto bianco)
@@ -602,7 +608,11 @@ if (CFG.newTyres) {
 // senza texture (servivano solo a pezzetti): via anche le coordinate, così i vertici si saldano
 if (CFG.notex) for (const m of root.listMaterials()) { if (m.getBaseColorTexture() && CFG.tyre.test(m.getName())) m.setBaseColorFactor([0.035, 0.035, 0.04, 1]).setRoughnessFactor(0.9).setMetallicFactor(0); m.setBaseColorTexture(null); }
 if (CFG.renorm) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) { p.setAttribute('NORMAL', null); if (!p.getMaterial()?.getBaseColorTexture()) p.setAttribute('TEXCOORD_0', null); }
+// modelli senza texture con le facce staccate (normali per faccia): via normali e UV, così i vertici si saldano
+// e la semplificazione funziona; poi le normali lisce si ricalcolano
+if (CFG.bare) for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) for (const sem of p.listSemantics()) if (sem !== 'POSITION') p.setAttribute(sem, null);
 await doc.transform(dedup(), prune(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: CFG.ratio ? CFG.ratio[LOW ? 1 : 0] : LOW ? 0.22 : 0.5, error: CFG.error ? CFG.error[LOW ? 1 : 0] : LOW ? 0.002 : 0.0008 }), prune());
+if (CFG.bare) await doc.transform(normals({ overwrite: true }));
 if (CFG.renorm) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) {
   const pos = p.getAttribute('POSITION'), idx = p.getIndices(), n = pos.getCount(), N = new Float32Array(n * 3), a = [], b = [], c = [];
   for (let t = 0; t < idx.getCount(); t += 3) {
@@ -628,6 +638,45 @@ for (const t of root.listTextures()) {
   }
   t.setImage(await pipe.removeAlpha().jpeg({ quality: big ? 88 : 80 }).toBuffer()).setMimeType('image/jpeg');
   if (t.getURI()) t.setURI(t.getURI().replace(/\.png$/i, '.jpg'));
+}
+// (modelli senza texture: vertici saldati alla fine, file molto più leggero)
+if (CFG.bare) {
+  // saldatura fatta a mano: vertici uguali (al decimo di millimetro) diventano uno solo, con gli indici
+  for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {
+    p.setAttribute('NORMAL', null);
+    const P = p.getAttribute('POSITION'), I = p.getIndices(), n = I ? I.getCount() : P.getCount();
+    const map = new Map(), pos = [], idx = new Uint32Array(n), v = [];
+    for (let k = 0; k < n; k++) {
+      P.getElement(I ? I.getScalar(k) : k, v);
+      const key = Math.round(v[0] * 1e4) + ',' + Math.round(v[1] * 1e4) + ',' + Math.round(v[2] * 1e4);
+      let j = map.get(key); if (j == null) { j = pos.length / 3; map.set(key, j); pos.push(v[0], v[1], v[2]); }
+      idx[k] = j;
+    }
+    const buf = root.listBuffers()[0];
+    // normali: per ogni angolo del triangolo la media delle facce attorno che non piegano più di 40° (spigoli netti,
+    // superfici curve lisce); poi un vertice per ogni coppia posizione + normale
+    const nf = n / 3, fn = new Float32Array(n), adj = Array.from({ length: pos.length / 3 }, () => []);
+    for (let f = 0; f < nf; f++) {
+      const a = idx[3 * f] * 3, b = idx[3 * f + 1] * 3, c = idx[3 * f + 2] * 3;
+      const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const ar = Math.hypot(nx, ny, nz) || 1e-12;
+      fn[3 * f] = nx / ar; fn[3 * f + 1] = ny / ar; fn[3 * f + 2] = nz / ar; fn.ar = fn.ar || new Float32Array(nf); fn.ar[f] = ar;
+      for (let q = 0; q < 3; q++) adj[idx[3 * f + q]].push(f);
+    }
+    const COS = Math.cos(40 * Math.PI / 180), P2 = [], N2 = [], I2 = new Uint32Array(n), key2 = new Map();
+    for (let f = 0; f < nf; f++) for (let q = 0; q < 3; q++) {
+      const vi = idx[3 * f + q]; let sx = 0, sy = 0, sz = 0;
+      for (const g of adj[vi]) { const d = fn[3 * f] * fn[3 * g] + fn[3 * f + 1] * fn[3 * g + 1] + fn[3 * f + 2] * fn[3 * g + 2]; if (d >= COS) { const w = fn.ar[g]; sx += fn[3 * g] * w; sy += fn[3 * g + 1] * w; sz += fn[3 * g + 2] * w; } }
+      const l = Math.hypot(sx, sy, sz) || 1; sx /= l; sy /= l; sz /= l;
+      const k = vi + ':' + Math.round(sx * 50) + ',' + Math.round(sy * 50) + ',' + Math.round(sz * 50);
+      let j = key2.get(k); if (j == null) { j = P2.length / 3; key2.set(k, j); P2.push(pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2]); N2.push(sx, sy, sz); }
+      I2[3 * f + q] = j;
+    }
+    p.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(N2)).setBuffer(buf));
+    p.setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(P2)).setBuffer(buf));
+    p.setIndices(doc.createAccessor().setType('SCALAR').setArray(P2.length / 3 < 65536 ? Uint16Array.from(I2) : I2).setBuffer(buf));
+  }
+  await doc.transform(prune());
 }
 const all = getBounds(scene);
 let tris = 0; for (const m of root.listMeshes()) for (const p of m.listPrimitives()) tris += (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3;
