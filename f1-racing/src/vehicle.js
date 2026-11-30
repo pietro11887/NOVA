@@ -16,7 +16,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'tucson15', 'q7', 'countryman', 'tt', 'hondae', 'xclass', 'fiestan', 'kona', 'nv200', 'sprinter19', 'forester', 'a6c8', 'a4b5', 'aclass', 'c4lounge', 'x3', 'fox', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 's60r', 'e500', 'expert',
   'veloster', 'v40n', 'x2', 'modely', 'stelvio', 'imiev', 'ml250', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'c32', 'sonata', 'galant', 'hilux05', 'impala08', 'stinger', 'gladiator', 'lx570', 'z350', 'f150', 'verano', 'explorer16', 'magnum',
   'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560',
-  'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino'];
+  'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
   if (s && (['f1', 'kart', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
@@ -649,6 +649,12 @@ export const ROAD_DB = {
     mass: 1163, torque: 240, rpm: 6500, idle: 900, gears: [17.37, 9.55, 6.33, 4.8, 3.82, 3.21], wheelR: 0.3, wb: 2.49, tw: 0.75, len: 3.97, wid: 1.9, cg: 0.48, CdA: 0.62, mu: 1.1, brake: 14500, drive: 'fwd', paint: null, snd: ['eng-gt', 1.05] },
   kona: { label: 'HYUNDAI KONA ELECTRIC', year: 2019, short: 'KONA EV', engine: 'Elettrica · motore anteriore · una marcia', hp: 204, kg: 1685, vmax: 167,
     mass: 1760, torque: 395, rpm: 12000, idle: 900, gears: [8.6], wheelR: 0.33, wb: 2.6, tw: 0.78, len: 4.18, wid: 2.0, cg: 0.55, CdA: 0.7, mu: 1.0, brake: 22000, drive: 'fwd', ev: 5000, paint: null, snd: ['eng-gt', 0.45] },
+  // Red Bull X2010 (Adrian Newey per Gran Turismo): la macchina da corsa "senza regole". 1483 CV, 545 kg, una ventola
+  // che la risucchia a terra (carico anche da ferma) più l'aerodinamica: in curva più di 6 g, oltre 400 km/h
+  x2010: { label: 'RED BULL X2010', year: 2010, short: 'X2010', engine: 'V6 3,0 L biturbo · 15.000 giri · ventola aspirante · 7 marce', hp: 1483, kg: 545, vmax: 450,
+    mass: 620, torque: 800, rpm: 15000, idle: 4500, gears: [13.0, 9.8, 7.9, 6.6, 5.6, 4.8, 4.15], wheelR: 0.33, wb: 3.03, tw: 0.86, len: 4.6, wid: 2.2, cg: 0.25,
+    CdA: 1.1, ClA: 6.5, fan: 12000, mu: 1.9, brake: 42000, drive: 'rwd', lsd: 1, paint: null, fixed: true, snd: ['eng-v8', 1.5],
+    susp: { springK: 260000, damperC: 14000, arbK: [200000, 100000] } },
   // Fiat Fiorino Natural Power: va a metano (bombole sotto il pianale, 70 CV; a benzina sarebbero 77), furgoncino da città
   fiorino: { label: 'FIAT FIORINO NATURAL POWER', year: 2012, short: 'FIORINO', engine: '4 cilindri 1,4 L 8V · metano · 5 marce · furgone', hp: 70, kg: 1220, vmax: 148,
     mass: 1300, torque: 104, rpm: 6000, idle: 800, gears: [16.0, 9.2, 6.25, 4.75, 3.78], wheelR: 0.317, wb: 2.513, tw: 0.72, len: 3.86, wid: 1.72, cg: 0.66, CdA: 0.86, mu: 0.95, brake: 13000, drive: 'fwd', paint: null, snd: ['eng-gt', 0.85] },
@@ -798,9 +804,9 @@ function roadSpec(d) {
   return {
     label: d.label,
     geom: { axleF: a, axleR: -a, halfTrack: d.tw, wheelR: d.wheelR, cgHeight: d.cg },
-    car: { mass: m, ClA: 0.05, CdA: d.CdA, mu: d.mu, torque: d.torque * 0.86, brake: d.brake },     // (coppia al banco: alle ruote arriva meno, cambi di marcia compresi)
+    car: { mass: m, ClA: d.ClA ?? 0.05, CdA: d.CdA, mu: d.mu, torque: d.torque * 0.86, brake: d.brake, ...(d.fan ? { fan: d.fan } : {}) },     // (coppia al banco: alle ruote arriva meno, cambi di marcia compresi)
     inertia: { Iz: m * (d.len * d.len + d.wid * d.wid) / 12 * 1.15, Ipitch: m * d.len * d.len / 14, Iroll: m * 0.33 },
-    susp: { springK: 60 * m + 15000, damperC: 3.8 * m + 1000, arbK: [45 * m + 5000, 20 * m] },
+    susp: d.susp || { springK: 60 * m + 15000, damperC: 3.8 * m + 1000, arbK: [45 * m + 5000, 20 * m] },
     steer: 0.88,
     heat: { slide: 30000, roll: 0.07 },
     // auto di serie: radiatore fatto per andare piano a lungo (il calcolo del gioco è da auto da corsa)

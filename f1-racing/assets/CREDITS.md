@@ -319,3 +319,8 @@ Costruita con `tools/build_stage.py`.
 Fonte: https://sketchfab.com/3d-models/fiat-fiorino-beaf9dfe1edd445399edd4817350c6ee
 File `gt_fiorino_*.glb` = versioni modificate (`tools/prep_fiorino.mjs` + `tools/build_gt.mjs`): pezzi doppi, abitacolo e accessori
 tolti, gomme 205/65 R15 aggiunte, ruota copiata nei quattro passaruota, poligoni ridotti, normali ricalcolate.
+
+## Red Bull X2010
+**2010 Redbull X2010** — autore: [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonte: https://sketchfab.com/3d-models/2010-redbull-x2010-093eb21a4cf64cefb560d2cf4691cf3d
+File `gt_x2010_*.glb` = versioni modificate (script `tools/build_gt.mjs`): interni minori tolti, ruote separate in quattro, poligoni ridotti.

@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=260';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=260';
-import { SURF, SURF_PROPS } from './track.js?v=260';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=261';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=261';
+import { SURF, SURF_PROPS } from './track.js?v=261';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -108,6 +108,7 @@ export class CarPhysics {
     this.damageMode = 'sim';        // sim | reduced | cosmetic (come nei simulatori)
     this.arcade = false;            // guida arcade (driveMode.js)
     this.ClA = C.ClA;             // coefficiente di portanza * area
+    this.fanDown = C.fan || 0;    // ventola: carico costante (N)
     this.CdA = C.CdA;
     this.aeroBalance = 0.43;        // quota di carico sull'anteriore
     this.mu = C.mu;               // aderenza pneumatici slick
@@ -329,10 +330,12 @@ export class CarPhysics {
     const fwD = (dmg.fwL + dmg.fwR) / 2 * dfx;
     const floorL = 1 - 0.3 * dmg.floor * dfx;
     // ala anteriore asimmetrica: il lato rotto perde carico e la vettura tira da una parte
-    const fBase = q * this.ClA * this.aeroBalance * this.downMul * this.downMulF * floorL * 0.5;
+    // ventola (Red Bull X2010): risucchia la vettura a terra con la stessa forza a ogni velocità (anche da ferma)
+    const fan = this.fanDown || 0;
+    const fBase = q * this.ClA * this.aeroBalance * this.downMul * this.downMulF * floorL * 0.5 + fan * 0.45 * 0.5;
     const downFL = fBase * (1 - 0.7 * dmg.fwL * dfx), downFR = fBase * (1 - 0.7 * dmg.fwR * dfx);
     const downF = downFL + downFR;
-    const downR = q * this.ClA * (1 - this.aeroBalance) * (1 - 0.7 * dmg.rw * dfx) * this.downMul * floorL;
+    const downR = q * this.ClA * (1 - this.aeroBalance) * (1 - 0.7 * dmg.rw * dfx) * this.downMul * floorL + fan * 0.55;
     // (i cavalli in più dei bot forti servono ad accelerare, non a superare la tua velocità massima:
     //  la resistenza cresce con loro, così in fondo al rettilineo si arriva alla stessa velocità)
     const drag = q * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD) * this.dragMul * Math.max(1, this.powerScale);

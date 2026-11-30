@@ -188,6 +188,8 @@ const CFG = {
   pumar1: { wb: 2.59, rotX: true, tyre: /^MI_Tm_Tread_Spare$/, rim: /^MI_Tm_Wheel$/, disc: /^NESSUNO$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.14, 0.05], error: [0.005, 0.014] },
   // Skoda Fabia R5 (SenturyUK): gomme molto dettagliate
   fabiar5: { wb: 2.47, tyre: /^TIRES\.001$/, rim: /^mat_14$/, disc: /^NESSUNO$/, paint: /^Car_body$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.06, 0.025], error: [0.01, 0.025] },
+  // Red Bull X2010 (Dave Love, CC BY 4.0): la Red Bull "senza regole" con la ventola; ruote = gomma, cerchio, disco
+  x2010: { wb: 3.03, tyre: /^wheel1$/, rim: /^wheel2$/, disc: /^wheel3$/, paint: /^body$/, drop: /^int\d+$/, livery: /^PAINT$/, ratio: [0.8, 0.45], error: [0.001, 0.004] },
   // Fiat Fiorino Natural Power (mod di BeamNG, Marcy_BeamNG_Lover, CC BY 4.0): una sola ruota all'origine, senza gomma
   // (la gomma 205/65 R15 la aggiunge tools/prep_fiorino.mjs); molto dettagliata
   fiorino: { wb: 2.513, wheelNodes: /^Object_(161|162|163|354|355|356)$/, synth: { outer: 1, at: [-1.128, 1.385, 0.38, 0.70] }, tyre: /^TYRE_SYNTH$/, rim: /^WHEEL_NODE$/, disc: /^NESSUNO$/, paint: /^fiorino_main-effect$/,
