@@ -178,6 +178,16 @@ const CFG = {
   owl: { wb: 2.75, tyre: /^TREAD$|^TWALL$/, rim: /^material$/, disc: /^DISC$/, paint: /^Body$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.35, 0.12], error: [0.002, 0.008] },
   tractor: { wb: 2.6, tyre: /^Shin$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.5, 0.2], error: [0.002, 0.008] },
   cayman: { wb: 2.484, tyre: /^Porsche_718CaymanGT4_2020_Whee/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^Porsche_718CaymanGT4_2020Paint/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.16, 0.06], error: [0.002, 0.008] },
+  // --- auto da rally (Sketchfab, CC BY 4.0): abitacolo e motore tolti
+  // Toyota GR Yaris Rally1 2023 e Hyundai i20 N Rally1 (vecarz): ruote e carrozzeria nello stesso materiale -> ruote dai nodi
+  yarisr1: { wb: 2.63, wheelNodes: /^Object_(11|14|17|20)$/, tyre: /^WHEEL_NODE$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /external_car_paint$/,
+    drop: /cockpit|cabin2|internal_main|dials|engine/, livery: /^PAINT$/, ratio: [0.3, 0.1], error: [0.002, 0.008] },
+  i20r1: { wb: 2.6, wheelNodes: /^Object_(57|59|61|63)$/, tyre: /^WHEEL_NODE$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /external_car_paint\.001$/,
+    drop: /cockpit|cabin2|internal2|dials|engine|script_rt_dials|^puma_main$/, livery: /^PAINT$/, ratio: [0.3, 0.1], error: [0.002, 0.008] },
+  // Ford Puma Rally1 2021 (sohyalebret): muso lungo +X
+  pumar1: { wb: 2.59, rotX: true, tyre: /^MI_Tm_Tread_Spare$/, rim: /^MI_Tm_Wheel$/, disc: /^NESSUNO$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.14, 0.05], error: [0.005, 0.014] },
+  // Skoda Fabia R5 (SenturyUK): gomme molto dettagliate
+  fabiar5: { wb: 2.47, tyre: /^TIRES\.001$/, rim: /^mat_14$/, disc: /^NESSUNO$/, paint: /^Car_body$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.06, 0.025], error: [0.01, 0.025] },
   // giro 8: modelli presi dal gioco con una sola ruota (vedi synth)
   panda3: { wb: 2.3, synth: { outer: 1 }, tint: AM5, tyre: /^tire_01a$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^am5eu2$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.5, 0.2], error: [0.002, 0.008] },
   f500n: { wb: 2.3, synth: { outer: 1 }, tint: AM5, tyre: /^tire_01a$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^am5eunew1$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.14, 0.05], error: [0.003, 0.012] },
@@ -302,6 +312,16 @@ if (STEER.n) for (const n of root.listNodes()) if (STEER.n.test(n.getName() || '
     if (!seen.has(m)) { seen.add(m); continue; }
     const m2 = doc.createMesh(m.getName()); for (const p of m.listPrimitives()) m2.addPrimitive(p.clone()); n.setMesh(m2);
   } }
+// ruote riconosciute dal nome del nodo (modelli in cui ruote e carrozzeria hanno lo stesso materiale):
+// alle primitive di quei nodi un materiale suo, "WHEEL_NODE", che la configurazione usa come gomma
+if (CFG.wheelNodes) {
+  let wm = null, k = 0;
+  for (const n of root.listNodes()) {
+    if (!CFG.wheelNodes.test(n.getName() || '') || !n.getMesh()) continue;
+    for (const p of n.getMesh().listPrimitives()) { const m0 = p.getMaterial(); wm = wm || (m0 ? m0.clone() : doc.createMaterial()).setName('WHEEL_NODE'); p.setMaterial(wm); k++; }
+  }
+  console.log('ruote dal nome del nodo: primitive', k);
+}
 // materiali vecchi (specular/glossiness): il gioco (three.js) li vuole metallic/roughness
 if (root.listExtensionsUsed().some(e => e.extensionName === 'KHR_materials_pbrSpecularGlossiness')) await doc.transform(metalRough());
 await doc.transform(flatten());

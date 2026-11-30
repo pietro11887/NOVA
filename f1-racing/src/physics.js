@@ -1,6 +1,13 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=257';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=257';
-import { SURF, SURF_PROPS } from './track.js?v=257';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=258';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=258';
+import { SURF, SURF_PROPS } from './track.js?v=258';
+// gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
+// chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
+export const RALLY_TYRES = {
+  asfalto: { [SURF.ROAD]: 1.0, [SURF.WET]: 0.9, [SURF.ICE]: 1.0, [SURF.SNOW]: 1.0 },
+  neve: { [SURF.ROAD]: 0.9, [SURF.WET]: 1.02, [SURF.ICE]: 1.75, [SURF.SNOW]: 1.6 },
+  chiodate: { [SURF.ROAD]: 0.8, [SURF.WET]: 0.92, [SURF.ICE]: 3.2, [SURF.SNOW]: 1.95 },
+};
 import { ARCADE } from './driveMode.js?v=68c3b840';
 import { WX, wetGrip } from './wx.js?v=d0b88a44';
 
@@ -393,11 +400,13 @@ export class CarPhysics {
       const vlat = -wvx * sd + wvy * cd;
       const props = SURF_PROPS[w.sf.type] || SURF_PROPS[0];
       // fuori dall'asfalto i fuoristrada (pick-up, 4x4) tengono di più; nelle pozzanghere di fango si scivola ancora di più
-      const offK = (w.sf.type >= SURF.DIRT ? (this.spec.offroad ? (w.sf.type === SURF.MUD ? 1.5 : 1.15) : 1) : w.sf.type === SURF.GRASS && this.spec.offroad ? 1.12 : 1) * (w.sf.puddle ? 0.82 : 1);
+      // gomme da rally (Monte Carlo): asfalto, invernali o chiodate: la presa cambia molto col fondo
+      const rtK = this.rallyTyre ? (RALLY_TYRES[this.rallyTyre] || RALLY_TYRES.neve)[w.sf.type] ?? 1 : 1;
+      const offK = (w.sf.type === SURF.DIRT || w.sf.type === SURF.MUD || w.sf.type === SURF.SNOW ? (this.spec.offroad ? (w.sf.type === SURF.MUD ? 1.5 : 1.15) : 1) : w.sf.type === SURF.GRASS && this.spec.offroad ? 1.12 : 1) * (w.sf.puddle ? 0.82 : 1);
       const load = w.fz;
       if (A) { w.temp = 95; w.flat = 0; }   // arcade: gomme sempre in temperatura, niente spiattellamenti
       const loadSens = Math.max(0.62, 1 - 0.07 * (load / (m * G * 0.25) - 1));
-      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * (1 - (w.debrisGrip || 0)) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
+      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (1 - (w.debrisGrip || 0)) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
       const Fmax = mu * load;
 
       // Ogni ruota ha la sua velocità di rotazione (w.spin = velocità della superficie del battistrada, m/s):

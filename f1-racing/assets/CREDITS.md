@@ -300,3 +300,16 @@ File `gt_brz_*.glb` = versioni modificate (script `tools/build_gt.mjs`): abitaco
 - Stradali (giro 11): `gt_etype_*` — "1962 Jaguar XKE Coupe" di tonielpro520 (https://sketchfab.com/3d-models/1962-jaguar-xke-coupe-2cd3e69ac2244bb8a32199e394bc5f7b), licenza CC Attribution, convertito con `tools/build_gt.mjs etype`.
 - Stradali (giro 11): `gt_sec560_*` — "1965 Mercedes-Benz 560 SEC" di tonielpro520 (https://sketchfab.com/3d-models/1965-mercedes-benz-560-sec-8a810497a3274770a5ea62fac0a56a72), licenza CC Attribution, convertito con `tools/build_gt.mjs sec560`.
 - Stradali: `gt_silvia_*` — "1990 Nissan Silvia K's Diamond Selection (S13)" di OUTPISTON (https://sketchfab.com/3d-models/1990-nissan-silvia-ks-diamond-selection-s13-a544d0fa26e241fa8e0b27dcb627afd1), licenza CC Attribution-NonCommercial-ShareAlike, convertito con `tools/build_gt.mjs silvia`.
+
+## Rally
+**Toyota GR Yaris Rally WRC**, **Hyundai i20 WRC** — autore: [vecarz](https://sketchfab.com/heynic) (www.vecarz.com, Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonti: https://sketchfab.com/3d-models/toyota-gr-yaris-rally-wrc-wwwvecarzcom-1c2ce5ff548f4ab49d72183d1e0f2afe ·
+https://sketchfab.com/3d-models/hyundai-i20-wrc-wwwvecarzcom-264b618c43594d72967e53d9c61a3452
+**2021 Ford Puma Rally1** — autore: [kevin (ケビン)](https://sketchfab.com/sohyalebret) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonte: https://sketchfab.com/3d-models/2021-ford-puma-rally1-b66d0653ceec4a9dbe9e51ef6e0153ce
+File `gt_yarisr1_*.glb`, `gt_i20r1_*.glb`, `gt_pumar1_*.glb` = versioni modificate (script `tools/build_gt.mjs`): abitacolo e motore tolti,
+scala vera dal passo, ruote separate in quattro, poligoni ridotti, texture ridimensionate.
+
+**Col de Turini** (prova speciale del Rally di Monte Carlo): strade, paesi, boschi da OpenStreetMap (© OpenStreetMap contributors, ODbL);
+quote lungo la strada dal rilievo IGN RGE ALTI (Licence Ouverte); terreno attorno dai riquadri Terrarium (SRTM/GMTED, Mapzen/AWS).
+Costruita con `tools/build_stage.py`.

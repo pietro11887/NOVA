@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=257';
+import { CarPhysics } from './physics.js?v=258';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=257';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=257';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=257';
-import { PitStop } from './pit.js?v=257';
-import { PIT, TRACK } from './trackData.js?v=257';
+import { AIDriver } from './ai.js?v=258';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=258';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=258';
+import { PitStop } from './pit.js?v=258';
+import { PIT, TRACK } from './trackData.js?v=258';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=257';
+import { TEAMS } from './f1Teams.js?v=258';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -64,7 +64,10 @@ export class Race {
     const W = !R && opts.wec ? opts.wec : null;
     const nO = W ? Math.max(0, Math.min(total - 1, W.n)) : 0, ownCount = total - nO, ownStart = W && W.otherFirst ? nO : 0;
     const isOther = slot => !!W && (W.otherFirst ? slot < nO : slot >= ownCount);
-    const playerSlot = R ? Math.max(0, R.findIndex(r => r.me)) : ownStart + Math.min(ownCount, Math.max(1, opts.startPos)) - 1;
+    // rally con le regole vere: si parte uno alla volta (ordine di partenza = piazzola); il giocatore primo, in mezzo o ultimo
+    this.rally = opts.rally || null;
+    let playerSlot = R ? Math.max(0, R.findIndex(r => r.me)) : ownStart + Math.min(ownCount, Math.max(1, opts.startPos)) - 1;
+    if (this.rally && !R) playerSlot = this.rally.order === 'first' ? 0 : this.rally.order === 'mid' ? Math.floor(total / 2) : total - 1;
     let botIdx = 0;
     for (let slot = 0; slot < total; slot++) {
       const isPlayer = slot === playerSlot;
@@ -85,6 +88,8 @@ export class Race {
         cls: W ? (other ? W.cls : W.mine) : null,
       };
       phys.damageMode = opts.damageMode || 'sim';
+      // rally di Monte Carlo: gomme invernali o chiodate (metà dei bot l'una, metà l'altra); le tue dalle impostazioni
+      if (TRACK.stage) phys.rallyTyre = isPlayer ? (opts.rallyTyre || 'neve') : (bi % 2 ? 'chiodate' : 'neve');
       phys.arcade = !!opts.arcade;
       // Formula 1: piloti e scuderie veri; le scuderie di testa sono un filo più veloci
       let strength = opts.strength;
@@ -139,6 +144,17 @@ export class Race {
   // griglia dopo il traguardo (il rettilineo prima è troppo corto): pole più avanti
   placeGrid() {
     const n = this.track.count, st = this.track.step;
+    // rally: tutti in coda prima della linea di partenza, a 9 m l'uno dall'altro; si parte uno ogni "interval" secondi
+    if (this.rally) {
+      const G = TRACK.grid, I = this.rally.interval;
+      for (const c of this.cars) {
+        const s = G.pole - 4 - 9 * (c.slot + 1);
+        const i = Math.round(((s % this.track.length) + this.track.length) % this.track.length / st) % n;
+        c.phys.reset(i, 0); c.sPrev = c.phys.prCG.s; c.pass = [];
+        c.waiting = true; c.startT = c.slot * I;
+      }
+      return;
+    }
     for (const c of this.cars) {
       const G = TRACK.grid;
       const s = G.pole - c.slot * G.gap;   // piazzole in fila (vetture grandi)
@@ -197,6 +213,16 @@ export class Race {
     if (running) this.slipstream();
     for (const c of this.cars) {
       if (c.gone) continue;
+      // rally: in coda alla partenza finché non è il suo turno; poi sulla linea e via (il cronometro è suo)
+      if (c.waiting) {
+        if (!running || this.t < c.startT) continue;
+        const n = this.track.count, i0 = Math.round(TRACK.grid.pole / this.track.step) % n;
+        c.waiting = false; c.phys.reset(i0, 0, true); c.sPrev = c.phys.prCG.s; c.lapStart = c.startT;
+        if (c.ai) { c.ai.stuck = 0; c.ai.lane = c.ai.laneTarget = 0; }
+        if (this.onEvent) this.onEvent(c, 'stageStart');
+      }
+      // rally: dopo l'arrivo si va allo stop e poi si esce di scena (parco chiuso)
+      if (this.rally && c.finishT != null && !c.isPlayer && this.t - c.finishT > 12) { c.gone = true; continue; }
       // in corsia box la vettura segue il percorso (niente fisica)
       if (c.pit) {
         if (!running) continue;
@@ -242,7 +268,7 @@ export class Race {
       }
     }
     this.collideCars();
-    if (running) for (const c of this.cars) if (!c.gone) { if (c.remote) this.passLog(c); else this.lapLogic(c, dt); }
+    if (running) for (const c of this.cars) if (!c.gone && !c.waiting) { if (c.remote) this.passLog(c); else this.lapLogic(c, dt); }
     if (running && this.otOn) this.overtakeMode(dt);
   }
 
@@ -366,7 +392,7 @@ export class Race {
   collideCars() {
     const cars = this.cars;
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
-      if (cars[a].gone || cars[b].gone || cars[a].pit || cars[b].pit || cars[a].phys.inPit || cars[b].phys.inPit) continue;
+      if (cars[a].gone || cars[b].gone || cars[a].pit || cars[b].pit || cars[a].phys.inPit || cars[b].phys.inPit || cars[a].waiting || cars[b].waiting) continue;
       const A = cars[a].phys, B = cars[b].phys;
       const dx = B.x - A.x, dz = B.z - A.z;
       if (dx * dx + dz * dz > 81 || Math.abs(A.y - B.y) > 2) continue;
@@ -463,7 +489,18 @@ export class Race {
   }
 
   // classifica: arrivati per tempo, poi per distanza percorsa
+  // rally: tempo impiegato da chi è partito (dal suo via)
+  elapsed(c) { return (c.finishT ?? this.t) - (c.startT || 0); }
   standings() {
+    if (this.rally) return this.cars.slice().sort((a, b) => {
+      if (a.finishT != null && b.finishT != null) return this.elapsed(a) - this.elapsed(b);
+      if (a.finishT != null) return -1;
+      if (b.finishT != null) return 1;
+      if (a.retired !== b.retired) return a.retired ? 1 : -1;
+      if (!!a.waiting !== !!b.waiting) return a.waiting ? 1 : -1;
+      if (a.waiting) return a.slot - b.slot;
+      return this.progress(b) - this.progress(a);
+    });
     return this.cars.slice().sort((a, b) => {
       if (a.finishT != null && b.finishT != null) return a.finishT - b.finishT;
       if (a.finishT != null) return -1;
@@ -478,6 +515,8 @@ export class Race {
     const b = Math.floor(this.progress(behind) / 10);
     const t = ahead.pass[b];
     if (t == null) return null;
+    // rally: confronto dei tempi impiegati fino a quel punto (ognuno dal suo via)
+    if (this.rally) return ((behind.finishT ?? this.t) - (behind.startT || 0)) - (t - (ahead.startT || 0));
     return (behind.finishT ?? this.t) - t;
   }
 }

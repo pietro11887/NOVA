@@ -121,6 +121,22 @@ export function spaTrack(data) {
 export function bankAt(s, d) { return s.bank ? s.bank * (Math.max(-(s.hwR ?? s.hw) - 0.6, Math.min((s.hwL ?? s.hw) + 0.6, d)) - (s.bankP || 0)) : 0; }
 
 export function realTrack(meta, data) {
+  // prova speciale di rally (da A a B): la linea del cronometro è sul traguardo della prova, la griglia sulla
+  // partenza; dopo l'arrivo l'anello si chiude con un ritorno nascosto (campioni larghi 0, sottoterra)
+  const ST = data.stage;
+  if (ST) {
+    const L = data.length, shift = L - ST.finish, start = ST.start + shift;
+    const hid = ST.road + shift;            // il ritorno nascosto comincia qui (s dopo lo spostamento) e finisce a L + 0
+    return {
+      id: meta.id, name: meta.name.toUpperCase(), points: data.points, xzScale: 1, hw: meta.hw || 3, street: false, rally: true, data, meta,
+      stage: { start, finish: L, hidden: [hid - L, start - ST.start + 0], shift, surf: ST.surf.map(([a, b, c]) => [a + shift, b + shift, c]),
+        side: ST.side.map(([a, b, sd, k]) => [a + shift, b + shift, sd, k]), names: (data.names || []).map(([s0, n]) => [s0 + start, n]), col: ST.col },
+      lineShift: shift,
+      // (niente box: la corsia è nel ritorno nascosto, nessuno ci arriva)
+      pit: { entry: 3000, exit: 3600, bypassFrom: 1e9, bypassTo: -1e9, limitFrom: 3100, limitTo: 3500, laneD: -10, halfW: 2.5, boxFrom: 3200, boxGap: 12, speed: 80 / 3.6, side: -1 },
+      grid: { pole: start + 4, gap: 9, lat: 1.15 },
+    };
+  }
   return {
     id: meta.id, name: meta.name.toUpperCase(), points: data.points, xzScale: 1, hw: meta.hw || 6.5, street: !!meta.street, city: !!meta.city, highway: !!meta.highway, data, meta,
     // bordi, cordoli, vie di fuga e barriere misurati sulle foto satellitari
@@ -615,12 +631,64 @@ export function buildTrack(points) {
     s.wallR = Math.min((s.hwR ?? s.hw) + 1.2, Math.max((s.hwR ?? s.hw) + 0.6, s.clearR / 2 - 0.1));
     s.pavedL = s.pavedR = true;
   });
+  // prova di rally su strada di montagna: niente cordoli né ghiaia. Dal lato della montagna la roccia (o il fosso)
+  // a 1,2 m dal bordo; dal lato della valle il guard-rail o il muretto a 0,9 m, dove la strada è a strapiombo;
+  // dove il pendio è dolce si può uscire un po' (prato, neve). Guard-rail e muri veri (OpenStreetMap) dove ci sono.
+  // Il ritorno nascosto (larghezza 0) è chiuso da muri a filo.
+  if (def.rally) {
+    const G = def.data.grid, dem = (x, z) => {
+      const fx = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.step)), fz = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.step));
+      const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, H = G.h, W = G.nx;
+      return (H[j * W + i] * (1 - u) + H[j * W + i + 1] * u) * (1 - v) + (H[(j + 1) * W + i] * (1 - u) + H[(j + 1) * W + i + 1] * u) * v;
+    };
+    const SIDE = def.stage.side, SURFS = def.stage.surf, RC = [0, 7, 7, 8, 9];      // codici dei dati -> SURF (asciutto, umido, bagnato, ghiaccio, neve)
+    // attraversamenti dei paesi (case a meno di 22 m dalla strada): niente roccia, muri delle case
+    const bg = new Map(), BC = 30;
+    for (const b of def.data.buildings || []) { const [x, z] = b.p[0]; const k = Math.floor(x / BC) + ',' + Math.floor(z / BC); if (!bg.has(k)) bg.set(k, []); bg.get(k).push(b.p[0]); }
+    samples.forEach(s => { if (s.hw < 0.5) return; const cx = Math.floor(s.x / BC), cz = Math.floor(s.z / BC); let near = 0;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [x, z] of bg.get((cx + i) + ',' + (cz + j)) || []) if (Math.hypot(x - s.x, z - s.z) < 22) near++;
+      s.village = near >= 2; });
+    samples.forEach(s => {
+      for (const [a, b, c] of SURFS) if (s.s >= a && s.s < b) { s.rc = RC[c] || 0; break; }
+      s.rcSnowSide = s.rc === 8 || s.rc === 9;       // dove gela, ai lati c'è la neve spalata
+      s.kerbL = s.kerbR = false; s.gravelL = s.gravelR = false; s.sausageL = s.sausageR = false; s.escL = s.escR = false; s.openL = s.openR = false;
+      s.hidden = s.hw < 0.5;
+      if (s.hidden) { s.wallL = s.wallR = 0.3; s.hw = 0.01; return; }
+      // pendenza del versante a 14 m dal bordo dei due lati: + sale (montagna), - scende (valle);
+      // la roccia solo dal lato che sale di più (la strada è scavata in un versante, non in un canyon)
+      const gOf = sd => { const x = s.x + s.nx * sd * (s.hw + 14), z = s.z + s.nz * sd * (s.hw + 14); return (dem(x, z) - s.y) / 14; };
+      const gL = gOf(1), gR = gOf(-1), upSide = gL > gR ? 1 : -1;
+      for (const sd of [1, -1]) {
+        const H = s.hw, g = sd > 0 ? gL : gR;
+        let w, k;
+        if (g > 0.5 && sd === upSide && !s.village) { w = H + 1.2; k = 'rock'; }
+        else if (g > 0.15) { w = H + 1.6; k = 'bank'; }
+        else if (g < -0.35) { w = H + 0.9; k = 'rail'; }
+        else if (g < -0.12) { w = H + 2.5; k = 'post'; }
+        else { w = H + 4; k = 'open'; }
+        for (const [a, b, ssd, kk] of SIDE) if (s.s >= a && s.s <= b && ssd === sd) { w = H + (kk === 'rail' ? 0.9 : 0.6); k = kk; }
+        w = Math.min(w, Math.max(H + 0.6, (sd > 0 ? s.clearL : s.clearR) / 2 - 0.2));
+        if (sd > 0) { s.wallL = w; s.edgeL = k; } else { s.wallR = w; s.edgeR = k; }
+      }
+    });
+  }
+  // rally: i tipi di bordo non cambiano ogni due metri (tratti corti assorbiti dai vicini)
+  if (def.rally) for (const K of ['edgeL', 'edgeR']) {
+    for (let pass = 0; pass < 2; pass++) {
+      let i = 0;
+      while (i < count) {
+        let j = i; while (j + 1 < count && samples[j + 1][K] === samples[i][K]) j++;
+        if ((j - i + 1) * step < 16 && i > 0 && j + 1 < count && samples[i][K] !== undefined) { const nk = samples[i - 1][K]; for (let q = i; q <= j; q++) samples[q][K] = nk; }
+        i = j + 1;
+      }
+    }
+  }
   samples.forEach(s => { s.wallRVis = s.wallR; s.wallLVis = s.wallL; s.pitWall = false; });
   const pit = def.pitPath ? pitFromPath(def.pitPath, samples, length, step, count, street) : buildPitPath(samples, length, step, count);
   const side = PIT.side;
   samples.forEach(s => {
     // (città e autostrada: la corsia box c'è solo per il gioco ed è nascosta, niente muretto né rete)
-    if (def.city || def.highway) return;
+    if (def.city || def.highway || def.rally) return;
     const ss = s.s > length / 2 ? s.s - length : s.s;
     if (ss < PIT.entry - 5 || ss > PIT.exit + 5) return;
     // distanza laterale della corsia su questo campione (dal lato dei box)

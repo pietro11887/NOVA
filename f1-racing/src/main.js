@@ -1,41 +1,41 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=257';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=257';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=257';
+import { Track, SURF } from './track.js?v=258';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=258';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=258';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=257';
-import { BakuScenery } from './sceneryBaku.js?v=257';
-import { SpaScenery } from './scenerySpa.js?v=257';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=257';
-import { loadGT, createGT, gtReady, loadKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=257';
-import { SafetyCar } from './safetyCar.js?v=257';
-import { CarPhysics } from './physics.js?v=257';
+import { Scenery, ENV } from './scenery.js?v=258';
+import { BakuScenery } from './sceneryBaku.js?v=258';
+import { SpaScenery } from './scenerySpa.js?v=258';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=258';
+import { loadGT, createGT, gtReady, loadKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=258';
+import { SafetyCar } from './safetyCar.js?v=258';
+import { CarPhysics } from './physics.js?v=258';
 import { Input } from './input.js?v=383bfd58';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=257';
-import { WallMarks } from './wallMarks.js?v=257';
+import { BakuFx } from './bakuFx.js?v=258';
+import { WallMarks } from './wallMarks.js?v=258';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=257';
+import { Sound } from './audio.js?v=258';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=257';
-import { RacingLine } from './racingLine.js?v=257';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=257';
-import { Traffic, LANES } from './traffic.js?v=257';
-import { CityTraffic } from './cityTraffic.js?v=257';
-import { CityLife, mergeStatic } from './cityLife.js?v=257';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=258';
+import { RacingLine } from './racingLine.js?v=258';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=258';
+import { Traffic, LANES } from './traffic.js?v=258';
+import { CityTraffic } from './cityTraffic.js?v=258';
+import { CityLife, mergeStatic } from './cityLife.js?v=258';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=257';
-import { PitCrew } from './pitCrew.js?v=257';
-import { buildGrassTufts } from './grassTufts.js?v=257';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=257';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=257';
-import { COMPOUNDS } from './physics.js?v=257';
-import { AIDriver } from './ai.js?v=257';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=257';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=257';
+import { PitLane, PitStop } from './pit.js?v=258';
+import { PitCrew } from './pitCrew.js?v=258';
+import { buildGrassTufts } from './grassTufts.js?v=258';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=258';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=258';
+import { COMPOUNDS } from './physics.js?v=258';
+import { AIDriver } from './ai.js?v=258';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=258';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=258';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_NASCAR || IS_ROAD;
@@ -68,7 +68,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=257';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=258';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -292,7 +292,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=257'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=258'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -300,7 +300,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=257`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=258`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -468,7 +468,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v257 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v258 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -660,6 +660,8 @@ let lastFeed = -99, lastPos = 0, retiredSeen = new Set();
 let race = null, coolAI = null, resultsTimer = -1, lastLapWarned = false, raceHudT = 0;
 let sc = null, scPlayerIdx = -1, scPassT = -99;
 
+// prova speciale di rally (prova a tempo): { phase: 'wait' | 'run' | 'done', i0 (campione della partenza), doneAt }
+let stageRun = null, rallyWaitK = -1;
 function newLap(start) {
   return { active: true, start, sector: 0, sectorStart: start, sectors: [null, null, null], valid: true, rec: [], recNext: 0, split: [], splitNext: 0 };
 }
@@ -705,7 +707,7 @@ function startCountdown() {
 }
 
 function clearRace() {
-  trialCar = null;
+  trialCar = null; stageRun = null;
   if (traffic) { traffic.dispose(); traffic = null; }
   if (life) { life.dispose(); life = null; }
   document.body.classList.remove('free-drive');
@@ -734,11 +736,12 @@ function startRaceGame(roster = null) {
   prepareStart();
   clearRace();
   race = new Race(track, racingLine, {
-    laps: settings.raceLaps, bots: Math.min(MAX_BOTS, settings.raceBots), strength: settings.raceStrength,
+    laps: TRACK.stage ? 1 : settings.raceLaps, bots: Math.min(MAX_BOTS, settings.raceBots), strength: settings.raceStrength,
+    rally: TRACK.stage && settings.rallyRules !== 'gara' && !roster ? { interval: settings.rallyGap || 30, order: settings.rallyOrder || 'last' } : null, rallyTyre: settings.rallyTyre || 'neve',
     startPos: wk && wk.startPos ? wk.startPos : settings.raceStart, playerPhys: phys, damageMode: dmMode(),
     arcade: ARC(), tow: settings.arcTow, rubber: roster ? 0 : settings.arcRubber, botOrder: wk && wk.botOrder,
     playerTeam: IS_F1 ? teamById(settings.f1Team) : null, grid: IS_F1 ? (wk && wk.grid) || f1Grid(settings.f1Team, settings.raceBots) : null,
-    pitLane: TRACK.city || TRACK.highway ? null : pitLane, startCompound: startTyre(), roster,
+    pitLane: TRACK.city || TRACK.highway || TRACK.stage ? null : pitLane, startCompound: startTyre(), roster,
     wec: wecOn() && !roster ? { spec: SPECS[WEC_OTHER], line: getWecLine(), cls: WEC_OTHER, mine: CAR_CLASS, n: Math.floor((Math.min(MAX_BOTS, settings.raceBots) + 1) / 2), otherFirst: !IS_HYPER } : null,
   });
   race.online = !!roster;
@@ -772,6 +775,7 @@ function startRaceGame(roster = null) {
       setTimeout(pitUi, 0);
     }
     if (kind === 'ot' && c.isPlayer) { showBanner('OVERTAKE DISPONIBILE · TOCCA LA BATTERIA O B', 'green', 3, true); if (!radioSaid.ot) { radioSaid.ot = true; sounds.radio('Sei entro un secondo: hai l\'overtake in questo giro. Usalo sul rettilineo.'); } }
+    if (kind === 'stageStart') { if (c.isPlayer) { showBanner('VIA!', 'green', 2); sounds.beep(1320, 0.4, 0.25); camState.init = false; } else feed(`${c.name} PARTE`, 'green'); }
     if (kind === 'engine') feed(`PROBLEMA AL MOTORE PER ${c.name}`, 'yellow');
     else if (kind === 'gearbox') feed(`${c.name}: PROBLEMA AL CAMBIO`, 'yellow');
     else if (kind === 'retired') { lastFeed = -99; feed(`${c.name} SI RITIRA · ${c.retireWhy}`, 'red'); }
@@ -780,6 +784,7 @@ function startRaceGame(roster = null) {
   // safety car (vettura gialla con barra luci)
   const scModel = gtReady() ? makeCar({ primary: 0x16171b, accent: 0xf4f4f4, lod: 'mid', safety: true }) : createCar({ primary: 0xf4f4f4, accent: 0x16171b });
   sc = new SafetyCar({ race, track, line: racingLine, debris, scene, model: scModel });
+  if (TRACK.stage) sc.disabled = true;          // (nei rally non c'è la safety car)
   // online: la safety car la decide e la guida l'host, gli ospiti la vedono arrivare dai suoi dati
   if (race.online && net && net.role === 'guest') sc.netState = { ph: 'off', D: 0, v: 0, fresh: false };
   // registrazione per il replay
@@ -873,6 +878,18 @@ function startGame() {
     setTyreColor(car, phys.compound);
   }
   pitUi();
+  // prova speciale di rally: partenza da ferma sulla linea di partenza, cinque secondi di conto alla rovescia,
+  // il tempo parte al via e si ferma al traguardo (arrivo lanciato); poi si riparte da capo
+  if (TRACK.stage && !FREE()) {
+    phys.rallyTyre = settings.rallyTyre || 'neve';
+    const i0 = Math.round(TRACK.stage.start / track.step) % track.count;
+    phys.reset(i0, 0, true); camState.init = false;
+    stageRun = { phase: 'wait', i0 };
+    lap = { active: false };
+    startCountdown();
+    showBanner(`PROVA SPECIALE · ${track.name}`, 'green', 3);
+    return;
+  }
   // giro lanciato: si parte a metà giro, all'inizio di un rettilineo, e si arriva al traguardo già in velocità
   // (il tempo parte quando si passa la linea)
   {
@@ -1087,16 +1104,30 @@ function physicsStep(inp, h = DT) {
       sounds.radio(pos === 1 ? 'Sì! Hai vinto! Che gara, fantastico!' : pos <= 3 ? `P${pos}! Sul podio, grande gara!` : `Bandiera a scacchi. Finisci P${pos}. Buon lavoro.`);
       resultsTimer = 2;
     }
-    const pc = coolAI ? coolAI.drive(h, race.cars, 99) : cmd;
+    // (rally: dopo l'arrivo ci si ferma allo stop; prima del proprio via si aspetta in coda)
+    const pc = TRACK.stage && race.player.finishT != null ? { throttle: 0, brake: phys.speed > 2 ? 0.45 : 1, steer: cmd.steer, autoGear: true, tc: true, abs: true }
+      : coolAI ? coolAI.drive(h, race.cars, 99) : cmd;
     if (race.online && net) { net.apply(race); for (const c of race.cars) if (c.compoundChanged && c.model) { setTyreColor(c.model, c.phys.compound); c.compoundChanged = false; } }
     race.step(h, pc, true);
     if (race.online && net) { net.tick(race, h); const sl = net.stale(); if (sl) { if (net.role === 'host') { try { sl.conn.close(); } catch (e) { /* niente */ } net.drop(sl); } else onlineLost(onl.hostName || 'L\'host'); } }
     if (!coolAI) { stewTick(h); arcadeRescue(h); }
-    if (race.player.finishT == null) raceSectors(sPrev, phys.prCG.s);
+    if (race.player.finishT == null && !race.player.waiting) raceSectors(sPrev, phys.prCG.s);
+    // rally: in coda prima del proprio via, il conto alla rovescia (gli ultimi cinque secondi con i bip)
+    if (race.rally && race.player.waiting) {
+      const left = race.player.startT - race.t, k = Math.ceil(left);
+      if (k !== rallyWaitK) { rallyWaitK = k; if (k <= 5 && k > 0) { sounds.beep(660, 0.12, 0.12); showBanner(String(k), 'yellow', 0.9); } else if (k > 5 && k % 5 === 0) showBanner(`PARTI TRA ${k} s · ORDINE DI PARTENZA ${race.player.slot + 1}°`, 'yellow', 2); }
+    }
     return;
   }
   if (trialCar && !TRACK.town && trialPit(h, sPrev)) return;
-  phys.step(h, cmd);
+  let cmdS = cmd;
+  if (stageRun) {
+    // dopo l'arrivo: si rallenta fino allo stop (niente gas), poi si riparte dalla partenza
+    if (stageRun.phase === 'done') { cmdS = Object.assign({}, cmd, { throttle: 0, brake: Math.max(cmd.brake || 0, phys.speed > 2 ? 0.45 : 1) }); if (simTime - stageRun.doneAt > 7) { startGame(); return; } }
+    // nel ritorno nascosto (dietro la partenza o oltre lo stop) non si va: si torna alla partenza
+    else if (track.samples[phys.prCG.i].hidden) { startGame(); return; }
+  }
+  phys.step(h, cmdS);
   timing(sPrev, phys.prCG.s);
   arcadeRescue(h);
 }
@@ -1142,9 +1173,11 @@ function timing(sPrev, sNow) {
       secHold = null; paintSectors(lap.sectors, lap.secCls, -1);
       secHold = { until: simTime + 3.5 };
       finishLap(tCross - lap.start + (lap.penalty || 0));
+      if (stageRun) { stageRun.phase = 'done'; stageRun.doneAt = simTime; lap = { active: false }; return; }
     } else if (lap.active) {
       showBanner('GIRO NON COMPLETO', 'red', 2, true);
     }
+    if (stageRun) { lap = { active: false }; return; }
     lap = newLap(tCross);
     lap.no = laps.length + 1;
     lap.valid = true;
@@ -2189,7 +2222,7 @@ function updateHud(dt) {
   else if (lap && lap.active) {
     const t = simTime - lap.start;
     setText('lapTime', fmt(t));
-    setText('lapLabel', `GIRO ${lap.no}`);
+    setText('lapLabel', stageRun ? `PROVA SPECIALE${lap.no > 1 ? ' · ' + lap.no + 'ª' : ''}` : `GIRO ${lap.no}`);
     if (best && best.split && lap.valid) {
       const s = phys.prCG.s, bi = Math.floor(s / 10);
       if (bi < best.split.length - 1 && bi >= 0 && s < track.length - 20) {
@@ -2202,7 +2235,7 @@ function updateHud(dt) {
     } else setText('delta', '');
   } else {
     setText('lapTime', fmt(0));
-    setText('lapLabel', mode === 'countdown' ? 'PARTENZA' : 'GIRO DI LANCIO');
+    setText('lapLabel', mode === 'countdown' ? 'PARTENZA' : stageRun && stageRun.phase === 'done' ? 'ARRIVO · STOP' : 'GIRO DI LANCIO');
     setText('delta', '');
   }
   if (!race || quali) setText('bestTime', fmt(best && best.time));
@@ -2515,7 +2548,7 @@ const fmtLap = t => t == null ? '-:--.---' : t < 60 ? Math.max(0, t).toFixed(3) 
 function raceHud(dt) {
   const pl = race.player, L = race.laps;
   const cur = Math.min(L, pl.crossings + 1);
-  setText('lapLabel', pl.finishT != null ? 'ARRIVATO' : mode === 'countdown' ? 'PARTENZA' : `GIRO ${cur}/${L}`);
+  setText('lapLabel', pl.finishT != null ? 'ARRIVATO' : mode === 'countdown' ? 'PARTENZA' : race.rally && pl.waiting ? `PARTI TRA ${Math.max(0, Math.ceil(pl.startT - race.t))} s` : TRACK.stage ? 'PROVA SPECIALE' : `GIRO ${cur}/${L}`);
   setText('lapTime', fmt(pl.finishT ?? race.t));
   setText('bestTime', fmt(pl.bestLap));
   setText('lastTime', fmt(pl.lastLapT));
@@ -2550,6 +2583,9 @@ function standingsHtml(full) {
     const cp = c.cls ? (clsN[c.cls] = (clsN[c.cls] || 0) + 1) : 0;
     let t;
     if (c.retired) t = 'RITIRATO';
+    else if (race.rally && c.finishT != null) t = i === 0 ? fmt(race.elapsed(c)) : '+' + fmtGap(race.elapsed(c) - race.elapsed(leader));
+    else if (race.rally && c.waiting) t = `parte tra ${Math.max(0, Math.ceil(c.startT - race.t))} s`;
+    else if (race.rally) t = 'in prova · ' + fmt(race.elapsed(c));
     else if (c.finishT != null) t = i === 0 ? fmt(c.finishT) : '+' + fmtGap(c.finishT - leader.finishT);
     else {
       const lapsDown = Math.floor((race.progress(leader) - race.progress(c)) / track.length);
@@ -2571,7 +2607,8 @@ function showPodium() {
   const step = (c, k) => {
     if (!c) return '<div class="pod"></div>';
     const col = '#' + c.color.toString(16).padStart(6, '0');
-    const gap = k === 0 ? fmt(c.finishT) : c.finishT != null ? '+' + fmtGap(c.finishT - st[0].finishT) : '';
+    const gap = race.rally ? (k === 0 ? fmt(race.elapsed(c)) : c.finishT != null ? '+' + fmtGap(race.elapsed(c) - race.elapsed(st[0])) : '')
+      : k === 0 ? fmt(c.finishT) : c.finishT != null ? '+' + fmtGap(c.finishT - st[0].finishT) : '';
     return `<div class="pod p${k + 1}${c.isPlayer ? ' me' : ''}"><span class="pn">${c.isPlayer ? 'TU' : c.name}</span><small>${c.team ? c.team.name : ''} ${gap}</small><div class="blk" style="--tc:${col}"><b>${k + 1}</b></div></div>`;
   };
   $('podSteps').innerHTML = step(st[1], 1) + step(st[0], 0) + step(st[2], 2);
@@ -3707,14 +3744,28 @@ function setRows() {
   const S = settings, trial = S.gameType === 'trial', R = [];
   const km = (S.raceLaps * track.length / 1000).toFixed(1).replace('.', ',');
   if (setTab === 'sess') {
-    if (!trial) R.push({ l: 'QUALIFICA', v: S.weekend === 'osq' ? 'SÌ · QUALIFICA SECCA' : 'NO · SOLO GARA', s: S.weekend === 'osq' ? 'un giro lanciato decide la griglia' : 'scegli tu la posizione di partenza', f: () => { S.weekend = S.weekend === 'osq' ? 'race' : 'osq'; } });
-    if (!trial) {
+    if (!trial && !(TRACKS.find(x => x.id === S.track) || {}).rally) R.push({ l: 'QUALIFICA', v: S.weekend === 'osq' ? 'SÌ · QUALIFICA SECCA' : 'NO · SOLO GARA', s: S.weekend === 'osq' ? 'un giro lanciato decide la griglia' : 'scegli tu la posizione di partenza', f: () => { S.weekend = S.weekend === 'osq' ? 'race' : 'osq'; } });
+    const RALLY = !!(TRACKS.find(x => x.id === S.track) || {}).rally;
+    if (!trial && RALLY) {
+      // prova speciale di rally: regole vere (si parte uno alla volta, vince il tempo più basso) o gara di gruppo
+      const rr = S.rallyRules !== 'gara';
+      R.push({ l: 'REGOLE', v: rr ? 'RALLY · PARTENZE A INTERVALLI' : 'GARA · TUTTI INSIEME', s: rr ? 'come nel mondiale: si parte uno alla volta, vince chi ci mette meno' : 'partenza di gruppo sulla strada stretta: vince chi arriva primo', f: () => { S.rallyRules = rr ? 'gara' : 'rally'; } });
+      if (rr) {
+        R.push({ l: 'INTERVALLO', v: `${S.rallyGap || 30} s`, s: 'tra una partenza e l\'altra (nel mondiale 2 minuti)', f: d => { S.rallyGap = cyc([15, 30, 60, 120], S.rallyGap || 30, d); } });
+        R.push({ l: 'TUO ORDINE DI PARTENZA', v: { first: 'PRIMO', mid: 'IN MEZZO', last: 'ULTIMO' }[S.rallyOrder || 'last'], s: (S.rallyOrder || 'last') === 'first' ? 'strada libera, ma non sai i tempi degli altri' : 'parti sapendo i tempi da battere (e c\'è da aspettare il tuo turno)', f: d => { S.rallyOrder = cyc(['first', 'mid', 'last'], S.rallyOrder || 'last', d); } });
+      }
+      R.push({ l: 'AVVERSARI', v: String(S.raceBots), s: `${S.raceBots + 1} equipaggi`, f: d => { clampS('raceBots', S.raceBots + d, 1, MAX_BOTS); S.raceStart = Math.min(S.raceStart, S.raceBots + 1); } });
+      R.push({ l: 'LIVELLO IA', v: String(S.raceStrength), s: tier(S.raceStrength) + ' · da 0 a 140', f: d => clampS('raceStrength', S.raceStrength + d * 5, 1, 140) });
+      if (!rr) R.push({ l: 'POSIZIONE IN GRIGLIA', v: S.raceStart + '°', s: S.raceStart === 1 ? 'in testa' : `di ${S.raceBots + 1}`, f: d => clampS('raceStart', S.raceStart + d, 1, S.raceBots + 1) });
+    }
+    if (!trial && !RALLY) {
       R.push({ l: 'DURATA GARA', v: `${S.raceLaps} ${S.raceLaps === 1 ? 'GIRO' : 'GIRI'}`, s: `${km} km${S.raceLaps >= 8 ? ' · con soste ai box' : ''}`, f: d => clampS('raceLaps', S.raceLaps + d, 1, 30) });
       R.push({ l: 'AVVERSARI', v: String(S.raceBots), s: `${S.raceBots + 1} vetture in griglia`, f: d => { clampS('raceBots', S.raceBots + d, 1, MAX_BOTS); S.raceStart = Math.min(S.raceStart, S.raceBots + 1); } });
       if (WEC_OK && !PUBLIC && !ARC()) R.push({ l: 'GARA WEC', v: S.wec ? 'SÌ · HYPERCAR + GT3' : 'NO', s: S.wec ? 'metà griglia per categoria, classifica per classe' : 'come a Le Mans: Hypercar e GT3 nella stessa gara', f: () => { S.wec = !S.wec; } });
       R.push({ l: 'LIVELLO IA', v: String(S.raceStrength), s: tier(S.raceStrength) + ' · da 0 a 140 (oltre 110 più forti che in F1 25)', f: d => clampS('raceStrength', S.raceStrength + d * 5, 1, 140) });
       if (S.weekend !== 'osq') R.push({ l: 'POSIZIONE IN GRIGLIA', v: S.raceStart + '°', s: S.raceStart === 1 ? 'pole position' : `di ${S.raceBots + 1}`, f: d => clampS('raceStart', S.raceStart + d, 1, S.raceBots + 1) });
     }
+    if (RALLY) R.push({ l: 'GOMME', v: { asfalto: 'DA ASFALTO', neve: 'INVERNALI', chiodate: 'CHIODATE' }[S.rallyTyre || 'neve'], s: { asfalto: 'le migliori sull\'asciutto, sul ghiaccio non tengono', neve: 'il compromesso di Monte Carlo: bene su neve e ghiaccio, buone sull\'asciutto', chiodate: 'sul ghiaccio tengono tre volte tanto, sull\'asciutto scivolano' }[S.rallyTyre || 'neve'], f: d => { S.rallyTyre = cyc(['asfalto', 'neve', 'chiodate'], S.rallyTyre || 'neve', d); } });
     R.push({ l: 'ORA DEL GIORNO', v: TOD_NAME[S.tod] || 'GIORNO', s: 'giorno, tramonto o notturna coi fari', f: () => { S.tod = nextTod(S.tod); pendingReload = true; } });
     R.push({ l: 'METEO', v: WX_NAMES[S.weather || 'dry'], s: S.weather === 'heavy' ? 'tanta acqua: gomme da bagnato, spruzzi, poca visibilità' : S.weather === 'light' ? 'pista umida: gomme intermedie' : 'pista asciutta, gomme slick',
       f: d => { S.weather = cyc(['dry', 'light', 'heavy'], S.weather || 'dry', d); S.raceTyre = S.weather === 'heavy' ? 'W' : S.weather === 'light' ? 'I' : 'M'; pendingReload = true; } });
@@ -3801,7 +3852,7 @@ async function openHub() {
   if (!garage) garage = new Garage(renderer, scene.environment);
   garage.resize(innerWidth, innerHeight);
   if (attract) { clearRace(); resetSession(); }
-  const S = settings, trial = S.gameType === 'trial', osq = !trial && S.weekend === 'osq';
+  const S = settings, trial = S.gameType === 'trial', osq = !trial && S.weekend === 'osq' && !TRACK.stage;
   const tm = IS_F1 ? teamById(S.f1Team) : null;
   $('hubKind').textContent = trial ? 'PROVA A TEMPO' : wk.champ && champ ? `CAMPIONATO · GARA ${champ.round + 1} DI ${champ.cal.length}` : 'GRAN PREMIO';
   $('hubTrack').textContent = track.name.toUpperCase();
@@ -3837,7 +3888,7 @@ $('hubStart').addEventListener('click', () => {
   if (garage) garage.active = false;
   if (trial) { introNext = false; startGame(); return; }
   // gara WEC: niente qualifica (la griglia è per categoria); prima si caricano le vetture dell'altra categoria
-  if (settings.weekend === 'osq' && !wk.quali && !wecOn()) { startQuali(); return; }
+  if (settings.weekend === 'osq' && !wk.quali && !wecOn() && !TRACK.stage) { startQuali(); return; }
   introNext = true;
   if (wecOn()) { showBanner('CARICAMENTO VETTURE WEC…', 'yellow', 3, true); preloadWec().then(() => startRaceGame()); return; }
   startRaceGame();
@@ -4430,12 +4481,13 @@ const SPEC_STATS = {
   rb8: [['POTENZA', 0.92, '~750 CV + KERS'], ['PESO', 0.3, '640 kg'], ['VELOCITÀ', 0.93, '~320 km/h'], ['CARICO', 0.88, 'ALTO'], ['GOMME', 0.85, 'SLICK']],
 };
 // stradali: ricerca per nome (marca, modello, anno, motore) e gruppi veloci
-const ROAD_GROUPS = [['tutte', 'TUTTE'], ['util', 'UTILITARIE'], ['sport', 'SPORTIVE'], ['super', 'SUPERCAR'], ['epoca', "D'EPOCA"], ['suv', 'SUV E FURGONI'], ['ele', 'ELETTRICHE']];
+const ROAD_GROUPS = [['tutte', 'TUTTE'], ['rally', 'RALLY'], ['util', 'UTILITARIE'], ['sport', 'SPORTIVE'], ['super', 'SUPERCAR'], ['epoca', "D'EPOCA"], ['suv', 'SUV E FURGONI'], ['ele', 'ELETTRICHE']];
 const ROAD_OLD = { f40: ['super', 1987], uno: ['util', 1995], mul: ['util', 1998], yar: ['util', 2001], mx5: ['sport', 1989] };
 function roadGroups(c) {
   const d = ROAD_DB[c], g = new Set();
   if (d) {
     if (d.ev) g.add('ele');
+    if (['yarisr1', 'i20r1', 'pumar1', 'stratos', 'delta', 'quattro', 's22b', 'evo6'].includes(c)) g.add('rally');
     if (['qashqai', 'jeep', 'ducato', 'evoque', 'duster', 'townace', 'express', 'p3008', 'c15', 'tractor', 'transit', 'tucson15', 'q7', 'countryman', 'xclass', 'kona', 'nv200', 'sprinter19', 'forester', 'x3', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 'expert', 'x2', 'stelvio', 'ml250', 'carens', 'smax', 'hilux05', 'gladiator', 'lx570', 'f150', 'explorer16', 'x4', 'x5', 'wrv', 'escalade', 'e150', 'dbx', 'rabbit', 'comanche', 'fj40'].includes(c)) g.add('suv');
     if (d.year < 1990) g.add('epoca');
     if (d.hp >= 400) g.add('super'); else if (d.hp >= 170) g.add('sport'); else if (!g.has('suv')) g.add('util');
@@ -4658,9 +4710,11 @@ function frame(now) {
       setTimeout(() => $('lightsHud').classList.add('hidden'), 600);
       sounds.cheerUp(0.8);
       if (bakuFx) bakuFx.start();
-      showBanner(gameType === 'race' ? 'VIA! BUONA GARA' : 'VIA! IL TEMPO PARTE AL TRAGUARDO', 'green', 2);
+      showBanner(gameType === 'race' ? 'VIA! BUONA GARA' : stageRun ? 'VIA!' : 'VIA! IL TEMPO PARTE AL TRAGUARDO', 'green', 2);
       mode = 'race';
       acc = 0;
+      // rally (prova a tempo): il cronometro parte adesso
+      if (stageRun && gameType !== 'race') { lap = newLap(simTime); lap.no = laps.length + 1; lap.valid = true; stageRun.phase = 'run'; setSectorsHud(lap.sectors); }
     }
   } else if (mode === 'race') {
     acc += dt;

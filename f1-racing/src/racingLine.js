@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ROAD_HALF_WIDTH as H } from './trackData.js?v=257';
-import { CAR, CarPhysics } from './physics.js?v=257';
-import { GEOM } from './carModel.js?v=257';
+import { ROAD_HALF_WIDTH as H } from './trackData.js?v=258';
+import { CAR, CarPhysics } from './physics.js?v=258';
+import { GEOM } from './carModel.js?v=258';
 import { ARCADE } from './driveMode.js?v=68c3b840';
-import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=257';
+import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=258';
 
 // linea ideale (colori verde/giallo/rosso): con la F1 è quella vera, al limite della vettura
 // (frenate negli ultimi metri, Eau Rouge in pieno); con la GT resta un po' prudente
@@ -116,6 +116,10 @@ export class RacingLine {
     this.curv = curv; this.ds = ds;
     // aderenza "imparata" punto per punto: dove le vetture sottosterzano la linea consiglia meno velocità
     this.gripMap = new Float64Array(n).fill(1);
+    // prova di rally: il fondo (umido, ghiaccio, neve) toglie aderenza; con le gomme invernali, rispetto all'asciutto
+    if (this.track.rally) { const F = { 7: 0.84, 8: 0.4, 9: 0.68 }; this.surfGrip = Float64Array.from(this.track.samples, s => F[s.rc] || 1);
+      // (si comincia a frenare prima della chiazza: 30 m prima vale già la sua aderenza)
+      const sg = this.surfGrip, m = Math.round(30 / this.track.step); for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) for (let k = 1; k <= m; k++) sg[i] = Math.min(sg[i], sg[(i + k) % n] + 0.0 * k); }
     this.version = 0;
     // 3) profilo di velocità (prudente, pensato per chi guida col telefono o la tastiera)
     this.speed = this.guideProfile();
@@ -158,11 +162,11 @@ export class RacingLine {
     const v = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       // la velocità in curva dipende dall'aderenza, che dipende dalla velocità: qualche iterazione
-      const k = curv[i], g = this.gripMap && !cal ? this.gripMap[i] : 1, A0 = cal && cal.a0 != null;
+      const k = curv[i], SG = this.surfGrip ? this.surfGrip[i] : 1, g = (this.gripMap && !cal ? this.gripMap[i] : 1) * SG, A0 = cal && cal.a0 != null;
       let vi = vmax;
       if (A0) {
         // aderenza misurata: a0 + k·v², in discesa meno, sui dossi l'aerodinamica "si stacca" un po'
-        const a0 = cal.a0 * (1 + 1.5 * Math.min(0, sl[i])), ka = cal.k + (cal.a0 / G) * Math.min(0, kv[i]);
+        const a0 = cal.a0 * SG * (1 + 1.5 * Math.min(0, sl[i])), ka = cal.k + (cal.a0 / G) * Math.min(0, kv[i]);
         vi = k > ka ? Math.min(vmax, Math.sqrt(a0 / (k - ka))) : vmax;
       } else {
         // curva sopraelevata (ovali, Karussell): la pendenza aiuta a girare se l'esterno è più alto
@@ -200,8 +204,9 @@ export class RacingLine {
         const i = j % n, nx = (i + 1) % n;
         // cerchio di aderenza: se si sta già curvando, per frenare resta meno
         // con l'aderenza misurata: in frenata le gomme danno circa il 20% in più che in curva (come nella fisica)
-        const aMax = cal && cal.a0 != null ? 1.2 * Math.max(4, cal.a0 + (cal.k + (cal.a0 / G) * Math.min(0, kv[nx])) * v[nx] * v[nx])
-          : mu * (this.gripMap ? this.gripMap[nx] : 1) * LM(v[nx]) * (G + (KA + Math.min(0, kv[nx])) * v[nx] * v[nx]);
+        const sgN = this.surfGrip ? this.surfGrip[nx] : 1;
+        const aMax = cal && cal.a0 != null ? 1.2 * Math.max(4 * sgN, sgN * cal.a0 + (cal.k + (cal.a0 / G) * Math.min(0, kv[nx])) * v[nx] * v[nx])
+          : mu * (this.gripMap ? this.gripMap[nx] : 1) * sgN * LM(v[nx]) * (G + (KA + Math.min(0, kv[nx])) * v[nx] * v[nx]);
         const aLat = v[nx] * v[nx] * curv[nx];
         const dec = Math.max(2, brakeFac * aMax * Math.sqrt(Math.max(0.2, 1 - (FRIC * aLat / aMax) ** 2)) + G * sl[nx]);
         v[i] = Math.min(v[i], Math.sqrt(v[nx] * v[nx] + 2 * dec * ds[i]));

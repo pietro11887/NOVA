@@ -1,0 +1,13 @@
+{
+"turini": {
+  "name": "Col de Turini — La Bollène-Vésubie › Moulinet",
+  "lat": 43.966, "lon": 7.374, "half": 4300,
+  "waypoints": [[43.9905, 7.3317], [43.97757, 7.39160], [43.94129, 7.41322]],
+  "start_ll": [43.98965, 7.3349168],
+  "finish_ll": [43.942362, 7.4140916],
+  "pre": 140, "post": 200,
+  "hw": 2.9, "smooth": 70, "max_grade": 0.115, "pad": 900, "grid_step": 30,
+  "dem": "ign", "col_name": "Col de Turini",
+  "surface": {"col_frac": 0.5, "climb": [[1000, 1], [1230, 13], [1440, 4]], "descent": [[930, 1], [1080, 13], [1380, 4]]}
+}
+}

@@ -16,7 +16,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'tucson15', 'q7', 'countryman', 'tt', 'hondae', 'xclass', 'fiestan', 'kona', 'nv200', 'sprinter19', 'forester', 'a6c8', 'a4b5', 'aclass', 'c4lounge', 'x3', 'fox', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 's60r', 'e500', 'expert',
   'veloster', 'v40n', 'x2', 'modely', 'stelvio', 'imiev', 'ml250', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'c32', 'sonata', 'galant', 'hilux05', 'impala08', 'stinger', 'gladiator', 'lx570', 'z350', 'f150', 'verano', 'explorer16', 'magnum',
   'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560',
-  'silvia'];
+  'silvia', 'yarisr1', 'i20r1', 'pumar1'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
   if (s && (['f1', 'kart', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
@@ -431,6 +431,14 @@ export const ROAD_DB = {
     mass: 1686, torque: 435, rpm: 16000, idle: 100, gears: [9.0], wheelR: 0.34, wb: 2.875, tw: 0.79, len: 4.69, wid: 2.05, cg: 0.45, CdA: 0.52, mu: 1.05, brake: 19000, drive: 'rwd', lsd: 0.6, ev: 7000, paint: null, snd: ['eng-gt', 0.45] },
   ducato: { label: 'FIAT DUCATO', year: 2014, short: 'DUCATO', engine: '4 cilindri 2,3 L Multijet diesel · 6 marce · furgone', hp: 130, kg: 1950, vmax: 160,
     mass: 2025, torque: 255, rpm: 4500, idle: 800, gears: [16.5, 9.0, 5.6, 4.0, 3.2, 2.7], wheelR: 0.35, wb: 3.45, tw: 0.86, len: 5.75, wid: 2.05, cg: 0.85, CdA: 1.45, mu: 0.95, brake: 19000, drive: 'fwd', paint: null, snd: ['eng-v8', 0.9] },
+  // auto da rally Rally1 (2022-2025): 1,6 turbo + motore elettrico (circa 500 CV in tutto per pochi secondi), 4x4,
+  // cambio sequenziale a 5 marce corto, 1260 kg col pilota e il navigatore
+  yarisr1: { label: 'TOYOTA GR YARIS RALLY1', year: 2023, short: 'GR YARIS R1', engine: '3 cilindri 1,6 L turbo + ibrido · 5 marce · 4x4 · rally', hp: 500, kg: 1260, vmax: 200,
+    mass: 1340, torque: 520, rpm: 7600, idle: 1300, gears: [14.6, 10.4, 8.0, 6.3, 5.0], wheelR: 0.33, wb: 2.63, tw: 0.8, len: 4.23, wid: 1.875, cg: 0.43, CdA: 0.78, mu: 1.22, brake: 19000, drive: 'awd', paint: null, fixed: true, snd: ['eng-gt', 1.2] },
+  i20r1: { label: 'HYUNDAI i20 N RALLY1', year: 2023, short: 'i20 N R1', engine: '4 cilindri 1,6 L turbo + ibrido · 5 marce · 4x4 · rally', hp: 500, kg: 1260, vmax: 200,
+    mass: 1340, torque: 515, rpm: 7600, idle: 1300, gears: [14.6, 10.4, 8.0, 6.3, 5.0], wheelR: 0.33, wb: 2.6, tw: 0.8, len: 4.1, wid: 1.875, cg: 0.43, CdA: 0.78, mu: 1.22, brake: 19000, drive: 'awd', paint: null, fixed: true, snd: ['eng-gt', 1.15] },
+  pumar1: { label: 'FORD PUMA RALLY1', year: 2022, short: 'PUMA R1', engine: '3 cilindri 1,6 L EcoBoost + ibrido · 5 marce · 4x4 · rally', hp: 500, kg: 1260, vmax: 200,
+    mass: 1340, torque: 510, rpm: 7500, idle: 1300, gears: [14.6, 10.4, 8.0, 6.3, 5.0], wheelR: 0.33, wb: 2.59, tw: 0.8, len: 4.19, wid: 1.875, cg: 0.44, CdA: 0.8, mu: 1.22, brake: 19000, drive: 'awd', paint: null, fixed: true, snd: ['eng-gt', 1.1] },
   stratos: { label: 'LANCIA STRATOS HF (rally)', year: 1977, short: 'STRATOS', engine: 'V6 Ferrari 2,4 L · motore centrale · 5 marce', hp: 275, kg: 980, vmax: 230,
     mass: 1055, torque: 270, rpm: 8200, idle: 1000, gears: [12.4, 8.3, 6.1, 4.8, 3.93], wheelR: 0.3, wb: 2.18, tw: 0.75, len: 3.71, wid: 1.86, cg: 0.45, CdA: 0.7, mu: 1.12, brake: 16000, drive: 'rwd', lsd: 1, paint: null, fixed: true, snd: ['eng-v8', 0.6] },
   testa: { label: 'FERRARI TESTAROSSA', year: 1988, short: 'TESTAROSSA', engine: '12 cilindri boxer 4,9 L · motore centrale · 5 marce', hp: 390, kg: 1506, vmax: 290,

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=257';
-import * as tex from './textures.js?v=257';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=258';
+import * as tex from './textures.js?v=258';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 
 // ammaccature delle barriere morbide: [x, z, profondità, raggio] e [direzione verso l'esterno x, z, quota dell'urto]
 export const DENTS = { a: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, d: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, next: 0 };
 
-export const SURF = { ROAD: 0, KERB: 1, SAUSAGE: 2, GRASS: 3, GRAVEL: 4, DIRT: 5, MUD: 6 };
+export const SURF = { ROAD: 0, KERB: 1, SAUSAGE: 2, GRASS: 3, GRAVEL: 4, DIRT: 5, MUD: 6, WET: 7, ICE: 8, SNOW: 9 };
 // aderenza e resistenza al rotolamento (in g) per superficie
 export const SURF_PROPS = [
   { grip: 1.0, roll: 0.012 },
@@ -17,6 +17,9 @@ export const SURF_PROPS = [
   { grip: 0.42, roll: 0.18 },          // ghiaia: frena tanto in velocità (vedi fisica), ma da fermi si riesce a uscire piano
   { grip: 0.78, roll: 0.035 },         // sterrato (Nova City, montagna)
   { grip: 0.5, roll: 0.075 },          // fango: si slitta e si affonda (meglio pick-up e 4x4)
+  { grip: 0.74, roll: 0.014 },         // asfalto umido o bagnato (rally)
+  { grip: 0.2, roll: 0.012 },          // ghiaccio (rally di Monte Carlo): con le gomme chiodate molto meglio
+  { grip: 0.42, roll: 0.03 },          // neve battuta
 ];
 
 // guard-rail (Nordschleife): lame d'acciaio zincato a doppia onda su paletti, con righe di sporco
@@ -47,9 +50,13 @@ export class Track {
     this.step = t.step;
     this.count = t.count;
     this.sectorIdx = [0, Math.round(this.count / 3), Math.round(2 * this.count / 3)];
+    // prova di rally: gli intermedi a un terzo e a due terzi della prova (non dell'anello col ritorno nascosto)
+    if (TRACK.stage) { const a = TRACK.stage.start, Lp = this.length - a; this.sectorIdx = [0, Math.round((a + Lp / 3) / this.step), Math.round((a + 2 * Lp / 3) / this.step)]; }
     this.street = !!TRACK.street;
     this.city = !!TRACK.city;
     this.highway = !!TRACK.highway;
+    this.rally = !!TRACK.rally;
+    this.stage = TRACK.stage || null;
     this.name = TRACK.name;
     this.group = new THREE.Group();
     if (TRACK.surf && !this.street) this.loadSurf(TRACK.surf);
@@ -211,6 +218,14 @@ export class Track {
     out.wall = left ? s.wallL : s.wallR;
     const hasKerb = left ? s.kerbL : s.kerbR;
     const H = (left ? s.hwL : s.hwR) ?? s.hw;          // piste da modello: bordi diversi per lato
+    // prova di rally: il fondo della strada cambia lungo la prova (asciutto, umido, ghiaccio, neve);
+    // fuori strada prato o neve alta, un po' più in basso
+    if (this.rally) {
+      if (ad <= H + 0.3) { out.type = s.rc || SURF.ROAD; return out; }
+      const snow = s.rc === SURF.SNOW || s.rcSnowSide;
+      out.type = snow ? SURF.SNOW : SURF.GRASS; out.h = -Math.min(0.12, (ad - H - 0.3) * 0.05) + (snow ? 0.06 * Math.min(1, (ad - H - 0.3) / 0.8) : 0);
+      return out;
+    }
     if (ad <= H + (hasKerb ? 0 : 0.6)) return out;
     if (hasKerb && ad <= H + K) {
       const u = (ad - H) / K;
@@ -395,7 +410,9 @@ export class Track {
     if (WX.wet > 0) { asphMat.envMapIntensity = 0.9 + 0.5 * WX.wet; }
     void asphalt;
     this.asphMat = asphMat;            // anche per la corsia box (stesso asfalto della pista)
-    g.add(this.ribbon([[E(-1, -0.6), 0.0], [E(1, 0.6), 0.0]], null, asphMat, 10, true));
+    g.add(this.ribbon(this.rally ? [[E(-1, -0.05), 0.0], [E(1, 0.05), 0.0]] : [[E(-1, -0.6), 0.0], [E(1, 0.6), 0.0]], this.rally ? (i => !S[i].hidden) : null, asphMat, 10, true));
+    // prova di rally: strada di montagna (niente linee bianche, cordoli, prati da circuito, muri né reti)
+    if (this.rally) { this.rallyRoad(aniso); return g; }
     // linee bianche di bordo pista
     const white = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.7 });
     if (!this.city) {
@@ -472,6 +489,112 @@ export class Track {
     // Linea di partenza a scacchi, griglia e scritte settori
     if (!this.highway) this.decorations(aniso); else this.highwayLines();
     return g;
+  }
+
+  // ---------- prova di rally su strada di montagna ----------
+  // fondo che cambia (umido, ghiaccio, neve battuta con le tracce delle ruote), neve spalata ai lati,
+  // guard-rail dove la strada è a strapiombo, roccia dove è scavata nella montagna, muretti, paletti bianchi,
+  // archi di partenza e d'arrivo
+  rallyRoad(aniso) {
+    const g = this.group, S = this.samples, n = this.count;
+    const W = sd => s => sd * (sd > 0 ? s.wallLVis : s.wallRVis);
+    const H = (sd, off) => s => sd * (s.hw + off);
+    const vis = i => !S[i].hidden;
+    const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
+    const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(77);
+    const po = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 4 });
+    // --- fondo: umido (asfalto scuro e lucido), ghiaccio (vetro), neve battuta con le due tracce scure
+    const wetMat = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.16, metalness: 0.05, transparent: true, opacity: 0.5, depthWrite: false, ...po(1) });
+    g.add(this.ribbon([[H(-1, 0), 0.004], [H(1, 0), 0.004]], i => vis(i) && S[i].rc === 7, wetMat, 10, true));
+    const iceT = cv(256, 256, (c, w, h) => { c.fillStyle = 'rgba(200,225,240,0.55)'; c.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.3})`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1); } for (let k = 0; k < 30; k++) { c.fillStyle = 'rgba(30,40,50,0.18)'; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 10 + rnd() * 40, 6 + rnd() * 20, rnd() * 3, 0, 7); c.fill(); } });
+    const iceMat = new THREE.MeshStandardMaterial({ map: iceT, color: 0xcfe2ee, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.62, depthWrite: false, envMapIntensity: 1.6, ...po(1) });
+    g.add(this.ribbon([[H(-1, 0), 0.006], [H(1, 0), 0.006]], i => vis(i) && S[i].rc === 8, iceMat, 6, true));
+    const snowRoadT = cv(256, 512, (c, w, h) => {
+      c.fillStyle = '#e9eef2'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 6000; k++) { const v = 200 + rnd() * 55; c.fillStyle = `rgba(${v},${v + 3},${v + 8},0.6)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+      // due tracce delle ruote per verso (asfalto che si vede, neve sporca e pressata ai lati della traccia)
+      for (const u of [0.22, 0.38, 0.62, 0.78]) {
+        const x = u * w;
+        const gr = c.createLinearGradient(x - 18, 0, x + 18, 0);
+        gr.addColorStop(0, 'rgba(120,125,130,0)'); gr.addColorStop(0.3, 'rgba(70,72,76,0.85)'); gr.addColorStop(0.5, 'rgba(48,50,54,0.95)'); gr.addColorStop(0.7, 'rgba(70,72,76,0.85)'); gr.addColorStop(1, 'rgba(120,125,130,0)');
+        c.fillStyle = gr; c.fillRect(x - 18, 0, 36, h);
+        for (let k = 0; k < 400; k++) { c.fillStyle = `rgba(235,240,245,${rnd() * 0.7})`; c.fillRect(x - 14 + rnd() * 28, rnd() * h, 2 + rnd() * 4, 2 + rnd() * 6); }
+      }
+    });
+    const snowRoad = new THREE.MeshStandardMaterial({ map: snowRoadT, roughness: 0.55, ...po(1) });
+    g.add(this.ribbon([[H(-1, 0), 0.012], [H(1, 0), 0.012]], i => vis(i) && S[i].rc === 9, snowRoad, 7, true));
+    // --- neve spalata ai lati (dove gela), bianca e granulosa
+    const snowT = cv(256, 256, (c, w, h) => { c.fillStyle = '#f2f5f8'; c.fillRect(0, 0, w, h); for (let k = 0; k < 5000; k++) { const v = 215 + rnd() * 40; c.fillStyle = `rgba(${v},${v + 2},${v + 6},0.7)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } for (let k = 0; k < 40; k++) { c.fillStyle = 'rgba(150,140,120,0.15)'; c.fillRect(rnd() * w, rnd() * h, 4 + rnd() * 20, 2 + rnd() * 6); } });
+    const snowMat = new THREE.MeshStandardMaterial({ map: snowT, roughness: 0.8, color: 0xffffff });
+    this.snowMat = snowMat;
+    for (const sd of [1, -1]) {
+      const prof = [[H(sd, 0), 0.0], [H(sd, 0.35), 0.22], [H(sd, 0.9), 0.5], [H(sd, 1.6), 0.38], [H(sd, 3.5), 0.12]];
+      g.add(this.ribbon(sd > 0 ? prof : prof.slice().reverse(), i => vis(i) && S[i].rcSnowSide, snowMat, 3, true));
+    }
+    // --- bordi: per ogni lato il tipo (dalla pendenza del versante e dai dati veri)
+    const kindAt = (i, sd) => (sd > 0 ? S[i].edgeL : S[i].edgeR);
+    // guard-rail: lama a doppia onda su paletti, 0,75 m
+    const am = armcoMat();
+    for (const sd of [1, -1]) {
+      const prof = [[W(sd), 0.42], [W(sd), 0.78]];
+      g.add(this.ribbon(sd > 0 ? prof : prof.slice().reverse(), i => vis(i) && kindAt(i, sd) === 'rail', am, 4, true));
+    }
+    // roccia: parete scavata nella montagna (scura, a strati), sopra il terreno raccordato
+    // calcare grigio delle Alpi Marittime: strati appena accennati, crepe, macchie di licheni
+    const rockT = cv(256, 256, (c, w, h) => { c.fillStyle = '#8c877e'; c.fillRect(0, 0, w, h); for (let k = 0; k < 40; k++) { const y = rnd() * h, v = 110 + rnd() * 60; c.fillStyle = `rgba(${v},${v - 3},${v - 8},0.25)`; c.fillRect(0, y, w, 3 + rnd() * 12); } for (let k = 0; k < 3000; k++) { const v = 90 + rnd() * 90; c.fillStyle = `rgba(${v},${v - 3},${v - 8},0.45)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } for (let k = 0; k < 25; k++) { c.fillStyle = 'rgba(95,100,70,0.22)'; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 6 + rnd() * 18, 4 + rnd() * 10, rnd() * 3, 0, 7); c.fill(); } for (let k = 0; k < 40; k++) { c.strokeStyle = 'rgba(40,38,34,0.45)'; c.lineWidth = 1 + rnd(); c.beginPath(); let x = rnd() * w, y = rnd() * h; c.moveTo(x, y); for (let q = 0; q < 4; q++) { x += (rnd() - 0.5) * 24; y += rnd() * 22; c.lineTo(x, y); } c.stroke(); } });
+    const rockMat = new THREE.MeshStandardMaterial({ map: rockT, roughness: 0.95, side: THREE.DoubleSide, flatShading: false }); rockT.repeat.set(1, 1);
+    for (const sd of [1, -1]) {
+      const prof = [[W(sd), -0.3], [s => sd * ((sd > 0 ? s.wallLVis : s.wallRVis) + 0.5), 1.8], [s => sd * ((sd > 0 ? s.wallLVis : s.wallRVis) + 1.6), 4.2], [s => sd * ((sd > 0 ? s.wallLVis : s.wallRVis) + 4), 6.5]];
+      g.add(this.ribbon(sd > 0 ? prof : prof.slice().reverse(), i => vis(i) && kindAt(i, sd) === 'rock', rockMat, 6, true));
+    }
+    // muretto di pietra (dai dati: muri e muri di sostegno)
+    const stoneT = cv(256, 128, (c, w, h) => { c.fillStyle = '#9a9184'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 * 14; x < w; x += 28) { const v = 120 + rnd() * 70; c.fillStyle = `rgb(${v},${v - 6},${v - 16})`; c.fillRect(x + 1, y + 1, 26, 14); } });
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stoneT, roughness: 0.9, side: THREE.DoubleSide });
+    for (const sd of [1, -1]) {
+      const prof = [[W(sd), -0.2], [W(sd), 0.85], [s => sd * ((sd > 0 ? s.wallLVis : s.wallRVis) + 0.45), 0.85], [s => sd * ((sd > 0 ? s.wallLVis : s.wallRVis) + 0.45), -0.4]];
+      g.add(this.ribbon(sd > 0 ? prof : prof.slice().reverse(), i => vis(i) && kindAt(i, sd) === 'wall', stoneMat, 3, true));
+    }
+    // paletti bianchi con la fascia nera e il catarifrangente (dove non c'è guard-rail né roccia), ogni 20 m;
+    // paletti del guard-rail ogni 4 m
+    const posts = [], rails = [];
+    for (let i = 0; i < n; i += 2) {
+      const s = S[i]; if (s.hidden) continue;
+      for (const sd of [1, -1]) {
+        const k = kindAt(i, sd);
+        if (k === 'rail') rails.push([s, sd]);
+        else if ((k === 'post' || k === 'open') && (Math.round(s.s) % 20) < 2) posts.push([s, sd]);
+      }
+    }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    const inst = (geo, mat, list, off, cast = true) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach(([s, sd], k) => { const d = sd * off(s, sd); q.setFromAxisAngle(up, Math.atan2(-s.tz, s.tx) + (sd > 0 ? Math.PI : 0)); m4.compose(new THREE.Vector3(s.x + s.nx * d, s.y + 0.02, s.z + s.nz * d), q, one); im.setMatrixAt(k, m4); });
+      im.castShadow = cast; im.receiveShadow = true; g.add(im); return im;
+    };
+    const postT = cv(32, 128, (c, w, h) => { c.fillStyle = '#f3f3ef'; c.fillRect(0, 0, w, h); c.fillStyle = '#16171a'; c.fillRect(0, 14, w, 26); c.fillStyle = '#ff7a10'; c.fillRect(8, 20, 16, 12); });
+    if (posts.length) inst(new THREE.BoxGeometry(0.12, 1.0, 0.12).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ map: postT, roughness: 0.6 }), posts, s => s.hw + 0.7);
+    if (rails.length) inst(new THREE.BoxGeometry(0.1, 0.8, 0.12).translate(0, 0.4, 0), new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.6, roughness: 0.5 }), rails, (s, sd) => (sd > 0 ? s.wallLVis : s.wallRVis) + 0.08);
+    // --- archi di partenza e d'arrivo, cartello dello stop
+    const ST = TRACK.stage;
+    const banner = (txt, bg, fg) => cv(512, 96, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.font = 'bold 64px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2 + 3); });
+    const arch = (sAt, txt, bg, fg) => {
+      const i = Math.round(((sAt % this.length) + this.length) % this.length / this.step) % n, s = S[i];
+      const grp = new THREE.Group(), w = s.hw + 1.2;
+      const legM = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.6 });
+      // (asse z del gruppo = di traverso alla strada; le facce ±x guardano lungo la strada)
+      for (const sd of [1, -1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5, 0.3), legM); leg.position.set(0, 2.5, sd * w); grp.add(leg); }
+      const bm = new THREE.MeshStandardMaterial({ map: banner(txt, bg, fg), roughness: 0.6 });
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.1, w * 2 + 0.3), [bm, bm, legM, legM, legM, legM]);
+      b.position.y = 4.7; grp.add(b);
+      grp.position.set(s.x, s.y, s.z); grp.rotation.y = Math.atan2(s.tz, -s.tx);
+      grp.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      g.add(grp);
+    };
+    if (ST) {
+      arch(ST.start, 'DÉPART', '#c8102e', '#ffffff');
+      arch(0, 'ARRIVÉE', '#ffd200', '#16171b');
+      arch(Math.min(ST.hidden[0] - 40, 160), 'STOP', '#c8102e', '#ffffff');
+    }
   }
 
   // autostrada: tre corsie da 3,5 m (righe tratteggiate) e la corsia d'emergenza a destra (riga continua)

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { SpaScenery } from './scenerySpa.js?v=257';
-import { TRACK, bankAt } from './trackData.js?v=257';
+import { SpaScenery } from './scenerySpa.js?v=258';
+import { TRACK, bankAt } from './trackData.js?v=258';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=257';
-import { ENV } from './scenery.js?v=257';
+import { buildTrees } from './trees.js?v=258';
+import { ENV } from './scenery.js?v=258';
 import { landmarkSkip } from './landmarks.js?v=92cc6020';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
@@ -30,6 +30,7 @@ function bbox(p) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, 
 // colori del terreno e degli edifici per clima
 const DEFAULT_H = new Set([9, 7, 12, 18, 30, 20, 3.5, 3, 10, 8, 14]);
 
+const SNOW_C = new THREE.Color(0xeef2f6);
 export const CLIMATES = {
   temperate: { grass: 0x5f7d46, meadow: 0x6e8a4e, forest: 0x3b4a2e, far: 0x3a4733, walls: [0xe9e6df, 0xd9d4ca, 0xc9c3b8, 0xb9b2a6, 0xece8e0, 0x9b9184], roof: 0x5b4a44, trees: 'mixed', palms: 0 },
   dry: { grass: 0x8c8a5a, meadow: 0x7f8a52, forest: 0x4d5a36, far: 0x8a7d62, walls: [0xefe6d6, 0xe3d6bf, 0xd8c7a8, 0xf2ece0, 0xcdbb9a], roof: 0x9a5a3c, trees: 'broad', palms: 0.15 },
@@ -38,6 +39,9 @@ export const CLIMATES = {
   tropical: { grass: 0x5d8a3c, meadow: 0x6a9640, forest: 0x2f5a2a, far: 0x3d5a35, walls: [0xf4f1ea, 0xe8efe9, 0xf1e3cf, 0xdfe7ee, 0xfaf6ee], roof: 0x8c8f94, trees: 'broad', palms: 0.6 },
   // Piemonte (Biella): intonaci chiari e caldi, tetti in coppi, città compatta
   piemonte: { grass: 0x5f7d46, meadow: 0x6e8a4e, forest: 0x3b4a2e, far: 0x55634a, walls: [0xe8dcc4, 0xe3c9a0, 0xd9b48a, 0xefe6d4, 0xe6cfae, 0xd8c3a4, 0xf0e2c6, 0xc9a27e], roof: 0x9a4a32, trees: 'broad', palms: 0, facade: true },
+  // Alpi Marittime d'inverno (Col de Turini): prati secchi giallo-bruni, boschi di larici e abeti, case di pietra
+  // con le persiane, tetti di lose grigie; in alto la neve (vedi rallySnow)
+  alpine: { grass: 0x6c7150, meadow: 0x77774f, forest: 0x2f3d2c, far: 0x5d6470, walls: [0xd8cfbe, 0xcdbfa6, 0xe6dccb, 0xbfb3a0, 0xd2b993, 0xe9e1d2], roof: 0x5e5d5c, trees: 'pine', palms: 0, facade: true },
   urban: { grass: 0x667a4c, meadow: 0x6d8650, forest: 0x3d5a32, far: 0x8f949a, walls: [0xeae6dc, 0xdcd6ca, 0xf2efe8, 0xcfc8ba, 0xe6d2b6, 0xbfc5cc], roof: 0x6b6f75, trees: 'broad', palms: 0.3 },
 };
 
@@ -55,6 +59,14 @@ export class RealScenery extends SpaScenery {
     const G = this.data.grid;
     this.seaY = -this.data.base;
     this.hasSea = G.h.some(h => h < this.seaY - 1.5);
+  }
+
+  // rally d'inverno (Monte Carlo): sopra i 1250 m la neve sui prati (a chiazze), meno nei boschi
+  tintTerrain(c, x, y, z) {
+    if (!TRACK.rally) return;
+    const alt = y + this.data.base, n = Math.sin(x * 0.031) * Math.cos(z * 0.027) * 45 + Math.sin(x * 0.11 + z * 0.07) * 20;
+    const t = Math.max(0, Math.min(1, (alt + n - 1180) / 160));
+    if (t > 0) { const f = this.inForest(x, z) ? 0.55 : 0.92; c.lerp(SNOW_C, t * f); }
   }
 
   // niente alberi, tribune o cartelloni in acqua (mare, laghi, porti)
@@ -425,10 +437,11 @@ export class RealScenery extends SpaScenery {
       if (this.hasSea && inside && pos.getY(k) < this.seaY + 1.2) c.lerp(sand, 0.8);
       const n = Math.sin(x * 0.05) * Math.cos(z * 0.04) * 0.5 + 0.5;
       c.offsetHSL((n - 0.5) * 0.03, 0, (r() - 0.5) * 0.05);
+      if (TRACK.rally) this.tintTerrain(c, x, pos.getY(k), z);
       col.setXYZ(k, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
-    if (this.meta.climate === 'desert' || this.meta.climate === 'dry' || street) {
+    if (this.meta.climate === 'desert' || this.meta.climate === 'dry' || street || TRACK.rally) {
       // deserto, terra secca e città: niente erba fotografica dappertutto, ghiaia e sabbia fini
       const m2 = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
       if (!this.low) triplanar(m2, 'gravel', { scale: 6, strength: 0.3, normal: 0.7 });

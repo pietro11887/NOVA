@@ -1,11 +1,11 @@
 import { PUBLIC } from './edition.js?v=f01fe25a';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildPitComplex } from './pitComplex.js?v=257';
-import { Scenery, ENV } from './scenery.js?v=257';
-import { PIT, TRACK } from './trackData.js?v=257';
+import { buildPitComplex } from './pitComplex.js?v=258';
+import { Scenery, ENV } from './scenery.js?v=258';
+import { PIT, TRACK } from './trackData.js?v=258';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=257';
+import { buildTrees } from './trees.js?v=258';
 
 // Circuit de Spa-Francorchamps ricostruito da dati pubblici (OpenStreetMap + modello del terreno EU-DEM):
 // colline vere delle Ardenne, boschi di abeti dove ci sono davvero, prati, strade e case del posto
@@ -92,7 +92,10 @@ export class SpaScenery extends Scenery {
       'spectators', 'houses', 'forestTrees', 'bushes'];
     // città vera: niente box, tribune, cartelloni, cartelli di frenata, commissari né pubblico
     const CITY_OFF = new Set(['pitGarages', 'grandstands', 'billboards', 'bigScreen', 'trackside', 'brakeBoards', 'marshals', 'spectators', 'bushes']);
+    // prova di rally: niente box, tribune, portale delle luci, cartelloni, cartelli di frenata, commissari (il pubblico è in rallyFans)
+    const RALLY_OFF = new Set(['pitGarages', 'grandstands', 'gantry', 'billboards', 'bigScreen', 'trackside', 'brakeBoards', 'marshals', 'spectators']);
     for (const s of steps) {
+      if (TRACK.rally && RALLY_OFF.has(s)) continue;
       if ((TRACK.city || TRACK.highway) && (CITY_OFF.has(s) || (TRACK.highway && s === 'gantry'))) continue; const t0 = performance.now(); this[s](); if (window.__perfLog) console.log('PERF', s, Math.round(performance.now() - t0)); }
     this.batch.flush(this.group);
   }
@@ -125,6 +128,7 @@ export class SpaScenery extends Scenery {
       } else {
         y = this.heightAt(x, z);
         if (this.inForest(x, z)) c.copy(FOREST); else if (this.inMeadow(x, z)) c.copy(MEADOW); else c.copy(GRASS);
+        if (this.tintTerrain) this.tintTerrain(c, x, y, z);
       }
       const n = Math.sin(x * 0.05) * Math.cos(z * 0.04) * 0.5 + 0.5;
       c.offsetHSL((n - 0.5) * 0.03, 0, (r() - 0.5) * 0.05);

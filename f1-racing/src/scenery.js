@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=257';
+import { buildPitComplex } from './pitComplex.js?v=258';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=257';
-import { sponsorAt } from './trackData.js?v=257';
+import * as tex from './textures.js?v=258';
+import { sponsorAt } from './trackData.js?v=258';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=257';
+import { buildTrees } from './trees.js?v=258';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -124,16 +124,17 @@ export class Scenery {
     this.cell = 40;
     this.grid = new Map();
     S.forEach((s, i) => {
+      if (s.hidden) return;              // (prova di rally: il ritorno nascosto non conta per terreno, alberi e oggetti)
       const k = `${Math.floor(s.x / this.cell)},${Math.floor(s.z / this.cell)}`;
       if (!this.grid.has(k)) this.grid.set(k, []);
       this.grid.get(k).push(i);
     });
     let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, minY = 1e9;
-    S.forEach(s => { minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x); minZ = Math.min(minZ, s.z); maxZ = Math.max(maxZ, s.z); minY = Math.min(minY, s.y); });
+    S.forEach(s => { if (s.hidden) return; minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x); minZ = Math.min(minZ, s.z); maxZ = Math.max(maxZ, s.z); minY = Math.min(minY, s.y); });
     this.bounds = { minX, maxX, minZ, maxZ };
     this.center = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     this.floorY = minY - 14;          // quota della pianura lontana
-    this.coarse = S.filter((_, i) => i % 6 === 0);
+    this.coarse = S.filter((s, i) => i % 6 === 0 && !s.hidden);
     const pad = 700;
     this.terrainBox = { x0: minX - pad, x1: maxX + pad, z0: minZ - pad, z1: maxZ + pad };
   }
