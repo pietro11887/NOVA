@@ -337,3 +337,9 @@ Licenza di tutti e tre: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/
 - **Race Truck (Man)** — [LuizZed36](https://sketchfab.com/LuizZed36) — https://sketchfab.com/3d-models/race-truck-man-be9cea61307f4ed7a082afe08c336a2e
 - **Race Truck (Mercedes-Benz)** — [LuizZed36](https://sketchfab.com/LuizZed36) — https://sketchfab.com/3d-models/race-truck-mercedes-benz-4f9b0a2067a04df89a5896dfe4e18ca7
 - **European Racing Truck (no textures)** — [Bryan Rodgers](https://sketchfab.com/BryanRodgers) — https://sketchfab.com/3d-models/european-racing-truck-no-textures-8acf920e7ce5424f9266ddbfc544afdb
+
+## IndyCar
+**team penske indycar (2023)** — autore: [amogusstrikesback2](https://sketchfab.com/amogusstrikesback2) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonte: https://sketchfab.com/3d-models/team-penske-indycar-2023-e666b32378d1437d8fee058bdea6bda5
+File `indy_hi.glb` (dettaglio LOD0) e `indy_mid.glb` (LOD1) = versioni modificate (`tools/prep_indy.mjs` + `tools/build_gt.mjs`):
+in scala vera dal passo, ruote separate; le altre squadre sono la stessa vettura ridipinta nel gioco. Il casco è disegnato dal gioco.

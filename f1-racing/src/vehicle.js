@@ -19,7 +19,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010', 'tman', 'tmerc', 'tscan'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
-  if (s && (['f1', 'kart', 'moto', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
+  if (s && (['f1', 'kart', 'moto', 'indy', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
   // edizione pubblica: niente F1 storiche (sono vetture vere riconoscibili)
   if (PUBLIC && cls !== 'f1' && cls !== 'gt' && cls !== 'kart' && cls !== 'moto' && cls !== 'nascar' && cls !== 'hyper') cls = 'f1';
 } catch (e) { /* storage non disponibile: GT */ }
@@ -32,6 +32,8 @@ export const IS_MP45 = cls === 'mp45';
 // kart: categoria a sé (niente box F1, niente ali), con le stesse regole di gara delle GT
 export const IS_KART = cls === 'kart';
 export const IS_NASCAR = cls === 'nascar';
+// IndyCar (Dallara IR-18): monoposto americane, categoria a sé con squadre e piloti veri
+export const IS_INDY = cls === 'indy';
 // MotoGP: moto (fisica a 4 ruote molto strette, con i limiti di una moto: impennata, ribaltamento in frenata,
 // piega disegnata dalla curva, caduta se le gomme scivolano troppo)
 export const IS_MOTO = cls === 'moto';
@@ -268,6 +270,30 @@ SPECS.nascar = {
   circles: [[1.6, 1.0], [0.0, 1.02], [-1.65, 1.0]],
   ai: { hazard: [10, 3, 0.0008], follow: 18, pit: 13 },
   dirtyAir: 0.08,
+};
+
+// IndyCar (Dallara IR-18 con aeroscreen, 2023-2025): V6 2,2 L biturbo Honda o Chevrolet ~750 CV a 12.000 giri,
+// ~860 kg con il pilota, 6 marce con le palette, gomme Firestone; carico tra una GT e una F1, ~365 km/h al massimo
+// (all'Indy 500 con le ali scariche arrivano a ~380)
+SPECS.indy = {
+  label: 'INDYCAR',
+  geom: { axleF: 1.53, axleR: -1.52, halfTrack: 0.78, wheelR: 0.33, cgHeight: 0.28 },
+  car: { mass: 860, ClA: 2.6, CdA: 0.85, mu: 1.72, torque: 500, brake: 36000 },
+  inertia: { Iz: 1100, Ipitch: 950, Iroll: 300 },
+  susp: { springK: 220000, damperC: 9000, arbK: [180000, 90000] },
+  steer: 0.9,
+  heat: { slide: 50000, roll: 0.065 },
+  gears: [13.0, 10.0, 8.0, 6.5, 5.2, 4.1], rpm: 12000, idle: 4000,
+  hull: [
+    [2.45, -0.9, 'fwL'], [2.45, 0.9, 'fwR'], [2.6, 0, 'nose'],
+    [1.53, -0.95, 'wFL'], [1.53, 0.95, 'wFR'],
+    [0.0, -0.75, 'sideL'], [0.0, 0.75, 'sideR'],
+    [-1.52, -0.95, 'wRL'], [-1.52, 0.95, 'wRR'],
+    [-1.95, -0.45, 'rw'], [-1.95, 0.45, 'rw'],
+  ],
+  circles: [[1.5, 0.95], [0.0, 0.8], [-1.5, 0.95]],
+  ai: { hazard: [10, 3, 0.0008], follow: 16, pit: 12 },
+  dirtyAir: 0.1,
 };
 
 // Hypercar (WEC, Le Mans): prototipi ibridi da ~680 CV in totale, 1030 kg + pilota, tanto carico aerodinamico,

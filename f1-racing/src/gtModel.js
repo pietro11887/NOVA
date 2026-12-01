@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=271';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=271';
+import { GEOM, CAR_SCALE } from './carModel.js?v=272';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=272';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=271';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=272';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -20,7 +20,7 @@ import { PUBLIC } from './edition.js?v=f01fe25a';
 
 const WHEEL_IDX = { LF: 0, RF: 1, LR: 2, RR: 3 };
 // posizione del casco nella RB22 (coordinate del gioco, prima della scala)
-const HELMET = { f1: { x: 0.36, y: 0.38 } };
+const HELMET = { f1: { x: 0.36, y: 0.38 }, indy: { x: 0.1, y: 0.55 } };
 for (const [k, c] of Object.entries(CLASSICS)) HELMET[k] = c.helmet;   // ordine del gioco: AS, AD, PS, PD
 
 let templates = null;
@@ -77,7 +77,7 @@ const ROAD_K = ROAD_CLS;
 export const POPUP_DOWN = -1.05;
 const ROAD_PAINT = { f40: 0xc8070d, uno: 0xb5121b, mul: 0xf2b400, yar: 0xa9aeb5, mx5: 0xb3121b };
 for (const [k, d] of Object.entries(ROAD_DB)) ROAD_PAINT[k] = d.paint;
-const FILES = { gt: ['gt3r_hi.glb', 'gt3r_mid.glb'], f1: ['f1_rb22_hi.glb', 'f1_rb22_mid.glb'], r26: ['r26_hi.glb', 'r26_mid.glb'], mp45: ['mp45_hi.glb', 'mp45_mid.glb'], f2002: ['f2002_hi.glb', 'f2002_mid.glb'], f2004: ['f2004_hi.glb', 'f2004_mid.glb'], rb8: ['rb8_hi.glb', 'rb8_mid.glb'], w11: ['w11_hi.glb', 'w11_mid.glb'], kart: ['kart_hi.glb', 'kart_mid.glb'], moto: ['moto_duc_hi.glb', 'moto_duc_mid.glb'], nascar: ['nascar_hi.glb', 'nascar_mid.glb'], hyper: ['hy_fer_hi.glb', 'hy_fer_mid.glb'], f40: ['gt_f40_hi.glb', 'gt_f40_mid.glb'], uno: ['gt_uno_hi.glb', 'gt_uno_mid.glb'], mul: ['gt_mul_hi.glb', 'gt_mul_mid.glb'], yar: ['gt_yar_hi.glb', 'gt_yar_mid.glb'], mx5: ['gt_mx5_hi.glb', 'gt_mx5_mid.glb'] };
+const FILES = { gt: ['gt3r_hi.glb', 'gt3r_mid.glb'], f1: ['f1_rb22_hi.glb', 'f1_rb22_mid.glb'], r26: ['r26_hi.glb', 'r26_mid.glb'], mp45: ['mp45_hi.glb', 'mp45_mid.glb'], f2002: ['f2002_hi.glb', 'f2002_mid.glb'], f2004: ['f2004_hi.glb', 'f2004_mid.glb'], rb8: ['rb8_hi.glb', 'rb8_mid.glb'], w11: ['w11_hi.glb', 'w11_mid.glb'], kart: ['kart_hi.glb', 'kart_mid.glb'], indy: ['indy_hi.glb', 'indy_mid.glb'], moto: ['moto_duc_hi.glb', 'moto_duc_mid.glb'], nascar: ['nascar_hi.glb', 'nascar_mid.glb'], hyper: ['hy_fer_hi.glb', 'hy_fer_mid.glb'], f40: ['gt_f40_hi.glb', 'gt_f40_mid.glb'], uno: ['gt_uno_hi.glb', 'gt_uno_mid.glb'], mul: ['gt_mul_hi.glb', 'gt_mul_mid.glb'], yar: ['gt_yar_hi.glb', 'gt_yar_mid.glb'], mx5: ['gt_mx5_hi.glb', 'gt_mx5_mid.glb'] };
 for (const k of Object.keys(ROAD_DB)) FILES[k] = [`gt_${k}_hi.glb`, `gt_${k}_mid.glb`];
 
 // GT3 disponibili (stessa fisica): la Porsche più le tre arrivate da Sketchfab (non nell'edizione pubblica)
@@ -86,7 +86,7 @@ for (const k of Object.keys(ROAD_DB)) FILES[k] = [`gt_${k}_hi.glb`, `gt_${k}_mid
 export const GT3_ALL = PUBLIC ? ['gt3r'] : ['gt3r', 'f296', 'm4', 'amv', 'amg', 'mcl', 'mas', 'toy', 'ford', 'lam', 'brz'];
 // Hypercar: 'gt3r' è la vettura di base della categoria (Ferrari 499P), poi Porsche 963 e Cadillac
 export const HY_VARIANTS = ['hpor', 'hcad', 'hbmw', 'hlam'];
-export const GT_VARIANTS = CAR_CLASS === 'hyper' ? ['gt3r', ...HY_VARIANTS] : PUBLIC || CAR_CLASS === 'kart' || CAR_CLASS === 'moto' || CAR_CLASS === 'nascar' || ROAD_K.includes(CAR_CLASS) ? ['gt3r'] : GT3_ALL;
+export const GT_VARIANTS = CAR_CLASS === 'hyper' ? ['gt3r', ...HY_VARIANTS] : PUBLIC || CAR_CLASS === 'kart' || CAR_CLASS === 'moto' || CAR_CLASS === 'indy' || CAR_CLASS === 'nascar' || ROAD_K.includes(CAR_CLASS) ? ['gt3r'] : GT3_ALL;
 // GT3 che corrono in griglia (la SLS bianca, senza livrea, solo se la guidi tu)
 export const gridVariants = mine => GT_VARIANTS.filter(v => v !== 'sls' || v === mine);
 const VFILES = { f296: ['gt_f296_hi.glb', 'gt_f296_mid.glb'], sls: ['gt_sls_hi.glb', 'gt_sls_mid.glb'], m4: ['gt_m4_hi.glb', 'gt_m4_mid.glb'], amv: ['gt_amv_hi.glb', 'gt_amv_mid.glb'], amg: ['gt_amg_hi.glb', 'gt_amg_mid.glb'], mcl: ['gt_mcl_hi.glb', 'gt_mcl_mid.glb'],
@@ -199,7 +199,7 @@ function tuneMaterial(src) {
 
 // classifica un triangolo (coordinate del gioco) nelle parti staccabili
 function partOf(cx, cy, cz, kind) {
-  if (kind === 'kart' || kind === 'nascar' || kind === 'hyper' || ROAD_K.includes(kind)) return 'body';
+  if (kind === 'kart' || kind === 'nascar' || kind === 'indy' || kind === 'hyper' || ROAD_K.includes(kind)) return 'body';
   if (kind === 'f1') {
     // RB22: ala posteriore sopra il diffusore, ala anteriore bassa davanti alle ruote
     if (cx < -1.72 && cy > 0.2) return 'rw';
@@ -328,6 +328,35 @@ function liveryKart(base, primary, accent, size = 1024, nas = false) {
   }
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c); t.flipY = base.flipY; t.colorSpace = base.colorSpace; t.anisotropy = 4;
+  liveryCache.set(key, t);
+  return t;
+}
+// IndyCar: la livrea Penske (rosso, giallo/arancio Shell, bianco): il rosso prende il colore della squadra,
+// il giallo e l'arancio il secondo colore; bianco, scritte e loghi restano
+function liveryIndy(base, primary, accent, size = 1024) {
+  const key = 'indy' + primary + '_' + accent + '_' + size;
+  if (liveryCache.has(key)) return liveryCache.get(key);
+  const sz = Math.min(size, base.image.width || size);
+  const c = document.createElement('canvas'); c.width = c.height = sz;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(base.image, 0, 0, sz, sz);
+  const img = g.getImageData(0, 0, sz, sz), d = img.data;
+  const P = new THREE.Color(primary), A = new THREE.Color(accent), hsl = {}, tmp = new THREE.Color();
+  P.convertLinearToSRGB(); A.convertLinearToSRGB();
+  for (let i = 0; i < d.length; i += 4) {
+    tmp.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255); tmp.getHSL(hsl);
+    if (hsl.s < 0.4 || hsl.l < 0.12) continue;
+    const h = hsl.h * 360;
+    // rosso (0–14°) → squadra; arancio e giallo (15–62°) → secondo colore, con un passaggio morbido come nella livrea
+    let T = null, k = 1;
+    if (h < 14 || h > 340) { T = P; k = Math.min(1.35, hsl.l / 0.45); }
+    else if (h < 62) { T = A; k = Math.min(1.35, hsl.l / 0.5); }
+    if (!T) continue;
+    d[i] = Math.min(255, T.r * 255 * k); d[i + 1] = Math.min(255, T.g * 255 * k); d[i + 2] = Math.min(255, T.b * 255 * k);
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.flipY = base.flipY; t.colorSpace = base.colorSpace; t.anisotropy = 4;
+  t.wrapS = base.wrapS; t.wrapT = base.wrapT; t.channel = base.channel;
   liveryCache.set(key, t);
   return t;
 }
@@ -560,7 +589,7 @@ export function createGT(opts = {}) {
   const myPaint = paint ? paint.clone() : null;
   // livrea: quella originale (Manthey #91 / Red Bull) oppure ridipinta con i colori della squadra
   // (le altre GT3 tengono la loro livrea)
-  if (myPaint && opts.primary != null && myPaint.map && !tpl.variant && tpl.kind !== 'hyper' && !ROAD_K.includes(tpl.kind)) myPaint.map = tpl.kind === 'kart' || tpl.kind === 'nascar' ? liveryKart(myPaint.map, opts.primary, opts.accent ?? 0xffffff, opts.lod === 'mid' ? 512 : 1024, tpl.kind === 'nascar') : liveryVariant(myPaint.map, opts.primary, opts.accent ?? 0xffffff);
+  if (myPaint && opts.primary != null && myPaint.map && !tpl.variant && tpl.kind !== 'hyper' && !ROAD_K.includes(tpl.kind)) myPaint.map = tpl.kind === 'indy' ? liveryIndy(myPaint.map, opts.primary, opts.accent ?? 0xffffff, opts.lod === 'mid' ? 512 : 1024) : tpl.kind === 'kart' || tpl.kind === 'nascar' ? liveryKart(myPaint.map, opts.primary, opts.accent ?? 0xffffff, opts.lod === 'mid' ? 512 : 1024, tpl.kind === 'nascar') : liveryVariant(myPaint.map, opts.primary, opts.accent ?? 0xffffff);
   // stradali: vernice tinta unita (rosso Ferrari per la F40, rosso Fiat per la Uno, o il colore scelto)
   // (colore di serie null: si tiene la vernice del modello, con le sue scritte, finché non se ne sceglie un altro)
   if (myPaint && ROAD_K.includes(tpl.kind) && (opts.primary != null || ROAD_PAINT[tpl.kind] != null)) { myPaint.map = null; myPaint.color.set(opts.primary ?? ROAD_PAINT[tpl.kind]); }
@@ -679,7 +708,7 @@ export function createGT(opts = {}) {
   });
   // Formula 1: il pilota (casco nell'abitacolo aperto)
   const helmet = [];
-  if (tpl.kind === 'f1' || CLASSICS[tpl.kind]) {
+  if (tpl.kind === 'f1' || tpl.kind === 'indy' || CLASSICS[tpl.kind]) {
     const HP = HELMET[tpl.kind];
     const hm = ghost ? ghostMat : new THREE.MeshStandardMaterial({ color: opts.team ? opts.team.colors[1] : opts.primary != null ? opts.accent ?? 0xffffff : 0x1b2a5a, roughness: 0.25, metalness: 0.2 });
     const visor = ghost ? ghostMat : new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.05, metalness: 0.8 });

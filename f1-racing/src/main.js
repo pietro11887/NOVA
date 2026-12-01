@@ -1,49 +1,49 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=271';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=271';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=271';
+import { Track, SURF } from './track.js?v=272';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=272';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=272';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=271';
-import { BakuScenery } from './sceneryBaku.js?v=271';
-import { SpaScenery } from './scenerySpa.js?v=271';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=271';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=271';
-import { SafetyCar } from './safetyCar.js?v=271';
-import { CarPhysics } from './physics.js?v=271';
+import { Scenery, ENV } from './scenery.js?v=272';
+import { BakuScenery } from './sceneryBaku.js?v=272';
+import { SpaScenery } from './scenerySpa.js?v=272';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=272';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=272';
+import { SafetyCar } from './safetyCar.js?v=272';
+import { CarPhysics } from './physics.js?v=272';
 import { Input } from './input.js?v=383bfd58';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=271';
-import { WallMarks } from './wallMarks.js?v=271';
+import { BakuFx } from './bakuFx.js?v=272';
+import { WallMarks } from './wallMarks.js?v=272';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=271';
+import { Sound } from './audio.js?v=272';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=271';
-import { RacingLine } from './racingLine.js?v=271';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=271';
-import { Traffic, LANES } from './traffic.js?v=271';
-import { CityTraffic } from './cityTraffic.js?v=271';
-import { CityLife, mergeStatic } from './cityLife.js?v=271';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=272';
+import { RacingLine } from './racingLine.js?v=272';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=272';
+import { Traffic, LANES } from './traffic.js?v=272';
+import { CityTraffic } from './cityTraffic.js?v=272';
+import { CityLife, mergeStatic } from './cityLife.js?v=272';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=271';
-import { PitCrew } from './pitCrew.js?v=271';
-import { buildGrassTufts } from './grassTufts.js?v=271';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=271';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=271';
-import { COMPOUNDS } from './physics.js?v=271';
-import { AIDriver } from './ai.js?v=271';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=271';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=271';
+import { PitLane, PitStop } from './pit.js?v=272';
+import { PitCrew } from './pitCrew.js?v=272';
+import { buildGrassTufts } from './grassTufts.js?v=272';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=272';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=272';
+import { COMPOUNDS } from './physics.js?v=272';
+import { AIDriver } from './ai.js?v=272';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=272';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=272';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
-const XCLS = IS_KART || IS_MOTO || IS_NASCAR || IS_ROAD;
+const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
 const CLS_KEY = CLASSIC || XCLS || IS_HYPER ? '.' + CAR_CLASS : IS_F1 ? '.f1' : '';
 const CLS_LABEL = CLASSIC ? CLASSIC.name.toUpperCase() : 'FORMULA 1';
 // nome della categoria nei titoli (F1 e speciali, GT3, kart)
 // avversari al massimo: 21 (22 vetture); NASCAR 39 (40 vetture come nella Cup Series)
-const MAX_BOTS = IS_NASCAR ? 39 : 21;
+const MAX_BOTS = IS_NASCAR ? 39 : IS_INDY ? 26 : 21;
 // gara WEC (con le Hypercar o con le GT3): metà griglia dell'altra categoria, con la sua fisica e la sua linea
 const WEC_OK = IS_HYPER || CAR_CLASS === 'gt';
 const WEC_OTHER = IS_HYPER ? 'gt' : 'hyper';
@@ -52,14 +52,14 @@ const wecVars = () => (IS_HYPER ? GT3_ALL.filter(v => v !== 'gt3r' && v !== 'sls
 let wecLine = null;
 const getWecLine = () => (wecLine && wecLine.track === track ? wecLine : (wecLine = new RacingLine(track, 1.6, SPECS[WEC_OTHER])));
 const preloadWec = () => Promise.all([loadKind(WEC_OTHER).catch(() => null), ...wecVars().map(v => loadVariant(v, 'mid').catch(() => null))]);
-const CLS_NAME = IS_F1 ? CLS_LABEL : IS_KART ? 'KART' : IS_MOTO ? 'MOTOGP' : IS_NASCAR ? 'NASCAR' : IS_ROAD ? SPEC.label : IS_HYPER ? 'HYPERCAR' : 'GT3';
+const CLS_NAME = IS_F1 ? CLS_LABEL : IS_KART ? 'KART' : IS_MOTO ? 'MOTOGP' : IS_INDY ? 'INDYCAR' : IS_NASCAR ? 'NASCAR' : IS_ROAD ? SPEC.label : IS_HYPER ? 'HYPERCAR' : 'GT3';
 // GT3 o Hypercar scelta (le due categorie hanno ognuna la sua)
 const gvKey = () => (IS_HYPER ? 'hyCar' : 'gtCar');
 const curGv = () => (GT_VARIANTS.includes(settings[gvKey()]) ? settings[gvKey()] : 'gt3r');
-const clsShort = c => (c === 'f1' ? 'F1' : c === 'kart' ? 'KART' : c === 'moto' ? 'MOTOGP' : c === 'nascar' ? 'NASCAR' : c === 'f40' ? 'F40' : c === 'uno' ? 'UNO TURBO' : c === 'mul' ? 'MULTIPLA' : c === 'yar' ? 'YARIS' : c === 'mx5' ? 'MX-5' : ROAD_DB[c] ? ROAD_DB[c].short : c === 'hyper' ? 'HYPERCAR' : 'GT3');
-const isX = c => c === 'kart' || c === 'moto' || c === 'nascar' || ROAD_CLS.includes(c);
-const xList = c => (c === 'nascar' ? NASCAR_LIVERIES : c === 'moto' ? MOTO_LIVERIES : c === 'f40' ? F40_LIVERIES : c === 'uno' ? UNO_LIVERIES : c === 'mul' ? MUL_LIVERIES : c === 'yar' ? YAR_LIVERIES : c === 'mx5' ? MX5_LIVERIES : ROAD_DB[c] ? roadLiv(c) : KART_LIVERIES);
-const xKey = c => (c === 'nascar' ? 'nasLiv' : c === 'moto' ? 'motoLiv' : ROAD_CLS.includes(c) ? c + 'Liv' : 'kartLiv');
+const clsShort = c => (c === 'f1' ? 'F1' : c === 'kart' ? 'KART' : c === 'moto' ? 'MOTOGP' : c === 'indy' ? 'INDYCAR' : c === 'nascar' ? 'NASCAR' : c === 'f40' ? 'F40' : c === 'uno' ? 'UNO TURBO' : c === 'mul' ? 'MULTIPLA' : c === 'yar' ? 'YARIS' : c === 'mx5' ? 'MX-5' : ROAD_DB[c] ? ROAD_DB[c].short : c === 'hyper' ? 'HYPERCAR' : 'GT3');
+const isX = c => c === 'kart' || c === 'moto' || c === 'indy' || c === 'nascar' || ROAD_CLS.includes(c);
+const xList = c => (c === 'nascar' ? NASCAR_LIVERIES : c === 'moto' ? MOTO_LIVERIES : c === 'indy' ? INDY_LIVERIES : c === 'f40' ? F40_LIVERIES : c === 'uno' ? UNO_LIVERIES : c === 'mul' ? MUL_LIVERIES : c === 'yar' ? YAR_LIVERIES : c === 'mx5' ? MX5_LIVERIES : ROAD_DB[c] ? roadLiv(c) : KART_LIVERIES);
+const xKey = c => (c === 'nascar' ? 'nasLiv' : c === 'moto' ? 'motoLiv' : c === 'indy' ? 'indyLiv' : ROAD_CLS.includes(c) ? c + 'Liv' : 'kartLiv');
 const xLiv = c => xList(c)[settings[xKey(c)] | 0] || xList(c)[0];
 import { ARCADE, TOW_NAMES, RUBBER_NAMES } from './driveMode.js?v=68c3b840';
 import { cartoonize } from './cartoon.js?v=9c734d90';
@@ -68,7 +68,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=271';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=272';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -294,7 +294,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=271'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=272'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -302,7 +302,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=271`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=272`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -470,7 +470,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v271 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v272 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -625,7 +625,7 @@ function loadRecords() {
 }
 // fantasma: il giro più veloce in assoluto su questa pista, con qualunque vettura (GT3, F1, F1 speciali).
 // Il record resta per vettura; il fantasma da battere è sempre il migliore di tutti, con la forma della sua macchina.
-const GHOST_CLS = [['gt', ''], ['f1', '.f1'], ['kart', '.kart'], ['moto', '.moto'], ['nascar', '.nascar'], ['hyper', '.hyper'], ['f40', '.f40'], ['uno', '.uno'], ['mul', '.mul'], ['yar', '.yar'], ['mx5', '.mx5'], ...Object.keys(ROAD_DB).map(k => [k, '.' + k]), ...Object.keys(CLASSICS).map(k => [k, '.' + k])];
+const GHOST_CLS = [['gt', ''], ['f1', '.f1'], ['kart', '.kart'], ['moto', '.moto'], ['indy', '.indy'], ['nascar', '.nascar'], ['hyper', '.hyper'], ['f40', '.f40'], ['uno', '.uno'], ['mul', '.mul'], ['yar', '.yar'], ['mx5', '.mx5'], ...Object.keys(ROAD_DB).map(k => [k, '.' + k]), ...Object.keys(CLASSICS).map(k => [k, '.' + k])];
 let gbest = null, ghostKind = null, ghostOverride = null;
 function loadTrackBest() {
   const base = settings.track && settings.track !== 'nova' ? '.' + settings.track : '', arc = ARC() ? '.arc' : '';
@@ -805,7 +805,7 @@ function spawnRaceModels() {
     if (c.isPlayer) continue;
     // (grafica minima: vetture semplici, ma i kart restano kart: la vettura semplice è grande come una F1)
     c.model = gtReady() && c.mk ? makeCar({ lod: 'mid', ...(c.mk !== CAR_CLASS ? { kind: c.mk } : {}), ...(c.orig ? {} : { primary: c.color, accent: c.accent }) })
-      : gtReady() && (!MINQ || IS_KART || IS_MOTO || IS_ROAD) ? makeCar(c.team ? { team: c.team, lod: 'mid' } : c.orig ? { lod: 'mid', variant: c.gv, ...(c.cls && c.cls !== CAR_CLASS ? { kind: c.cls } : {}) } : { primary: c.color, accent: c.accent, lod: 'mid', variant: c.gv }) : mergeCar(createCar({ primary: c.color, accent: c.accent }));
+      : gtReady() && (!MINQ || IS_KART || IS_MOTO || IS_INDY || IS_ROAD) ? makeCar(c.team ? { team: c.team, lod: 'mid' } : c.orig ? { lod: 'mid', variant: c.gv, ...(c.cls && c.cls !== CAR_CLASS ? { kind: c.cls } : {}) } : { primary: c.color, accent: c.accent, lod: 'mid', variant: c.gv }) : mergeCar(createCar({ primary: c.color, accent: c.accent }));
     ultraCar(c.model);
     scene.add(c.model.root);
     c.phys.on('impact', e => onImpact(e, c));
@@ -861,7 +861,21 @@ function truckTeams() {
     c.orig = !T.col; c.color = T.col ?? (mk === 'tman' ? 0xc8102e : 0xf2f2f2); c.accent = T.acc ?? 0x16171b;
   });
 }
+// IndyCar 2025: squadre e piloti veri (Penske con la livrea del modello, le altre ridipinte con i loro colori)
+function indyDrivers() {
+  const mine = INDY_LIVERIES[settings.indyLiv | 0] || INDY_LIVERIES[0];
+  const seats = [];
+  for (const T of [mine, ...INDY_LIVERIES.filter(t => t !== mine)]) for (let k = T === mine ? 1 : 0; k < T.riders.length; k++) seats.push([T, T.riders[k]]);
+  const bots = race.cars.filter(c => !c.isPlayer && !(c.remote && !c.ai)).sort((a, b) => (a.bi ?? a.slot) - (b.bi ?? b.slot));
+  bots.forEach((c, j) => {
+    const [T, r] = seats[j % seats.length];
+    c.name = r.split(' #')[0].split(' ').slice(1).join(' ').toUpperCase() || r.toUpperCase();
+    c.gtTeam = T.name; c.orig = T.primary == null; c.gv = undefined;
+    c.color = T.primary ?? 0xd40000; c.accent = T.acc2 ?? 0xffd21e;
+  });
+}
 function gtTeams() {
+  if (IS_INDY && race) return indyDrivers();
   if (IS_MOTO && race) return motoRiders();
   if (TRUCKS.includes(CAR_CLASS) && race) return truckTeams();
   if (IS_F1 || CLASSIC || !race || GT_VARIANTS.length < 2) return;
@@ -1737,7 +1751,7 @@ function updateCamera(dt) {
     camera.position.copy(camState.pos);
     camera.up.set(0, 1, 0);
     camera.lookAt(phys.x + cy * ahead, phys.y + lookY, phys.z + sy * ahead);
-  } else if (camMode === 3 && !IS_MOTO && !(IS_F1 && ARC()) && cockpitView(dt)) {
+  } else if (camMode === 3 && !IS_MOTO && !IS_INDY && !(IS_F1 && ARC()) && cockpitView(dt)) {
     const st = IS_F1 ? settings.seatF1 : settings.seat3;
     baseFov = window.__ckFov || (portrait ? st.fov + 22 : st.fov);
   } else {
@@ -1748,7 +1762,7 @@ function updateCamera(dt) {
     // (dentro la scocca vuota si vedeva solo il tetto)
     // (anche mentre l'abitacolo si sta ancora caricando: sul telefono ci mette qualche secondo)
     const hood = camMode === 3 && !IS_F1 && !CLASSIC && (car.variant || IS_HYPER) && !car.cockpit;
-    const local = IS_KART ? (camMode === 2 ? tmpV.set(-0.75, 1.0, 0) : tmpV.set(-0.22, 0.66, 0)) : CLASSIC ? (camMode === 2 ? tmpV.set(CLASSIC.cam[2], CLASSIC.cam[3], 0) : tmpV.set(CLASSIC.cam[0], CLASSIC.cam[1], 0)) : IS_F1 ? (camMode === 2 ? tmpV.set(-0.05, 0.84, 0) : tmpV.set(0.05, 0.52, 0)) : (camMode === 2 ? tmpV.set(-0.6, 1.08, 0) : (hood ? tmpV.set(0.95, 0.5, 0) : tmpV.set(-0.4, 0.68, -0.26)));
+    const local = IS_KART ? (camMode === 2 ? tmpV.set(-0.75, 1.0, 0) : tmpV.set(-0.22, 0.66, 0)) : IS_INDY ? (camMode === 2 ? tmpV.set(-0.2, 0.86, 0) : tmpV.set(0.08, 0.62, 0)) : CLASSIC ? (camMode === 2 ? tmpV.set(CLASSIC.cam[2], CLASSIC.cam[3], 0) : tmpV.set(CLASSIC.cam[0], CLASSIC.cam[1], 0)) : IS_F1 ? (camMode === 2 ? tmpV.set(-0.05, 0.84, 0) : tmpV.set(0.05, 0.52, 0)) : (camMode === 2 ? tmpV.set(-0.6, 1.08, 0) : (hood ? tmpV.set(0.95, 0.5, 0) : tmpV.set(-0.4, 0.68, -0.26)));
     // moto: dal casco del pilota (camMode 3) o dal codone (camMode 2); la visuale piega con la moto
     const ref = IS_MOTO && car.moto ? car.moto.bike : car.body;
     if (IS_MOTO && car.moto) local.set(camMode === 2 ? -0.95 : 0.06, camMode === 2 ? 1.25 : 1.33, 0);
@@ -3129,7 +3143,7 @@ function onRefresh() {
 function myGt() { const gv = curGv(); return { gv, liv: gv === 'gt3r' && !IS_HYPER ? porscheLiv() : 0, k: settings[xKey(CAR_CLASS)] | 0 }; }
 // scelte prima di creare la gara: pista, categoria, la tua vettura, giri, avversari
 const onPend = { track: null, cls: null };
-const ON_CLS = [['f1', 'F1 2026'], ['gt', 'GT3'], ['hyper', 'HYPERCAR'], ['kart', 'KART'], ['moto', 'MOTOGP'], ['nascar', 'NASCAR'], ['f40', 'FERRARI F40'], ['uno', 'FIAT UNO TURBO'], ['mul', 'FIAT MULTIPLA'], ['yar', 'TOYOTA YARIS'], ['mx5', 'MAZDA MX-5'], ...Object.entries(ROAD_DB).map(([k, d]) => [k, d.label])];
+const ON_CLS = [['f1', 'F1 2026'], ['gt', 'GT3'], ['hyper', 'HYPERCAR'], ['kart', 'KART'], ['moto', 'MOTOGP'], ['indy', 'INDYCAR'], ['nascar', 'NASCAR'], ['f40', 'FERRARI F40'], ['uno', 'FIAT UNO TURBO'], ['mul', 'FIAT MULTIPLA'], ['yar', 'TOYOTA YARIS'], ['mx5', 'MAZDA MX-5'], ...Object.entries(ROAD_DB).map(([k, d]) => [k, d.label])];
 function onSetupRender() {
   if (onPend.track == null) { onPend.track = settings.track; onPend.cls = IS_F1 ? 'f1' : XCLS || IS_HYPER ? CAR_CLASS : 'gt'; }
   const t = TRACKS.find(x => x.id === onPend.track) || TRACKS[0];
@@ -3558,7 +3572,7 @@ function carLabel() { return pubText(IS_HYPER ? (HY_LIVERIES.find(e => (e.model 
 function renderRecords() {
   document.querySelectorAll('#recTabs button').forEach(b => b.classList.toggle('sel', b.dataset.m === recMode));
   const arc = recMode === 'arc' ? '.arc' : '';
-  const cls = [['gt', 'GT3', ''], ['f1', 'F1', '.f1'], ['kart', 'KART', '.kart'], ['moto', 'MOTOGP', '.moto'], ['nascar', 'NASCAR', '.nascar'], ['hyper', 'HYPERCAR', '.hyper'], ...(PUBLIC ? [] : [['f40', 'F40', '.f40'], ['uno', 'UNO TURBO', '.uno'], ['mul', 'MULTIPLA', '.mul'], ['yar', 'YARIS', '.yar'], ['mx5', 'MX-5', '.mx5'], ...Object.entries(ROAD_DB).map(([k, d]) => [k, d.short, '.' + k])]), ...(PUBLIC ? [] : Object.entries(CLASSICS).map(([k, c]) => [k, c.name.replace(/^\S+ /, ''), '.' + k]))];
+  const cls = [['gt', 'GT3', ''], ['f1', 'F1', '.f1'], ['kart', 'KART', '.kart'], ['moto', 'MOTOGP', '.moto'], ['indy', 'INDYCAR', '.indy'], ['nascar', 'NASCAR', '.nascar'], ['hyper', 'HYPERCAR', '.hyper'], ...(PUBLIC ? [] : [['f40', 'F40', '.f40'], ['uno', 'UNO TURBO', '.uno'], ['mul', 'MULTIPLA', '.mul'], ['yar', 'YARIS', '.yar'], ['mx5', 'MX-5', '.mx5'], ...Object.entries(ROAD_DB).map(([k, d]) => [k, d.short, '.' + k])]), ...(PUBLIC ? [] : Object.entries(CLASSICS).map(([k, c]) => [k, c.name.replace(/^\S+ /, ''), '.' + k]))];
   let html = '';
   for (const t of TRACKS) {
     const base = t.id && t.id !== 'nova' ? '.' + t.id : '';
@@ -4465,6 +4479,20 @@ const MOTO_LIVERIES = [
   { name: 'HONDA HRC CASTROL', primary: 0xf2f2f2, acc2: 0xd40000, accent: '#d40000', riders: ['Joan Mir #36', 'Luca Marini #10'] },
   { name: 'LCR HONDA', primary: 0xe6e6e6, acc2: 0x1d3fa8, accent: '#e6e6e6', riders: ['Johann Zarco #5', 'Somkiat Chantra #35'] },
 ];
+// IndyCar 2025: le squadre vere con i loro piloti (Penske #2 con la livrea del modello; le altre ridipinte)
+const INDY_LIVERIES = [
+  { name: 'TEAM PENSKE', primary: null, accent: '#d40000', riders: ['Josef Newgarden #2', 'Scott McLaughlin #3', 'Will Power #12'], engine: 'CHEVROLET' },
+  { name: 'CHIP GANASSI RACING', primary: 0xffcc00, acc2: 0xd40511, accent: '#ffcc00', riders: ['Álex Palou #10', 'Scott Dixon #9', 'Kyffin Simpson #8'], engine: 'HONDA' },
+  { name: 'ARROW McLAREN', primary: 0xff8000, acc2: 0x1e88e5, accent: '#ff8000', riders: ["Pato O'Ward #5", 'Christian Lundgaard #7', 'Nolan Siegel #6'], engine: 'CHEVROLET' },
+  { name: 'ANDRETTI GLOBAL', primary: 0x1d3fa8, acc2: 0xf2f2f2, accent: '#1d3fa8', riders: ['Colton Herta #26', 'Kyle Kirkwood #27', 'Marcus Ericsson #28'], engine: 'HONDA' },
+  { name: 'RAHAL LETTERMAN LANIGAN', primary: 0xf2f2f2, acc2: 0x1f3f8f, accent: '#cfd3d8', riders: ['Graham Rahal #15', 'Louis Foster #45', 'Devlin DeFrancesco #30'], engine: 'HONDA' },
+  { name: 'MEYER SHANK RACING', primary: 0xe0218a, acc2: 0x16171b, accent: '#e0218a', riders: ['Felix Rosenqvist #60', 'Marcus Armstrong #66'], engine: 'HONDA' },
+  { name: 'ED CARPENTER RACING', primary: 0x16171b, acc2: 0x00b2ff, accent: '#00b2ff', riders: ['Alexander Rossi #20', 'Christian Rasmussen #21'], engine: 'CHEVROLET' },
+  { name: 'A.J. FOYT RACING', primary: 0x0e4d2b, acc2: 0xf5c518, accent: '#0e4d2b', riders: ['Santino Ferrucci #14', 'David Malukas #4'], engine: 'CHEVROLET' },
+  { name: 'DALE COYNE RACING', primary: 0x2a2a30, acc2: 0xff6a00, accent: '#ff6a00', riders: ['Rinus VeeKay #18', 'Jacob Abel #51'], engine: 'HONDA' },
+  { name: 'JUNCOS HOLLINGER RACING', primary: 0x6b2fd6, acc2: 0xf2f2f2, accent: '#6b2fd6', riders: ['Conor Daly #76', 'Sting Ray Robb #77'], engine: 'CHEVROLET' },
+  { name: 'PREMA RACING', primary: 0xc8102e, acc2: 0x16171b, accent: '#c8102e', riders: ['Robert Shwartzman #83', 'Callum Ilott #90'], engine: 'CHEVROLET' },
+];
 // NASCAR: la #47 del modello, poi le altre squadre con i loro colori (il blu e il rosso della livrea ridipinti)
 // Stradali: i colori di serie (il primo è quello del modello)
 const F40_LIVERIES = [
@@ -4695,6 +4723,8 @@ async function showGarageCar() {
     $('gTeam').textContent = e.team; $('gName').textContent = e.name; $('gDrivers').textContent = e.engine;
   } else if (kind === 'nascar') {
     $('gTeam').textContent = 'NASCAR · ' + e.name; $('gName').textContent = 'CHEVROLET CAMARO ZL1 · 2018'; $('gDrivers').textContent = 'V8 5,86 L aspirato · 4 marce · 9.500 giri';
+  } else if (kind === 'indy') {
+    $('gTeam').textContent = 'INDYCAR · ' + e.name; $('gName').textContent = 'DALLARA IR-18 · ' + e.engine; $('gDrivers').textContent = e.riders.join(' · ') + ' · V6 2,2 L biturbo · 6 marce · 12.000 giri';
   } else if (kind === 'moto') {
     $('gTeam').textContent = 'MOTOGP · ' + e.name; $('gName').textContent = 'DUCATI DESMOSEDICI GP25'; $('gDrivers').textContent = e.riders.join(' · ') + ' · V4 1000 cc · 6 marce · 18.000 giri';
   } else if (kind === 'kart') {
@@ -4704,6 +4734,7 @@ async function showGarageCar() {
   }
   const st = cat === 'road' ? e.stats.map(r => r.slice()) : cat === 'hyper' ? [['POTENZA', 0.78, e.stats[0]], ['PESO', 0.5, e.stats[1]], ['VELOCITÀ', 0.9, e.stats[2]], ['CARICO', 0.8, 'ALTO'], ['IBRIDO', 1, 'SÌ']]
     : cat === 'nascar' ? [['POTENZA', 0.7, '~750 CV'], ['PESO', 0.78, '1550 kg'], ['VELOCITÀ', 0.86, '~320 km/h'], ['CARICO', 0.35, 'BASSO'], ['SCIA', 1, 'FORTISSIMA']]
+    : cat === 'indy' ? [['POTENZA', 0.72, '~750 CV'], ['PESO', 0.38, '~800 kg'], ['VELOCITÀ', 0.98, '~370 km/h'], ['CARICO', 0.75, 'MEDIO-ALTO'], ['SCIA', 0.8, 'FORTE']]
     : cat === 'moto' ? [['POTENZA', 0.3, '~290 CV'], ['PESO', 0.08, '157 kg'], ['VELOCITÀ', 0.95, '~360 km/h'], ['PIEGA', 1, '62°'], ['FRENATA', 0.7, '1,45 g']]
     : cat === 'kart' ? [['POTENZA', 0.12, '~48 CV'], ['PESO', 0.05, '175 kg'], ['VELOCITÀ', 0.35, '~130 km/h'], ['CARICO', 0.02, 'NESSUNO'], ['AGILITÀ', 1, 'MASSIMA']]
     : cat === 'gt'
@@ -4769,7 +4800,7 @@ $('garageUse').addEventListener('click', () => {
 // il PC gli rimanda velocità, marcia, giri, posizione e categoria (il volante sul telefono cambia con la vettura).
 let wheelNet = null, wheelIn = null, wheelCal = 0, wheelSendT = 0;
 const wheelShift = { up: false, down: false };
-const wheelKind = () => (IS_MOTO ? 'moto' : IS_F1 || CLASSIC ? 'f1' : IS_KART ? 'kart' : TRUCKS.includes(CAR_CLASS) ? 'gt' : IS_ROAD ? 'road' : 'gt');
+const wheelKind = () => (IS_MOTO ? 'moto' : IS_F1 || CLASSIC || IS_INDY ? 'f1' : IS_KART ? 'kart' : TRUCKS.includes(CAR_CLASS) ? 'gt' : IS_ROAD ? 'road' : 'gt');
 const wheelCol = () => { try { if (IS_F1) return teamById(settings.f1Team).colors[0]; if (XCLS) return xLiv(CAR_CLASS).accent || '#ff8a1c'; } catch (e) { /* niente */ } return '#ff8a1c'; };
 function wheelState(t, k = '') { const e = $('wpState'); e.textContent = t; e.className = 'wpState' + (k ? ' ' + k : ''); }
 function loadQr() {
