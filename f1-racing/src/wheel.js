@@ -1,7 +1,7 @@
 // Il telefono come volante: si collega al gioco aperto sul PC (stesso collegamento delle gare online, codice a parte)
 // e manda sterzo (inclinando il telefono), gas, freno e i pulsanti del volante. Il PC rimanda velocità, marcia,
 // giri del motore, posizione e giro, e la categoria della vettura: il volante cambia (F1, GT, MotoGP, stradale, kart).
-import { Online } from './online.js?v=268';
+import { Online } from './online.js?v=269';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -286,4 +286,18 @@ function paint() {
   }
   if (ui.arc) { ui.arc.setAttribute('stroke-dashoffset', String(200 * (1 - r))); ui.arc.setAttribute('stroke', r > 0.92 ? '#ff2a2a' : r > 0.75 ? '#ffd21e' : '#2dff6a'); }
   if (info.name && $('carName').textContent !== info.name) $('carName').textContent = info.name;
+}
+
+// niente zoom della pagina: doppio tocco rapido (gas premuto due volte), pizzico, doppio clic
+// (iPhone ignora "user-scalable=no": si blocca a mano)
+{
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => {
+    const now = performance.now();
+    if (now - lastEnd < 400 && !e.target.closest('input')) e.preventDefault();
+    lastEnd = now;
+  }, { passive: false });
+  document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('.pedal, #wheel')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.scale && e.scale !== 1) e.preventDefault(); else if (!e.target.closest('input')) e.preventDefault(); }, { passive: false });
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 }
