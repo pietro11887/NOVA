@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=264';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=264';
-import { SURF, SURF_PROPS } from './track.js?v=264';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=265';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=265';
+import { SURF, SURF_PROPS } from './track.js?v=265';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -345,7 +345,7 @@ export class CarPhysics {
     this.wheelie = 0;
     if (this.spec.moto && driveForce > 0) {
       const cap = this.spec.moto.wheelie * m * G + drag;
-      if (driveForce > cap) { this.wheelie = Math.min(1, (driveForce - cap) / (m * G * 0.6)); driveForce = cap; }
+      if (driveForce > cap) { this.wheelie = Math.min(1, (driveForce - cap) / (m * G * 4)); driveForce = cap; }
     }
     // la gomma forata si sgonfia in pochi secondi
     for (let k = 0; k < 4; k++) if (dmg.punctured[k] && dmg.puncture[k] < 1) dmg.puncture[k] = Math.min(1, dmg.puncture[k] + dt / 4);
@@ -580,7 +580,9 @@ export class CarPhysics {
     if (air) { this.airT = 0.35; this.yawRate *= Math.max(0, 1 - dt * 10); }
     else if (this.airT > 0) { this.airT -= dt; this.yawRate *= Math.max(0, 1 - dt * 4); }
     const want = Math.max(-M.lean, Math.min(M.lean, Math.atan(this.gLat) * Math.min(1, sp / 6)));
-    this.lean = (this.lean || 0) + (want - (this.lean || 0)) * Math.min(1, dt * 9);
+    // (la piega cambia al massimo di ~1,8 rad/s: dal dritto a tutta piega in circa mezzo secondo)
+    const dl = (want - (this.lean || 0)) * Math.min(1, dt * 6), lr = 1.8 * dt;
+    this.lean = (this.lean || 0) + Math.max(-lr, Math.min(lr, dl));
     // scivolata: la moto va di traverso più di quanto una gomma da moto possa tenere
     let slip = sp > 9 ? Math.abs(this.vyl) / sp : 0;
     // elettronica delle MotoGP (controllo di trazione e di derapata): quando il dietro parte, la moto
