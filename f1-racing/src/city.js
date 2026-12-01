@@ -3,12 +3,12 @@
 // La città è grande (circa 6 × 4 km): la grafica è divisa in riquadri e si disegna solo quella vicina.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Track } from './track.js?v=262';
-import { Scenery, ENV } from './scenery.js?v=262';
-import { buildTrees } from './trees.js?v=262';
-import * as tex from './textures.js?v=262';
+import { Track } from './track.js?v=263';
+import { Scenery, ENV } from './scenery.js?v=263';
+import { buildTrees } from './trees.js?v=263';
+import * as tex from './textures.js?v=263';
 import { CityWorld, terrain, district, coastZ, shoreZ, COAST_HW, PROM_W, SEA_LEVEL, CURB, RIVER, RIVER_HW, BOUNDS, OLD, rng } from './cityWorld.js?v=a4e5a282';
-import { GrassField, buildGreenery } from './cityGrass.js?v=262';
+import { GrassField, buildGreenery } from './cityGrass.js?v=263';
 
 let WORLD = null;
 const world = () => (WORLD || (WORLD = new CityWorld()));
