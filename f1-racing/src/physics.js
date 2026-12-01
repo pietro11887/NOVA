@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=269';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=269';
-import { SURF, SURF_PROPS } from './track.js?v=269';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=270';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=270';
+import { SURF, SURF_PROPS } from './track.js?v=270';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -225,9 +225,6 @@ export class CarPhysics {
   // arcade: più aderenza = curve più strette alla stessa velocità, quindi anche più sterzo
   maxSteer(v) {
     const base = ((this.spec || SPEC).steer * (0.33 / (1 + v / 18.5) + 0.014)) * (this.arcade ? ARCADE.grip : 1) + 0.14 * Math.max(0, 1 - v / 16);
-    // moto: tutto sterzo = la curva più stretta che le gomme tengono a quella velocità (~1,75 g), non di più;
-    // così in rettilineo un piccolo movimento è una piccola correzione e non "gira tutta"
-    if (this.spec && this.spec.moto && v > 8) return Math.min(base, Math.atan((this.a + this.b) * 1.75 * G * (this.arcade ? ARCADE.grip : 1) / (v * v)) * 1.45);
     return base;
   }
 
@@ -586,8 +583,8 @@ export class CarPhysics {
     if (air) { this.airT = 0.35; this.yawRate *= Math.max(0, 1 - dt * 10); }
     else if (this.airT > 0) { this.airT -= dt; this.yawRate *= Math.max(0, 1 - dt * 4); }
     const want = Math.max(-M.lean, Math.min(M.lean, Math.atan(this.gLat) * Math.min(1, sp / 6)));
-    // (la piega cambia al massimo di ~1,8 rad/s: dal dritto a tutta piega in circa mezzo secondo)
-    const dl = (want - (this.lean || 0)) * Math.min(1, dt * 6), lr = 1.8 * dt;
+    // (la piega cambia al massimo di ~1,2 rad/s: dal dritto a tutta piega in quasi un secondo)
+    const dl = (want - (this.lean || 0)) * Math.min(1, dt * 4), lr = 1.2 * dt;
     this.lean = (this.lean || 0) + Math.max(-lr, Math.min(lr, dl));
     // scivolata: la moto va di traverso più di quanto una gomma da moto possa tenere
     let slip = sp > 9 ? Math.abs(this.vyl) / sp : 0;
