@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=263';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=263';
+import { GEOM, CAR_SCALE } from './carModel.js?v=264';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=264';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=263';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=264';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -77,7 +77,7 @@ const ROAD_K = ROAD_CLS;
 export const POPUP_DOWN = -1.05;
 const ROAD_PAINT = { f40: 0xc8070d, uno: 0xb5121b, mul: 0xf2b400, yar: 0xa9aeb5, mx5: 0xb3121b };
 for (const [k, d] of Object.entries(ROAD_DB)) ROAD_PAINT[k] = d.paint;
-const FILES = { gt: ['gt3r_hi.glb', 'gt3r_mid.glb'], f1: ['f1_rb22_hi.glb', 'f1_rb22_mid.glb'], r26: ['r26_hi.glb', 'r26_mid.glb'], mp45: ['mp45_hi.glb', 'mp45_mid.glb'], f2002: ['f2002_hi.glb', 'f2002_mid.glb'], f2004: ['f2004_hi.glb', 'f2004_mid.glb'], rb8: ['rb8_hi.glb', 'rb8_mid.glb'], w11: ['w11_hi.glb', 'w11_mid.glb'], kart: ['kart_hi.glb', 'kart_mid.glb'], nascar: ['nascar_hi.glb', 'nascar_mid.glb'], hyper: ['hy_fer_hi.glb', 'hy_fer_mid.glb'], f40: ['gt_f40_hi.glb', 'gt_f40_mid.glb'], uno: ['gt_uno_hi.glb', 'gt_uno_mid.glb'], mul: ['gt_mul_hi.glb', 'gt_mul_mid.glb'], yar: ['gt_yar_hi.glb', 'gt_yar_mid.glb'], mx5: ['gt_mx5_hi.glb', 'gt_mx5_mid.glb'] };
+const FILES = { gt: ['gt3r_hi.glb', 'gt3r_mid.glb'], f1: ['f1_rb22_hi.glb', 'f1_rb22_mid.glb'], r26: ['r26_hi.glb', 'r26_mid.glb'], mp45: ['mp45_hi.glb', 'mp45_mid.glb'], f2002: ['f2002_hi.glb', 'f2002_mid.glb'], f2004: ['f2004_hi.glb', 'f2004_mid.glb'], rb8: ['rb8_hi.glb', 'rb8_mid.glb'], w11: ['w11_hi.glb', 'w11_mid.glb'], kart: ['kart_hi.glb', 'kart_mid.glb'], moto: ['moto_duc_hi.glb', 'moto_duc_mid.glb'], nascar: ['nascar_hi.glb', 'nascar_mid.glb'], hyper: ['hy_fer_hi.glb', 'hy_fer_mid.glb'], f40: ['gt_f40_hi.glb', 'gt_f40_mid.glb'], uno: ['gt_uno_hi.glb', 'gt_uno_mid.glb'], mul: ['gt_mul_hi.glb', 'gt_mul_mid.glb'], yar: ['gt_yar_hi.glb', 'gt_yar_mid.glb'], mx5: ['gt_mx5_hi.glb', 'gt_mx5_mid.glb'] };
 for (const k of Object.keys(ROAD_DB)) FILES[k] = [`gt_${k}_hi.glb`, `gt_${k}_mid.glb`];
 
 // GT3 disponibili (stessa fisica): la Porsche più le tre arrivate da Sketchfab (non nell'edizione pubblica)
@@ -86,7 +86,7 @@ for (const k of Object.keys(ROAD_DB)) FILES[k] = [`gt_${k}_hi.glb`, `gt_${k}_mid
 export const GT3_ALL = PUBLIC ? ['gt3r'] : ['gt3r', 'f296', 'm4', 'amv', 'amg', 'mcl', 'mas', 'toy', 'ford', 'lam', 'brz'];
 // Hypercar: 'gt3r' è la vettura di base della categoria (Ferrari 499P), poi Porsche 963 e Cadillac
 export const HY_VARIANTS = ['hpor', 'hcad', 'hbmw', 'hlam'];
-export const GT_VARIANTS = CAR_CLASS === 'hyper' ? ['gt3r', ...HY_VARIANTS] : PUBLIC || CAR_CLASS === 'kart' || CAR_CLASS === 'nascar' || ROAD_K.includes(CAR_CLASS) ? ['gt3r'] : GT3_ALL;
+export const GT_VARIANTS = CAR_CLASS === 'hyper' ? ['gt3r', ...HY_VARIANTS] : PUBLIC || CAR_CLASS === 'kart' || CAR_CLASS === 'moto' || CAR_CLASS === 'nascar' || ROAD_K.includes(CAR_CLASS) ? ['gt3r'] : GT3_ALL;
 // GT3 che corrono in griglia (la SLS bianca, senza livrea, solo se la guidi tu)
 export const gridVariants = mine => GT_VARIANTS.filter(v => v !== 'sls' || v === mine);
 const VFILES = { f296: ['gt_f296_hi.glb', 'gt_f296_mid.glb'], sls: ['gt_sls_hi.glb', 'gt_sls_mid.glb'], m4: ['gt_m4_hi.glb', 'gt_m4_mid.glb'], amv: ['gt_amv_hi.glb', 'gt_amv_mid.glb'], amg: ['gt_amg_hi.glb', 'gt_amg_mid.glb'], mcl: ['gt_mcl_hi.glb', 'gt_mcl_mid.glb'],
@@ -244,6 +244,7 @@ function partOf(cx, cy, cz, kind) {
 }
 
 function prepare(scene, lowPoly, kind = 'gt') {
+  if (kind === 'moto') return prepareMoto(scene, lowPoly);
   scene.updateMatrixWorld(true);
   // modello: Y in alto, muso verso +Z, sinistra verso +X  ->  gioco: muso +X, destra +Z
   const T = new THREE.Matrix4().makeRotationY(Math.PI / 2);
@@ -547,6 +548,7 @@ function liveryRecolor(base, map, size = 1024) {
 
 // crea una vettura con la stessa interfaccia di createCar() (carModel.js)
 export function createGT(opts = {}) {
+  if ((opts.kind || CAR_CLASS) === 'moto' && !opts.safety) return createMoto(opts);
   const V = templates.V || {}, vv = opts.variant && opts.variant !== 'gt3r' && !opts.safety && !opts.ghost && (!opts.kind || opts.kind === 'gt' || opts.kind === 'hyper') ? opts.variant : null;
   const vtpl = vv ? (opts.lod === 'mid' ? V[vv + '_mid'] || V[vv + '_hi'] : V[vv + '_hi'] || V[vv + '_mid']) : null;
   const tpl = vtpl || (opts.kind && opts.kind !== CAR_CLASS ? templates['x_' + opts.kind] : opts.safety ? templates.gtMid : opts.lod === 'mid' ? templates.mid : templates.hi);
@@ -1045,4 +1047,140 @@ function carbonWeave(m) {
         roughnessFactor = mix(roughnessFactor, roughnessFactor * (cell > 0.5 ? 0.7 : 1.2), k);`);
   };
   m.customProgramCacheKey = () => 'carbonWeave';
+}
+
+
+// ---------------------------------------------------------------- MotoGP
+// Moto: modello con terra a y=0 e le due ruote in nodi a sé (tools/build_moto.mjs).
+// Nel gioco ha la stessa forma di una vettura (4 "ruote": le due vere e due finte, ali vuote) così
+// fisica, gare e replay non cambiano; in più la piega, l'impennata, la ruota dietro che si alza e il pilota.
+function prepareMoto(scene, lowPoly) {
+  scene.updateMatrixWorld(true);
+  // modello: muso verso +Z  ->  gioco: muso +X
+  const T = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+  const mats = new Map();
+  const matFor = src => { if (!mats.has(src)) mats.set(src, tuneMaterial(src)); return mats.get(src); };
+  const body = [], wheels = { F: [], R: [] }, centers = {};
+  scene.traverse(o => {
+    const wm = (o.name || '').match(/^WHEEL_(F|R)$/);
+    if (wm) centers[wm[1]] = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(T);
+  });
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    let g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(T, o.matrixWorld));
+    if (lowPoly) g = toCreasedNormals(g, 0.6);
+    let w = null; for (let p = o.parent; p; p = p.parent) { const m = (p.name || '').match(/^WHEEL_(F|R)$/); if (m) { w = m[1]; break; } }
+    if (w) { const c = centers[w]; g.translate(-c.x, -c.y, -c.z); wheels[w].push({ g, mat: matFor(o.material) }); }
+    else body.push({ g, mat: matFor(o.material) });
+  });
+  const wheelInfo = ['F', 'R'].map(k => {
+    const box = new THREE.Box3(); for (const p of wheels[k]) { p.g.computeBoundingBox(); box.union(p.g.boundingBox); }
+    return { center: centers[k], radius: centers[k].y, width: box.max.z - box.min.z, list: wheels[k] };
+  });
+  return { parts: { body }, wheelInfo, mats, kind: 'moto', moto: true };
+}
+// livrea della moto: il rosso Ducati prende il colore della squadra, il grigio scuro della carena il secondo colore
+// (scritte e loghi bianchi restano)
+function liveryMoto(base, primary, accent, size = 1024) {
+  const key = 'moto' + primary + '_' + accent + '_' + size;
+  if (liveryCache.has(key)) return liveryCache.get(key);
+  const sz = Math.min(size, base.image.width || size);
+  const c = document.createElement('canvas'); c.width = c.height = sz;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(base.image, 0, 0, sz, sz);
+  const img = g.getImageData(0, 0, sz, sz), d = img.data;
+  const P = new THREE.Color(primary), A = new THREE.Color(accent), hsl = {}, tmp = new THREE.Color();
+  P.convertLinearToSRGB(); A.convertLinearToSRGB();
+  for (let i = 0; i < d.length; i += 4) {
+    tmp.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255); tmp.getHSL(hsl);
+    const h = hsl.h * 360;
+    let T = null, k = 1;
+    if (hsl.s > 0.45 && (h < 14 || h > 342) && hsl.l > 0.12) { T = P; k = Math.min(1.35, hsl.l / 0.42); }
+    else if (hsl.s < 0.12 && hsl.l > 0.1 && hsl.l < 0.24) { T = A; k = 0.35 + hsl.l * 2.6; }
+    if (!T) continue;
+    d[i] = Math.min(255, T.r * 255 * k); d[i + 1] = Math.min(255, T.g * 255 * k); d[i + 2] = Math.min(255, T.b * 255 * k);
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.flipY = base.flipY; t.colorSpace = base.colorSpace; t.anisotropy = 4;
+  t.wrapS = base.wrapS; t.wrapT = base.wrapT; t.channel = base.channel;
+  liveryCache.set(key, t);
+  return t;
+}
+// pilota in carena (coordinate della moto: muso +X, destra +Z, terra y=0): tuta nel colore della squadra,
+// casco e dettagli nel secondo colore
+function motoRider(suitCol, accCol, helmetCol, ghostMat) {
+  const grp = new THREE.Group();
+  const suit = ghostMat || new THREE.MeshStandardMaterial({ color: suitCol, roughness: 0.55, metalness: 0.05 });
+  const acc = ghostMat || new THREE.MeshStandardMaterial({ color: accCol, roughness: 0.55 });
+  const dark = ghostMat || new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.7 });
+  const hm = ghostMat || new THREE.MeshStandardMaterial({ color: helmetCol, roughness: 0.22, metalness: 0.25 });
+  const visor = ghostMat || new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.05, metalness: 0.85 });
+  const parts = [];
+  const seg = (a, b, r, m) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B);
+    const g = new THREE.CapsuleGeometry(r, L, 4, 10);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+    g.applyQuaternion(q); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+    parts.push([g, m]);
+  };
+  // busto disteso sul serbatoio, gobba aerodinamica sulla schiena
+  seg([-0.36, 0.95, 0], [0.08, 1.1, 0], 0.155, suit);
+  seg([-0.3, 1.06, 0], [-0.02, 1.17, 0], 0.09, acc);
+  for (const z of [-1, 1]) {
+    seg([0.06, 1.1, z * 0.16], [0.2, 0.94, z * 0.22], 0.05, suit);     // braccio
+    seg([0.2, 0.94, z * 0.22], [0.37, 0.9, z * 0.19], 0.045, suit);     // avambraccio
+    seg([0.37, 0.9, z * 0.19], [0.4, 0.9, z * 0.19], 0.04, dark);       // guanto
+    seg([-0.36, 0.9, z * 0.11], [-0.04, 0.7, z * 0.23], 0.075, suit);   // coscia
+    seg([-0.04, 0.7, z * 0.23], [-0.33, 0.47, z * 0.18], 0.058, suit);  // gamba
+    seg([-0.33, 0.47, z * 0.18], [-0.2, 0.43, z * 0.17], 0.045, dark);  // stivale
+    seg([-0.05, 0.69, z * 0.29], [-0.02, 0.68, z * 0.29], 0.04, acc);   // saponetta del ginocchio
+  }
+  const byMat = new Map();
+  for (const [g, m] of parts) { if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(g); }
+  for (const [m, list] of byMat) { const mm = new THREE.Mesh(mergeGeometries(list), m); mm.castShadow = !ghostMat; grp.add(mm); }
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 14), hm);
+  h.scale.set(1.15, 1, 1); h.position.set(0.2, 1.2, 0); h.castShadow = !ghostMat;
+  const v = new THREE.Mesh(new THREE.SphereGeometry(0.152, 20, 8, Math.PI - 0.9, 1.8, 1.15, 0.5), visor);
+  h.add(v); grp.add(h);
+  grp.userData.helmet = h;
+  return grp;
+}
+function createMoto(opts) {
+  const tpl = CAR_CLASS === 'moto' ? (opts.lod === 'mid' ? templates.mid : templates.hi) : templates.x_moto;
+  const ghost = !!opts.ghost;
+  const ghostMat = ghost ? new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.28, depthWrite: false }) : null;
+  const paint = [...tpl.mats.values()].find(m => m.name === 'PAINT');
+  const myPaint = paint ? paint.clone() : null;
+  if (myPaint && opts.primary != null && myPaint.map) myPaint.map = liveryMoto(myPaint.map, opts.primary, opts.accent ?? 0x16171b, opts.lod === 'mid' ? 512 : 1024);
+  const M = m => ghost ? ghostMat : (m === paint ? myPaint : m);
+  const root = new THREE.Group(), body = new THREE.Group();
+  body.rotation.order = 'YZX';
+  root.add(body);
+  // piega (attorno alla linea di contatto delle gomme) › ruota dietro che si alza in frenata › impennata
+  const cg = cgOf('moto');
+  const lean = new THREE.Group(); lean.position.y = -(cg + 0.033); body.add(lean);
+  const xF = tpl.wheelInfo[0].center.x, xR = tpl.wheelInfo[1].center.x;
+  const stop = new THREE.Group(); stop.position.x = xF; lean.add(stop);
+  const wh = new THREE.Group(); wh.position.x = xR - xF; stop.add(wh);
+  const bike = new THREE.Group(); bike.position.x = -xR; wh.add(bike);
+  const mk = (g, m, parent) => { const mesh = new THREE.Mesh(g, M(m)); mesh.castShadow = !ghost; mesh.receiveShadow = !ghost; parent.add(mesh); return mesh; };
+  for (const p of tpl.parts.body) mk(p.g, p.mat, bike);
+  const fake = () => ({ pivot: new THREE.Group(), spin: new THREE.Group(), baseY: 0, x: 0, side: 1, arms: [], angle: 0, blur: null, fake: true });
+  const real = tpl.wheelInfo.map((wi, i) => {
+    const pivot = new THREE.Group(), spin = new THREE.Group();
+    pivot.position.copy(wi.center); pivot.add(spin);
+    for (const p of wi.list) mk(p.g, p.mat, spin);
+    bike.add(pivot);
+    return { pivot, spin, baseY: wi.center.y, x: wi.center.x, side: i ? -1 : 1, arms: [], angle: 0, blur: null };
+  });
+  const wheels = [real[0], fake(), real[1], fake()];
+  const team = opts.primary != null;
+  const rider = motoRider(team ? opts.primary : 0xc8102e, team ? opts.accent ?? 0x16171b : 0x16171b, team ? opts.helmet ?? opts.accent ?? 0xffffff : 0xf2f2f2, ghostMat);
+  bike.add(rider);
+  const emptyWing = () => { const g = new THREE.Group(); g.userData.flap = null; return g; };
+  const fwHalves = [new THREE.Group(), new THREE.Group()];
+  if (ghost) root.traverse(o => { o.renderOrder = 2; });
+  return { root, body, wheels, frontWing: new THREE.Group(), fwHalves, rearWing: emptyWing(), helmet: [rider.userData.helmet],
+    materials: { paint: myPaint, stripe: null, sidewall: null }, scale: 1, gt: true, popup: null, kind: 'moto', variant: null, yr: [0, 1.15],
+    moto: { lean, stop, wh, bike, rider } };
 }

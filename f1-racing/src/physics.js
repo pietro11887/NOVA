@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=263';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=263';
-import { SURF, SURF_PROPS } from './track.js?v=263';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=264';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=264';
+import { SURF, SURF_PROPS } from './track.js?v=264';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -117,7 +117,7 @@ export class CarPhysics {
     this.arbK = spec.susp.arbK.slice();   // barre antirollio ant./post. (più rigida davanti = vettura sottosterzante al limite)
     this.rearGrip = spec.rearGrip ?? 1.1;            // gomme posteriori più larghe
     this.maxBrakeForce = C.brake;
-    this.brakeBias = 0.57;
+    this.brakeBias = spec.brakeBias ?? 0.57;
     this.wheels = [
       { x: this.a, y: -this.tw }, { x: this.a, y: this.tw },
       { x: -this.b, y: -this.tw }, { x: -this.b, y: this.tw },
@@ -126,7 +126,7 @@ export class CarPhysics {
       lock: false, spinning: false, pr: {}, sf: {}, slipAngle: 0, onKerb: false,
     }));
     this.prCG = {};
-    this.listeners = { impact: [] };
+    this.listeners = { impact: [], crash: [] };
     this.reset(this.track.count - 4, 0);
   }
 
@@ -145,6 +145,7 @@ export class CarPhysics {
     this.hint = index;
     this.speed = 0; this.vxl = 0; this.vyl = 0;
     this.gLat = 0; this.gLong = 0;
+    this.lean = 0; this.crashT = 0; this.slideT = 0; this.airT = 0; this.wheelie = 0; this.stoppie = 0;
     this.kerbVibe = 0;
     this.throttleOut = 0;
     this.wheelSpinAngle = 0;
@@ -225,6 +226,7 @@ export class CarPhysics {
   maxSteer(v) { return ((this.spec || SPEC).steer * (0.33 / (1 + v / 18.5) + 0.014)) * (this.arcade ? ARCADE.grip : 1) + 0.14 * Math.max(0, 1 - v / 16); }
 
   step(dt, inp) {
+    if (this.spec.moto && this.crashT > 0) { this.crashStep(dt); return; }
     // la benzina si consuma: la vettura si alleggerisce durante la gara
     this.fuel = Math.max(0, this.fuel - dt * (0.004 + 0.05 * Math.max(0, inp.throttle)) * (this.rpm / 12000 / this.rpmK) * (this.spec.fuelUse ?? 1));
     this.mass = this.baseMass + this.fuel;
@@ -339,6 +341,12 @@ export class CarPhysics {
     // (i cavalli in più dei bot forti servono ad accelerare, non a superare la tua velocità massima:
     //  la resistenza cresce con loro, così in fondo al rettilineo si arriva alla stessa velocità)
     const drag = q * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD) * this.dragMul * Math.max(1, this.powerScale);
+    // moto: oltre ~1 g di spinta la ruota davanti si alza (l'anti-impennata taglia la coppia)
+    this.wheelie = 0;
+    if (this.spec.moto && driveForce > 0) {
+      const cap = this.spec.moto.wheelie * m * G + drag;
+      if (driveForce > cap) { this.wheelie = Math.min(1, (driveForce - cap) / (m * G * 0.6)); driveForce = cap; }
+    }
     // la gomma forata si sgonfia in pochi secondi
     for (let k = 0; k < 4; k++) if (dmg.punctured[k] && dmg.puncture[k] < 1) dmg.puncture[k] = Math.min(1, dmg.puncture[k] + dt / 4);
 
@@ -389,7 +397,9 @@ export class CarPhysics {
     let Fxb = 0, Fyb = 0, Mz = 0;
     // freni: si scaldano frenando, raffreddano con l'aria; oltre ~950 °C perdono efficacia
     const brakeFade = !A && this.brakeTemp > 950 ? Math.max(0.7, 1 - (this.brakeTemp - 950) / 1000) : 1;
-    const brakeF = brake * this.maxBrakeForce * brakeFade * (A ? ARCADE.brake : 1);
+    let brakeF = brake * this.maxBrakeForce * brakeFade * (A ? ARCADE.brake : 1);
+    this.stoppie = 0;
+    if (this.spec.moto) { const cap = this.spec.moto.stoppie * m * G; if (brakeF > cap) { this.stoppie = Math.min(1, (brakeF - cap) / (m * G)); brakeF = cap; } }
     const wetOn = WX.wet > 0;
     this.brakeTemp += (brake * speed * 1.4 - (this.brakeTemp - 200) * (0.004 + 0.0006 * speed)) * dt * 4;
     for (let i = 0; i < 4; i++) {
@@ -559,6 +569,63 @@ export class CarPhysics {
 
     this.collide(dt);
     this.wheelSpinAngle += 0; // gestito dalla grafica
+    if (this.spec.moto) this.motoStep(dt);
+  }
+
+  // moto: piega che serve per la curva (tan = accelerazione laterale / g) e caduta se si scivola troppo
+  motoStep(dt) {
+    const M = this.spec.moto, sp = this.speed;
+    // in volo (dossi): la moto non gira su se stessa e non si conta la caduta finché non è di nuovo giù e stabile
+    const air = this.wheels.every(w => w.fz <= 0);
+    if (air) { this.airT = 0.35; this.yawRate *= Math.max(0, 1 - dt * 10); }
+    else if (this.airT > 0) { this.airT -= dt; this.yawRate *= Math.max(0, 1 - dt * 4); }
+    const want = Math.max(-M.lean, Math.min(M.lean, Math.atan(this.gLat) * Math.min(1, sp / 6)));
+    this.lean = (this.lean || 0) + (want - (this.lean || 0)) * Math.min(1, dt * 9);
+    // scivolata: la moto va di traverso più di quanto una gomma da moto possa tenere
+    let slip = sp > 9 ? Math.abs(this.vyl) / sp : 0;
+    // elettronica delle MotoGP (controllo di trazione e di derapata): quando il dietro parte, la moto
+    // viene riportata in linea con lo sterzo; non basta se si esagera davvero
+    if (slip > 0.14 && this.vxl > 4) {
+      const k = Math.min(1, (slip - 0.14) / 0.14) * Math.min(1, dt * (M.assist ?? 5));
+      const rT = this.vxl * Math.tan(this.steer) / (this.a + this.b);
+      this.yawRate += (rT - this.yawRate) * k;
+      const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), vlon = this.vx * cy + this.vz * sy;
+      let vlat = -this.vx * sy + this.vz * cy;
+      vlat -= Math.sign(vlat) * Math.max(0, Math.abs(vlat) - 0.14 * Math.abs(vlon)) * k;
+      this.vx = vlon * cy - vlat * sy; this.vz = vlon * sy + vlat * cy;
+      slip = Math.abs(vlat) / sp;
+    }
+    this.slideK = slip;
+    // (un attimo di traverso si recupera: si cade se dura più di un quarto di secondo, o se ci si gira)
+    this.slideT = slip > M.slide ? (this.slideT || 0) + dt : Math.max(0, (this.slideT || 0) - dt * 2);
+    if (this.airT > 0) return;
+    if (this.slideT > 0.25 || slip > M.slide * 1.8 || (sp > 9 && this.vxl < 0)) this.crash();
+  }
+  crash() {
+    if (this.crashT > 0) return;
+    this.crashT = 2.8; this.crashes = (this.crashes || 0) + 1;
+    this.crashSide = Math.sign(this.lean || this.vyl || 1);
+    for (const fn of this.listeners.crash || []) fn(this);
+  }
+  // a terra: si scivola sull'asfalto (sulla ghiaia ci si ferma prima), poi si riparte fermi a bordo pista
+  crashStep(dt) {
+    this.crashT -= dt;
+    const sp = Math.hypot(this.vx, this.vz);
+    this.projectAll();
+    const t = this.prCG.surf ?? (this.wheels[0].sf.type);
+    const dec = (t === SURF.GRAVEL || t === SURF.GRASS ? 9 : 5.5) * dt;
+    const k = sp > 0 ? Math.max(0, sp - dec) / sp : 0;
+    this.vx *= k; this.vz *= k; this.speed = sp * k;
+    this.x += this.vx * dt; this.z += this.vz * dt;
+    this.yawRate *= Math.max(0, 1 - dt * 3); this.yaw += this.yawRate * dt;
+    this.lean = this.crashSide * Math.min(1.45, Math.abs(this.lean || 0) + dt * 4);
+    this.throttleOut = 0; this.rpm += (this.idleRpm - this.rpm) * Math.min(1, dt * 4);
+    this.collide(dt);
+    if (this.crashT <= 0) {
+      const i = this.prCG.i ?? 0, d = Math.max(-2.5, Math.min(2.5, this.prCG.d || 0));
+      this.reset(i, d, true);
+      this.crashT = 0; this.lean = 0;
+    }
   }
 
   // arcade: la vettura non ruota più di quanto chiede lo sterzo e va dove punta

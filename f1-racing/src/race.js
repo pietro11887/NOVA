@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=263';
+import { CarPhysics } from './physics.js?v=264';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=263';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=263';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=263';
-import { PitStop } from './pit.js?v=263';
-import { PIT, TRACK } from './trackData.js?v=263';
+import { AIDriver } from './ai.js?v=264';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=264';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=264';
+import { PitStop } from './pit.js?v=264';
+import { PIT, TRACK } from './trackData.js?v=264';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=263';
+import { TEAMS } from './f1Teams.js?v=264';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -394,6 +394,8 @@ export class Race {
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
       if (cars[a].gone || cars[b].gone || cars[a].pit || cars[b].pit || cars[a].phys.inPit || cars[b].phys.inPit || cars[a].waiting || cars[b].waiting) continue;
       const A = cars[a].phys, B = cars[b].phys;
+      // moto a terra: scivola via, non travolge chi passa
+      if (A.crashT > 0 || B.crashT > 0) continue;
       const dx = B.x - A.x, dz = B.z - A.z;
       if (dx * dx + dz * dz > 81 || Math.abs(A.y - B.y) > 2) continue;
       // un solo contatto per coppia: la coppia di cerchi più compenetrata
@@ -428,7 +430,8 @@ export class Race {
       // inerzia d'imbardata coerente con le dimensioni (scalate) della vettura;
       // nei tocchi leggeri pneumatici e sospensioni assorbono quasi tutta la rotazione
       const soft = Math.min(1, Math.max(0.25, (impact - 1.5) / 6));
-      const IzA = A.Iz * IZ_K / soft, IzB = B.Iz * IZ_K / soft;
+      // (moto: il contatto spinge di lato più che far girare: la moto è leggera e corta)
+      const IzA = A.Iz * IZ_K / soft * (A.spec && A.spec.moto ? 8 : 1), IzB = B.Iz * IZ_K / soft * (B.spec && B.spec.moto ? 8 : 1);
       const ran = rax * nz - raz * nx, rbn = rbx * nz - rbz * nx;
       const e = impact < 3 ? 0.05 : 0.15;
       const j = -(1 + e) * vn / (1 / A.mass + 1 / B.mass + ran * ran / IzA + rbn * rbn / IzB);

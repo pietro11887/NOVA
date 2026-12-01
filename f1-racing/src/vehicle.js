@@ -19,9 +19,9 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
-  if (s && (['f1', 'kart', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
+  if (s && (['f1', 'kart', 'moto', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
   // edizione pubblica: niente F1 storiche (sono vetture vere riconoscibili)
-  if (PUBLIC && cls !== 'f1' && cls !== 'gt' && cls !== 'kart' && cls !== 'nascar' && cls !== 'hyper') cls = 'f1';
+  if (PUBLIC && cls !== 'f1' && cls !== 'gt' && cls !== 'kart' && cls !== 'moto' && cls !== 'nascar' && cls !== 'hyper') cls = 'f1';
 } catch (e) { /* storage non disponibile: GT */ }
 
 export const CAR_CLASS = cls;
@@ -32,6 +32,9 @@ export const IS_MP45 = cls === 'mp45';
 // kart: categoria a sé (niente box F1, niente ali), con le stesse regole di gara delle GT
 export const IS_KART = cls === 'kart';
 export const IS_NASCAR = cls === 'nascar';
+// MotoGP: moto (fisica a 4 ruote molto strette, con i limiti di una moto: impennata, ribaltamento in frenata,
+// piega disegnata dalla curva, caduta se le gomme scivolano troppo)
+export const IS_MOTO = cls === 'moto';
 export const IS_HYPER = cls === 'hyper';
 // Stradali: vetture di serie vere (Ferrari F40, Fiat Uno Turbo i.e.), ognuna con la sua fisica
 export const ROAD_CLS = ['f40', 'uno', 'mul', 'yar', 'mx5', ...ROAD_NEW];
@@ -212,6 +215,36 @@ SPECS.kart = {
   dirtyAir: 0.01,
   engHeat: 0.6, fuelUse: 0.12,   // motore piccolo raffreddato bene, consuma pochissimo
   lineMu: 0.9,       // in curva rende meno di quanto dica l'aderenza (trasferimento di carico enorme)
+};
+
+// MotoGP (Ducati Desmosedici GP25): V4 1000 cc ~290 CV a 18.000 giri, 157 kg + pilota = ~227 kg, 6 marce,
+// ~360 km/h. La moto vera non ha 4 ruote: qui le ruote sono vicinissime (la carreggiata finta tiene la
+// fisica stabile) e i limiti veri li mette moto: in accelerazione si impenna (non spinge più di ~1,05 g),
+// in frenata si alza dietro (~1,45 g), in curva piega fino a ~62°; se le gomme scivolano troppo si cade.
+SPECS.moto = {
+  label: 'MOTOGP',
+  geom: { axleF: 0.733, axleR: -0.733, halfTrack: 0.55, wheelR: 0.32, cgHeight: 0.25 },
+  car: { mass: 227, ClA: 0.05, CdA: 0.36, mu: 1.62, torque: 122, brake: 4400 },
+  // (inerzie e sospensioni "da modello": la moto vera sta in piedi da sola, qui basta che non salti sui dossi)
+  inertia: { Iz: 60, Ipitch: 160, Iroll: 120 },
+  susp: { springK: 60000, damperC: 6500, arbK: [30000, 30000] },
+  steer: 0.62,
+  rearGrip: 1.25, brakeBias: 0.72,
+  heat: { slide: 4200, roll: 0.15 },
+  gears: [16.6, 12.7, 10.3, 8.5, 7.15, 6.05], rpm: 18000, idle: 4200, wheelI: 0.08, engI: 0.003,
+  moto: { wheelie: 1.05, stoppie: 1.45, lean: 1.08, slide: 0.3 },
+  hull: [
+    [1.0, -0.18, 'fwL'], [1.0, 0.18, 'fwR'], [1.06, 0, 'nose'],
+    [0.73, -0.22, 'wFL'], [0.73, 0.22, 'wFR'],
+    [0.0, -0.3, 'sideL'], [0.0, 0.3, 'sideR'],
+    [-0.73, -0.24, 'wRL'], [-0.73, 0.24, 'wRR'],
+    [-1.02, -0.18, 'rw'], [-1.02, 0.18, 'rw'],
+  ],
+  circles: [[0.6, 0.3], [0.0, 0.34], [-0.6, 0.3]],
+  ai: { hazard: [9, 2, 0.0004], follow: 13, pit: 9 },
+  dirtyAir: 0.01,
+  engHeat: 0.7, fuelUse: 0.25,
+  lineMu: 0.88,
 };
 
 // NASCAR Cup (Chevrolet Camaro 2018): V8 5,86 L aspirato ~750 CV a 9.500 giri, 1550 kg con il pilota, cambio a 4 marce,

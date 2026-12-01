@@ -324,3 +324,9 @@ tolti, gomme 205/65 R15 aggiunte, ruota copiata nei quattro passaruota, poligoni
 **2010 Redbull X2010** — autore: [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 Fonte: https://sketchfab.com/3d-models/2010-redbull-x2010-093eb21a4cf64cefb560d2cf4691cf3d
 File `gt_x2010_*.glb` = versioni modificate (script `tools/build_gt.mjs`): interni minori tolti, ruote separate in quattro, poligoni ridotti.
+
+## MotoGP
+- `moto_duc_hi.glb`, `moto_duc_mid.glb` — "Ducati Lenovo Team - MotoGP26" di KennyVertex (Sketchfab, CC BY 4.0),
+  https://sketchfab.com/3d-models/ducati-lenovo-team-motogp26-497ac78767344110a0046a3ab4a5d058 —
+  cavalletto tolto, ruote separate, poligoni e texture ridotti (tools/build_moto.mjs); le altre squadre
+  sono la stessa moto ridipinta nel gioco. Il pilota è disegnato dal gioco.
