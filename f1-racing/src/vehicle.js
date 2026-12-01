@@ -16,7 +16,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'tucson15', 'q7', 'countryman', 'tt', 'hondae', 'xclass', 'fiestan', 'kona', 'nv200', 'sprinter19', 'forester', 'a6c8', 'a4b5', 'aclass', 'c4lounge', 'x3', 'fox', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 's60r', 'e500', 'expert',
   'veloster', 'v40n', 'x2', 'modely', 'stelvio', 'imiev', 'ml250', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'c32', 'sonata', 'galant', 'hilux05', 'impala08', 'stinger', 'gladiator', 'lx570', 'z350', 'f150', 'verano', 'explorer16', 'magnum',
   'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560',
-  'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010'];
+  'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010', 'tman', 'tmerc', 'tscan'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
   if (s && (['f1', 'kart', 'moto', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
@@ -688,6 +688,18 @@ export const ROAD_DB = {
     mass: 620, torque: 800, rpm: 15000, idle: 4500, gears: [13.0, 9.8, 7.9, 6.6, 5.6, 4.8, 4.15], wheelR: 0.33, wb: 3.03, tw: 0.86, len: 4.6, wid: 2.2, cg: 0.25,
     CdA: 1.1, ClA: 6.5, fan: 12000, mu: 1.9, brake: 42000, drive: 'rwd', lsd: 1, paint: null, fixed: true, snd: ['eng-v8', 1.5],
     susp: { springK: 260000, damperC: 14000, arbK: [200000, 100000] } },
+  // Camion da corsa (come nell'Europeo FIA ETRC e nella Formula Truck brasiliana): motrici da ~5,3 t con un diesel
+  // da 12-13 litri e ~1100 CV, 5500 Nm; per regolamento la velocità è limitata a 160 km/h (qui: limitatore in
+  // ottava marcia), gomme 315/70 R22.5, freni raffreddati ad acqua. Accelerano come una GT, in curva sono pesanti.
+  tman: { label: 'MAN TGX · CAMION DA CORSA', year: 2012, short: 'MAN TGX', engine: 'Diesel 6 cilindri 12,4 L biturbo · ~1100 CV · 8 marce · limitatore 160 km/h · camion da corsa', hp: 1100, kg: 5300, vmax: 160,
+    mass: 5300, torque: 5500, rpm: 2800, idle: 600, gears: [35.0, 25.2, 18.2, 13.1, 9.4, 6.8, 4.9, 3.53], wheelR: 0.535, wb: 3.6, tw: 1.02, len: 5.9, wid: 2.55, cg: 0.95,
+    CdA: 5.5, mu: 1.05, brake: 62000, drive: 'rwd', lsd: 0.6, lineMu: 0.8, paint: null, fixed: true, snd: ['eng-v8', 0.75] },
+  tmerc: { label: 'MERCEDES-BENZ AXOR · CAMION DA CORSA', year: 2012, short: 'MERCEDES AXOR', engine: 'Diesel 6 cilindri 12,0 L biturbo · ~1100 CV · 8 marce · limitatore 160 km/h · camion da corsa', hp: 1100, kg: 5300, vmax: 160,
+    mass: 5300, torque: 5500, rpm: 2800, idle: 600, gears: [35.0, 25.2, 18.2, 13.1, 9.4, 6.8, 4.9, 3.53], wheelR: 0.535, wb: 3.6, tw: 1.02, len: 5.9, wid: 2.55, cg: 0.95,
+    CdA: 5.5, mu: 1.05, brake: 62000, drive: 'rwd', lsd: 0.6, lineMu: 0.8, paint: null, fixed: true, snd: ['eng-v8', 0.75] },
+  tscan: { label: 'SCANIA R · CAMION DA CORSA', year: 2012, short: 'SCANIA R', engine: 'Diesel 6 cilindri 12,7 L biturbo · ~1100 CV · 8 marce · limitatore 160 km/h · camion da corsa', hp: 1100, kg: 5300, vmax: 160,
+    mass: 5300, torque: 5500, rpm: 2800, idle: 600, gears: [35.0, 25.2, 18.2, 13.1, 9.4, 6.8, 4.9, 3.53], wheelR: 0.535, wb: 3.6, tw: 1.02, len: 5.9, wid: 2.55, cg: 0.95,
+    CdA: 5.5, mu: 1.05, brake: 62000, drive: 'rwd', lsd: 0.6, lineMu: 0.8, paint: 0xd8231f, snd: ['eng-v8', 0.75] },
   // Fiat Fiorino Natural Power: va a metano (bombole sotto il pianale, 70 CV; a benzina sarebbero 77), furgoncino da città
   fiorino: { label: 'FIAT FIORINO NATURAL POWER', year: 2012, short: 'FIORINO', engine: '4 cilindri 1,4 L 8V · metano · 5 marce · furgone', hp: 70, kg: 1220, vmax: 148,
     mass: 1300, torque: 104, rpm: 6000, idle: 800, gears: [16.0, 9.2, 6.25, 4.75, 3.78], wheelR: 0.317, wb: 2.513, tw: 0.72, len: 3.86, wid: 1.72, cg: 0.66, CdA: 0.86, mu: 0.95, brake: 13000, drive: 'fwd', paint: null, snd: ['eng-gt', 0.85] },
@@ -853,6 +865,7 @@ function roadSpec(d) {
     ],
     circles: [[Math.min(a, L2 - hw), hw], [0, hw], [-Math.min(a, L2 - hw), hw]],
     ai: { hazard: [9, 3, 0.0008], follow: 16, pit: 12 },
+    ...(d.lineMu ? { lineMu: d.lineMu } : {}),
     dirtyAir: 0.02,
     // pick-up, 4x4 e SUV alti: nel fango e sullo sterrato tengono di più e affondano meno
     offroad: /pick-up|4x4|fuoristrada/i.test(d.engine || '') || (d.drive === 'awd' && d.cg >= 0.58) || d.cg >= 0.68,

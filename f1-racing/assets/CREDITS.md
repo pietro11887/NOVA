@@ -330,3 +330,10 @@ File `gt_x2010_*.glb` = versioni modificate (script `tools/build_gt.mjs`): inter
   https://sketchfab.com/3d-models/ducati-lenovo-team-motogp26-497ac78767344110a0046a3ab4a5d058 —
   cavalletto tolto, ruote separate, poligoni e texture ridotti (tools/build_moto.mjs); le altre squadre
   sono la stessa moto ridipinta nel gioco. Il pilota è disegnato dal gioco.
+
+## Camion da corsa
+Licenza di tutti e tre: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). File `gt_tman_*`, `gt_tmerc_*`, `gt_tscan_*` = versioni modificate
+(`tools/build_gt.mjs`): girati, in scala vera dal passo (3,6 m), ruote separate, poligoni ridotti; la Scania (senza texture) ha i colori dati dal gioco.
+- **Race Truck (Man)** — [LuizZed36](https://sketchfab.com/LuizZed36) — https://sketchfab.com/3d-models/race-truck-man-be9cea61307f4ed7a082afe08c336a2e
+- **Race Truck (Mercedes-Benz)** — [LuizZed36](https://sketchfab.com/LuizZed36) — https://sketchfab.com/3d-models/race-truck-mercedes-benz-4f9b0a2067a04df89a5896dfe4e18ca7
+- **European Racing Truck (no textures)** — [Bryan Rodgers](https://sketchfab.com/BryanRodgers) — https://sketchfab.com/3d-models/european-racing-truck-no-textures-8acf920e7ce5424f9266ddbfc544afdb

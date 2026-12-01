@@ -192,6 +192,10 @@ const CFG = {
   x2010: { wb: 3.03, tyre: /^wheel1$/, rim: /^wheel2$/, disc: /^wheel3$/, paint: /^body$/, drop: /^int\d+$/, livery: /^PAINT$/, ratio: [0.8, 0.45], error: [0.001, 0.004] },
   // Fiat Fiorino Natural Power (mod di BeamNG, Marcy_BeamNG_Lover, CC BY 4.0): una sola ruota all'origine, senza gomma
   // (la gomma 205/65 R15 la aggiunge tools/prep_fiorino.mjs); molto dettagliata
+  // camion da corsa (Formula Truck / Copa Truck, LuizZed36 e BryanRodgers, CC BY 4.0): passo ~3,6 m, gomme 315/70 R22.5
+  tman: { wb: 3.6, rotX: true, flip: true, tyre: /^trk_tyre_r227$/, rim: /^trk_rims_/, disc: /^discglow$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.6, 0.25], error: [0.001, 0.004] },
+  tmerc: { wb: 3.6, rotX: true, flip: true, tyre: /^trk_tyre_r227$/, rim: /^trk_rims_/, disc: /^discglow$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.6, 0.25], error: [0.001, 0.004] },
+  tscan: { wb: 3.6, flip: true, tint: [[/^trk_tyre/, [0.035, 0.035, 0.04, 1, 0, 0.9]], [/^trk_rims/, [0.78, 0.62, 0.18, 1, 0.8, 0.3]], [/chassis|ext_parts|stw/, [0.1, 0.1, 0.11, 1, 0.3, 0.6]], [/^wcwindow$/, [0.05, 0.06, 0.07, 0.55, 0, 0.05]], [/^wcdriver$/, [0.12, 0.14, 0.2]], [/^wchelmet$/, [0.95, 0.95, 0.95, 1, 0.2, 0.25]], [/^wcextra0$/, [0.08, 0.08, 0.09]]], tyre: /^trk_tyre_r227$/, rim: /^trk_rims_/, disc: /^discglow$/, paint: /^wccarbody$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.6, 0.25], error: [0.001, 0.004] },
   fiorino: { wb: 2.513, wheelNodes: /^Object_(161|162|163|354|355|356)$/, synth: { outer: 1, at: [-1.128, 1.385, 0.38, 0.70] }, tyre: /^TYRE_SYNTH$/, rim: /^WHEEL_NODE$/, disc: /^NESSUNO$/, paint: /^fiorino_main-effect$/,
     drop: /leather|interior|gauges|kicker|felt-effect|mechanical|euvan_engine/, livery: /^PAINT$/, bare: true, ratio: [0.06, 0.035], error: [0.003, 0.008] },
   // giro 8: modelli presi dal gioco con una sola ruota (vedi synth)
