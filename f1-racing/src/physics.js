@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=266';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=266';
-import { SURF, SURF_PROPS } from './track.js?v=266';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=267';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=267';
+import { SURF, SURF_PROPS } from './track.js?v=267';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -223,7 +223,13 @@ export class CarPhysics {
   // passo da GT (2,6 m): angoli più piccoli per la stessa curvatura che con il passo lungo
   // in più sotto i ~55 km/h: tornanti come La Source o Monaco (raggio ~10 m) si fanno senza andare larghi
   // arcade: più aderenza = curve più strette alla stessa velocità, quindi anche più sterzo
-  maxSteer(v) { return ((this.spec || SPEC).steer * (0.33 / (1 + v / 18.5) + 0.014)) * (this.arcade ? ARCADE.grip : 1) + 0.14 * Math.max(0, 1 - v / 16); }
+  maxSteer(v) {
+    const base = ((this.spec || SPEC).steer * (0.33 / (1 + v / 18.5) + 0.014)) * (this.arcade ? ARCADE.grip : 1) + 0.14 * Math.max(0, 1 - v / 16);
+    // moto: tutto sterzo = la curva più stretta che le gomme tengono a quella velocità (~1,75 g), non di più;
+    // così in rettilineo un piccolo movimento è una piccola correzione e non "gira tutta"
+    if (this.spec && this.spec.moto && v > 8) return Math.min(base, Math.atan((this.a + this.b) * 1.75 * G * (this.arcade ? ARCADE.grip : 1) / (v * v)) * 1.45);
+    return base;
+  }
 
   step(dt, inp) {
     if (this.spec.moto && this.crashT > 0) { this.crashStep(dt); return; }
