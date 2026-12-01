@@ -54,7 +54,9 @@ class Link {
 }
 
 export class Online {
-  constructor() {
+  // pfx: collegamenti di un altro tipo (il telefono usato come volante: 'w') con codici a parte
+  constructor(pfx = '') {
+    this.pfx = pfx;
     this.role = null;          // 'host' | 'guest'
     this.code = null;
     this.peer = null;
@@ -80,7 +82,7 @@ export class Online {
       Peer = await loadPeer();
       for (let tries = 0; tries < 6; tries++) {
         const code = String(1000 + Math.floor(Math.random() * 9000));
-        try { await this.openPeer(Peer, PREFIX + code); this.code = code; break; }
+        try { await this.openPeer(Peer, PREFIX + this.pfx + code); this.code = code; break; }
         catch (e) { if (tries === 5 || !(e && e.type === 'unavailable-id')) throw e; }
       }
       this.listen();
@@ -112,7 +114,7 @@ export class Online {
 
   startRelayHost() {
     if (this.relay) return;
-    const r = this.relay = new RelayHost(this.code);
+    const r = this.relay = new RelayHost(this.pfx + this.code);
     r.on('connection', c => { if (this.role === 'host') this.accept(c); });
     r.start().then(() => { this.relayReady = true; if (!this.connected) this.status('In attesa degli altri giocatori… (anche da un\'altra rete)'); })
       .catch(() => { if (this.relay === r) this.relay = null; if (!this.connected) this.status('In attesa degli altri giocatori… (server ponte non raggiungibile: solo stessa rete)'); });
@@ -129,7 +131,7 @@ export class Online {
     this.reopening = true;
     try {
       try { pr && pr.destroy(); } catch (e) { /* niente */ }
-      await this.openPeer(Peer, PREFIX + this.code);
+      await this.openPeer(Peer, PREFIX + this.pfx + this.code);
       this.listen();
       this.status('In attesa degli altri giocatori… (codice ' + this.code + ')');
     } catch (e) { /* il server tiene ancora il vecchio collegamento: si riprova tra poco */ }
@@ -143,7 +145,7 @@ export class Online {
     // ponte: parte dopo qualche secondo se il collegamento diretto non è riuscito (subito se manca del tutto)
     const relayGo = () => {
       if (this.connected || this.role !== 'guest' || this.code !== code || this.relay) return;
-      const r = this.relay = new RelayConn(code);
+      const r = this.relay = new RelayConn(this.pfx + code);
       r.on('open', () => { if (!this.connected && this.code === code) { clearTimeout(this.retry); const old = this.link; try { old && old.conn.close(); } catch (e) { /* niente */ } this.attach(r); } });
       this.status('Provo il server ponte…');
       r.start().then(() => { if (!this.connected) this.status('Server ponte collegato: cerco la gara ' + code + '… (l\'host deve essere nella sala d\'attesa)'); })
@@ -166,7 +168,7 @@ export class Online {
       if (!this.sawUnavail && !this.relay && performance.now() - t0 > 5000) this.status('Gara ' + code + ' trovata, collegamento in corso…');
       this.sawUnavail = false;
       if (this.link) { try { this.link.conn.close(); } catch (e) { /* niente */ } }
-      this.attach(this.peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }));
+      this.attach(this.peer.connect(PREFIX + this.pfx + code, { reliable: true, serialization: 'json' }));
       clearTimeout(this.retry);
       this.retry = setTimeout(tryConn, 6000);
     };

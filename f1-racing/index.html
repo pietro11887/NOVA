@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=267">
+<link rel="stylesheet" href="style.css?v=268">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -163,7 +163,7 @@
       <button class="tile" id="garageBtn"><span class="tTag">VETTURE</span><b>GARAGE</b><small>F1 2026, GT3 e cartoon da vicino</small><i class="tIc">◆</i></button>
       <button class="tile" id="settingsTile"><span class="tTag">OPZIONI</span><b>IMPOSTAZIONI</b><small>Comandi, telecamera, grafica, audio</small><i class="tIc">⚙</i></button>
     </div>
-    <div class="navMini homeMini"><button id="friendsBtn">👥 Amici <b id="frBadge" class="frBadge hidden"></b></button><button id="recordsBtn">🏆 Record</button><button id="helpBtn">Comandi</button><button id="creditsBtn">Crediti</button><button id="fsBtn" class="touchOnly">Schermo intero</button><span style="align-self:center;opacity:.45;font-size:11px;letter-spacing:1px">v267</span></div>
+    <div class="navMini homeMini"><button id="friendsBtn">👥 Amici <b id="frBadge" class="frBadge hidden"></b></button><button id="recordsBtn">🏆 Record</button><button id="wheelBtn" class="deskWheel">🎮 Volante telefono</button><button id="helpBtn">Comandi</button><button id="creditsBtn">Crediti</button><button id="fsBtn" class="touchOnly">Schermo intero</button><span style="align-self:center;opacity:.45;font-size:11px;letter-spacing:1px">v268</span></div>
     <div class="liveTag" id="liveTag"><i></i><span id="liveText">IN PISTA</span></div>
   </div>
 
@@ -385,6 +385,7 @@
     <button id="resumeBtn" class="primary">RIPRENDI</button>
     <button id="pauseFlash">⟲ FLASHBACK</button>
     <button id="pauseReplay">▶ REPLAY</button>
+    <button id="pauseWheel">🎮 VOLANTE TELEFONO</button>
     <button data-set="line"></button>
     <button data-set="msgs"></button>
     <button id="retireBtn" class="retire">RITIRATI</button>
@@ -422,6 +423,23 @@
   </div>
 </div>
 
+<!-- telefono come volante: codice e QR da inquadrare -->
+<div id="wheelPair" class="overlay hidden">
+  <div class="wpBox">
+    <div class="wpHead"><b>🎮 IL TELEFONO COME VOLANTE</b><button id="wpClose" aria-label="Chiudi">✕</button></div>
+    <div class="wpBody">
+      <div class="wpQr" id="wpQr"></div>
+      <div class="wpInfo">
+        <ol><li>Sul telefono <b>inquadra il QR</b> con la fotocamera (o apri il link sotto)</li>
+          <li>Il codice si scrive da solo, premi <b>COLLEGA</b></li>
+          <li>Tieni il telefono in orizzontale: <b>inclinalo per sterzare</b>, gas a destra, freno a sinistra</li></ol>
+        <div class="wpCode" id="wpCode">····</div>
+        <small class="wpUrl" id="wpUrl"></small>
+        <div class="wpState" id="wpState">Preparo il collegamento…</div>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="loading" class="overlay loadScr">
   <div class="ldHead"><span class="ldFlag" id="ldFlag"></span><span class="ldKind" id="ldKind">GRAN PREMIO</span><b id="ldName">CIRCUITO</b><small id="ldPlace"></small></div>
   <div class="ldMid"><svg id="ldMap" viewBox="-10 -10 620 420" aria-hidden="true"></svg>
@@ -431,6 +449,6 @@
 <!-- presentazione del circuito prima della partenza -->
 <div id="introCard" class="hidden"><div class="icBox"><span class="icKind" id="icKind">GRAN PREMIO</span><b id="icName"></b><small id="icInfo"></small></div><button id="introSkip">SALTA ›</button></div>
 
-<script type="module" src="src/main.js?v=267"></script>
+<script type="module" src="src/main.js?v=268"></script>
 </body>
 </html>

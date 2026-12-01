@@ -41,6 +41,9 @@ h = h.replace(/src="src\/main\.js(\?v=\d+)?"/, `src="src/main.js?v=${N}"`)
   .replace(/href="style\.css(\?v=\d+)?"/, `href="style.css?v=${N}"`)
   .replace(/>v\d+<\/span>/, `>v${N}</span>`);
 fs.writeFileSync(idx, h);
+// pagina del telefono usato come volante
+const wh = path.join(ROOT, 'wheel.html');
+if (fs.existsSync(wh)) fs.writeFileSync(wh, fs.readFileSync(wh, 'utf8').replace(/src="src\/wheel\.js(\?v=\d+)?"/, `src="src/wheel.js?v=${N}"`).replace(/href="wheel\.css(\?v=\d+)?"/, `href="wheel.css?v=${N}"`));
 const main = path.join(SRC, 'main.js');
 fs.writeFileSync(main, fs.readFileSync(main, 'utf8').replace(/`v\d+ \$\{mode\}/, '`v' + N + ' ${mode}'));
 console.log(`versione ${N}: ${changed} moduli aggiornati`);

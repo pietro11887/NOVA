@@ -1222,3 +1222,19 @@ body.free-drive #lapBox { display: none; }
 /* Nova City: mappa delle vie più larga, quadrata, con i bordi arrotondati */
 body.town #localMap { width: 170px; height: 170px; border-radius: 14px; border: 1px solid var(--panel-border); background: rgba(10,12,18,0.35); }
 body.town.touch #localMap { width: 118px; height: 118px; }
+
+/* telefono come volante */
+#wheelPair { z-index: 40; }
+.wpBox { width: min(720px, 100%); background: #10131a; border: 1px solid #262b36; border-radius: 18px; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+.wpHead { display: flex; align-items: center; justify-content: space-between; font-style: italic; letter-spacing: 1px; margin-bottom: 12px; }
+.wpHead button { background: rgba(255,255,255,0.08); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+.wpBody { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.wpQr { width: 220px; height: 220px; background: #fff; border-radius: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; color: #111; font-size: 12px; flex: none; }
+.wpQr img, .wpQr svg { width: 100%; height: 100%; }
+.wpInfo { flex: 1; min-width: 240px; }
+.wpInfo ol { margin: 0 0 10px; padding-left: 20px; color: #c5cad3; font-size: 14px; line-height: 1.55; }
+.wpCode { font: italic 900 52px/1 Inter, sans-serif; letter-spacing: 14px; color: var(--accent, #ff8a1c); margin: 6px 0; }
+.wpUrl { display: block; color: #7d8592; font-size: 12px; word-break: break-all; }
+.wpState { margin-top: 10px; font-weight: 800; font-size: 13px; color: #ffcf4a; }
+.wpState.ok { color: #46e27a; }
+.wpState.err { color: #ff6a5a; }
