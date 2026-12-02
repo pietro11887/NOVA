@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=289';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=289';
-import { SURF, SURF_PROPS } from './track.js?v=289';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=290';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=290';
+import { SURF, SURF_PROPS } from './track.js?v=290';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -567,7 +567,10 @@ export class CarPhysics {
     this.pitch = Math.max(-0.35, Math.min(0.35, this.pitch));
     this.roll = Math.max(-0.7, Math.min(0.7, this.roll));   // (ovali: Daytona è inclinata di 31°)
     // non si può affondare nel terreno
-    const minY = Math.min(this.wheels[0].ground, this.wheels[1].ground, this.wheels[2].ground, this.wheels[3].ground) + 0.02;
+    // e le sospensioni hanno un fine corsa rigido: anche con carichi enormi (auto modificate nel garage,
+    // sopraelevate di Daytona) nessun angolo della vettura scende più di 9 cm sotto l'altezza normale
+    let minY = Math.min(this.wheels[0].ground, this.wheels[1].ground, this.wheels[2].ground, this.wheels[3].ground) + 0.02;
+    for (const w of this.wheels) minY = Math.max(minY, w.ground + this.h + 0.013 - 0.09 - w.x * this.pitch + w.y * this.roll);
     if (this.y < minY) { this.y = minY; if (this.vy < 0) this.vy = 0; }
 
     this.collide(dt);
