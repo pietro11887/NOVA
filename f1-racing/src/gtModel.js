@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=276';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=276';
+import { GEOM, CAR_SCALE } from './carModel.js?v=277';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=277';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=276';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=277';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -106,6 +106,23 @@ export function loadVariant(v, lod = 'hi') {
   }
   return vJobs[key];
 }
+// F1 2026: il modello vero di ogni squadra (Dave Love), con la sua livrea; Alpine e Racing Bulls restano la RB22 ridipinta
+export const F1_TEAM_CARS = PUBLIC ? [] : ['mclaren', 'ferrari', 'mercedes', 'aston', 'williams', 'audi', 'haas', 'cadillac'];
+const f1Jobs = {};
+export function loadF1Team(id, lod = 'hi') {
+  if (!F1_TEAM_CARS.includes(id) || !templates) return Promise.resolve(null);
+  const key = 'f1_' + id + '_' + lod;
+  if (!f1Jobs[key]) {
+    const loader = new GLTFLoader();
+    loader.register(inlineImages);
+    f1Jobs[key] = fetchGLB(`f1_${id}_${lod}.glb`).then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
+      .then(g => { const t = prepare(g.scene, lod === 'mid', 'f1'); t.variant = 'f1_' + id; (templates.V || (templates.V = {}))[key] = t; return t; })
+      .catch(e => { f1Jobs[key] = null; throw e; });
+  }
+  return f1Jobs[key];
+}
+export const hasF1Team = id => !!f1TeamTpl(id, 'mid');
+const f1TeamTpl = (id, lod) => { const V = (templates && templates.V) || {}, a = V['f1_' + id + '_hi'], b = V['f1_' + id + '_mid']; return lod === 'mid' ? b || a : a || b; };
 const savedQuality = () => { try { return JSON.parse(localStorage.getItem('novaf1.settings') || '{}').quality; } catch (e) { return null; } };
 const savedGtCar = () => { try { return (JSON.parse(localStorage.getItem('novaf1.settings') || '{}')[CAR_CLASS === 'hyper' ? 'hyCar' : 'gtCar']) || 'gt3r'; } catch (e) { return 'gt3r'; } };
 
@@ -120,6 +137,12 @@ export function loadGT() {
   return Promise.all(jobs).then(([hi, mid, gtMid]) => {
     templates = { hi: prepare(hi.scene, false, CAR_CLASS), mid: prepare(mid.scene, true, CAR_CLASS) };
     templates.gtMid = gtMid ? prepare(gtMid.scene, true, 'gt') : templates.mid;
+    // F1: la tua squadra (dettagliata) prima di cominciare; quelle degli avversari (leggere) arrivano mentre si gioca
+    if (CAR_CLASS === 'f1' && F1_TEAM_CARS.length) {
+      let mine = 'redbull'; try { mine = JSON.parse(localStorage.getItem('novaf1.settings') || '{}').f1Team || 'redbull'; } catch (e) { /* niente */ }
+      setTimeout(() => F1_TEAM_CARS.forEach((id, k) => setTimeout(() => loadF1Team(id, 'mid').catch(() => null), k * 400)), 1500);
+      return (F1_TEAM_CARS.includes(mine) && savedQuality() !== 'min' ? loadF1Team(mine, 'hi').catch(() => null) : Promise.resolve()).then(() => templates);
+    }
     // in GT: anche le altre GT3 (la tua dettagliata, quelle degli avversari leggere)
     if ((CAR_CLASS !== 'gt' && CAR_CLASS !== 'hyper') || GT_VARIANTS.length < 2) return templates;
     const mine = savedGtCar(), minQ = savedQuality() === 'min';
@@ -582,7 +605,9 @@ export function createGT(opts = {}) {
   if ((opts.kind || CAR_CLASS) === 'moto' && !opts.safety) return createMoto(opts);
   const V = templates.V || {}, vv = opts.variant && opts.variant !== 'gt3r' && !opts.safety && !opts.ghost && (!opts.kind || opts.kind === 'gt' || opts.kind === 'hyper') ? opts.variant : null;
   const vtpl = vv ? (opts.lod === 'mid' ? V[vv + '_mid'] || V[vv + '_hi'] : V[vv + '_hi'] || V[vv + '_mid']) : null;
-  const tpl = vtpl || (opts.kind && opts.kind !== CAR_CLASS ? templates['x_' + opts.kind] : opts.safety ? templates.gtMid : opts.lod === 'mid' ? templates.mid : templates.hi);
+  // F1 2026: la squadra ha il suo modello vero (se è già arrivato): niente ridipintura
+  const ftpl = opts.team && !opts.ghost && !opts.safety && (!opts.kind || opts.kind === 'f1') ? f1TeamTpl(opts.team.id, opts.lod) : null;
+  const tpl = ftpl || vtpl || (opts.kind && opts.kind !== CAR_CLASS ? templates['x_' + opts.kind] : opts.safety ? templates.gtMid : opts.lod === 'mid' ? templates.mid : templates.hi);
   const ghost = !!opts.ghost;
   const ghostMat = ghost ? new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.28, depthWrite: false }) : null;
   const paint = tpl.mats.get([...tpl.mats.keys()].find(k => tpl.mats.get(k).name === 'PAINT'));
@@ -611,7 +636,7 @@ export function createGT(opts = {}) {
     if (opts.team && opts.team.r26) for (const m of tpl.mats.values()) if (m.userData.livery && m.map) {
       const c = m.clone(); c.map = liveryR26(m.map, opts.team.r26, opts.lod === 'mid' ? 512 : 1024); swap.set(m, c);
     }
-  } else if (tpl.kind === 'f1' && (opts.team || PUBLIC) && !(opts.team && opts.team.original)) {
+  } else if (tpl.kind === 'f1' && !tpl.variant && (opts.team || PUBLIC) && !(opts.team && opts.team.original)) {
     // scuderia vera: carrozzeria e ali ridipinte, niente adesivi Red Bull
     // (edizione pubblica: sempre ridipinta, anche senza squadra)
     const size = opts.lod === 'mid' ? 512 : 1024, team = opts.team || TEAMS_2026[0];
@@ -621,7 +646,7 @@ export function createGT(opts = {}) {
         if (tex) { const c = m.clone(); c.map = tex; c.roughness = team.gloss ? 0.22 : 0.42; swap.set(m, c); }
       } else if (m.name === 'decal') { const c = m.clone(); c.visible = false; swap.set(m, c); }
     }
-  } else if (tpl.kind === 'f1' && opts.primary != null && !(opts.team && opts.team.original)) {
+  } else if (tpl.kind === 'f1' && !tpl.variant && opts.primary != null && !(opts.team && opts.team.original)) {
     for (const m of tpl.mats.values()) if (m.userData.livery && m.map) {
       const c = m.clone(); c.map = liveryF1(m.map, opts.primary, opts.accent ?? 0xffffff, opts.lod === 'mid' ? 512 : 1024); swap.set(m, c);
     }
@@ -709,8 +734,8 @@ export function createGT(opts = {}) {
   // Formula 1: il pilota (casco nell'abitacolo aperto)
   const helmet = [];
   // camion: il pilota del modello (tuta e casco) si nasconde nella visuale interna, come il casco delle monoposto
-  body.traverse(o => { if (o.isMesh && /^wc(helmet|driver)$/.test((o.material && o.material.name) || '')) helmet.push(o); });
-  if (tpl.kind === 'f1' || tpl.kind === 'indy' || CLASSICS[tpl.kind]) {
+  body.traverse(o => { if (o.isMesh && /^wc(helmet|driver)$|driver_?colou?r|colordriver/i.test((o.material && o.material.name) || '')) helmet.push(o); });
+  if ((tpl.kind === 'f1' && !tpl.variant) || tpl.kind === 'indy' || CLASSICS[tpl.kind]) {
     const HP = HELMET[tpl.kind];
     const hm = ghost ? ghostMat : new THREE.MeshStandardMaterial({ color: opts.team ? opts.team.colors[1] : opts.primary != null ? opts.accent ?? 0xffffff : 0x1b2a5a, roughness: 0.25, metalness: 0.2 });
     const visor = ghost ? ghostMat : new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.05, metalness: 0.8 });

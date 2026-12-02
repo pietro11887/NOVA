@@ -198,6 +198,23 @@ const CFG = {
   tscan: { wb: 3.6, flip: true, tint: [[/^trk_tyre/, [0.035, 0.035, 0.04, 1, 0, 0.9]], [/^trk_rims/, [0.78, 0.62, 0.18, 1, 0.8, 0.3]], [/chassis|ext_parts|stw/, [0.1, 0.1, 0.11, 1, 0.3, 0.6]], [/^wcwindow$/, [0.05, 0.06, 0.07, 0.3, 0, 0.05]], [/^wcdriver$/, [0.12, 0.14, 0.2]], [/^wchelmet$/, [0.95, 0.95, 0.95, 1, 0.2, 0.25]], [/^wcextra0$/, [0.05, 0.06, 0.07, 0.12, 0, 0.05]]], tyre: /^trk_tyre_r227$/, rim: /^trk_rims_/, disc: /^discglow$/, paint: /^wccarbody$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.6, 0.25], error: [0.001, 0.004] },
   // IndyCar Dallara IR-18 2023 Team Penske (amogusstrikesback2, CC BY 4.0): prima tools/prep_indy.mjs (un solo livello di dettaglio)
   indy: { wb: 3.05, tyre: /^Indy_2023_Tyres$/, rim: /^Indy_2023_Red_Ingame$/, disc: /^NESSUNO$/, paint: /^Body__0$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.8, 0.6], error: [0.001, 0.004] },
+  // F1 2026 (Dave Love, CC BY 4.0): una per squadra, con la livrea vera; via volante, cinture, display e led dell'abitacolo
+  f1_mclaren: { wb: 3.262, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_ferrari: { wb: 3.4, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_mercedes: { wb: 3.405, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_aston: { wb: 3.393, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_williams: { wb: 3.41, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_audi: { wb: 3.372, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_haas: { wb: 3.41, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  f1_cadillac: { wb: 3.404, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
   fiorino: { wb: 2.513, wheelNodes: /^Object_(161|162|163|354|355|356)$/, synth: { outer: 1, at: [-1.128, 1.385, 0.38, 0.70] }, tyre: /^TYRE_SYNTH$/, rim: /^WHEEL_NODE$/, disc: /^NESSUNO$/, paint: /^fiorino_main-effect$/,
     drop: /leather|interior|gauges|kicker|felt-effect|mechanical|euvan_engine/, livery: /^PAINT$/, bare: true, ratio: [0.06, 0.035], error: [0.003, 0.008] },
   // giro 8: modelli presi dal gioco con una sola ruota (vedi synth)
