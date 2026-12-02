@@ -215,6 +215,9 @@ const CFG = {
     drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
   f1_cadillac: { wb: 3.404, tyre: /^(tyre_tread|tread_medium|TIRE_TREAD|tyre_sides|sidewall|TIRE_SIDES)/, rim: /wheel_hub|_wheel$/, disc: /^discs/, paint: /^NESSUNO$/,
     drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
+  // Alpine A525 (2025, abuhossain844, CC BY 4.0): la 2026 non c'è; via anche meccanici, ombrello, portatile e telecamera
+  f1_alpine: { wb: 3.6, tyre: /^(RTT_TIRE|RTT_TIRE_TREAD)$/, rim: /^RIM_BLURRED$|^hub_nut$/, disc: /^NESSUNO$/, paint: /^NESSUNO$/,
+    drop: /_sw|steeringwheel|cinture|lcd|LCD|^rtt_sw|^sw_|kers_|^cockpit|TAG_DRS|CLEARLED|clearled|rev_lights|vehicle_revs|indicator|^RT_|Meccanico|umbrella|laptop|tvcam/, livery: /^PAINT$/, ratio: [0.22, 0.035], error: [0.001, 0.012] },
   fiorino: { wb: 2.513, wheelNodes: /^Object_(161|162|163|354|355|356)$/, synth: { outer: 1, at: [-1.128, 1.385, 0.38, 0.70] }, tyre: /^TYRE_SYNTH$/, rim: /^WHEEL_NODE$/, disc: /^NESSUNO$/, paint: /^fiorino_main-effect$/,
     drop: /leather|interior|gauges|kicker|felt-effect|mechanical|euvan_engine/, livery: /^PAINT$/, bare: true, ratio: [0.06, 0.035], error: [0.003, 0.008] },
   // giro 8: modelli presi dal gioco con una sola ruota (vedi synth)

@@ -345,7 +345,7 @@ File `indy_hi.glb` (dettaglio LOD0) e `indy_mid.glb` (LOD1) = versioni modificat
 in scala vera dal passo, ruote separate; le altre squadre sono la stessa vettura ridipinta nel gioco. Il casco è disegnato dal gioco.
 
 ## F1 2026: le squadre
-Tutti di [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). File `f1_<squadra>_hi.glb` e `_mid.glb` = versioni modificate (`tools/build_gt.mjs`): ruote separate in quattro, volante, cinture, display e luci dell'abitacolo tolti, poligoni e texture ridotti. Alpine e Racing Bulls (modelli 2026 non disponibili) sono la RB22 ridipinta.
+Tutti di [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). File `f1_<squadra>_hi.glb` e `_mid.glb` = versioni modificate (`tools/build_gt.mjs`): ruote separate in quattro, volante, cinture, display e luci dell'abitacolo tolti, poligoni e texture ridotti. Racing Bulls (modello 2026 non disponibile) è la RB22 ridipinta.
 - **2026 McLaren MCL40** (`f1_mclaren_*`) — https://sketchfab.com/3d-models/2026-mclaren-mcl40-96214ad5624f42a0861f77008f8d29e7 · CC Attribution
 - **2026 Ferrari SF-26** (`f1_ferrari_*`) — https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7 · CC Attribution
 - **2026 Mercedes W17** (`f1_mercedes_*`) — https://sketchfab.com/3d-models/2026-mercedes-w17-b806f1e70aa343219e7158169549b97b · CC Attribution
@@ -354,3 +354,4 @@ Tutti di [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC 
 - **2026 Audi R26** (`f1_audi_*`) — https://sketchfab.com/3d-models/2026-audi-r26-32bf228264b047669b100b0f1b8769ac · CC Attribution
 - **2026 Haas VF-26** (`f1_haas_*`) — https://sketchfab.com/3d-models/2026-haas-vf-26-1f41e03886724bc6acd16c92402989bc · CC Attribution
 - **2026 Cadillac MAC-26** (`f1_cadillac_*`) — https://sketchfab.com/3d-models/2026-cadillac-mac-26-95bcd37aa7c649779efc33b90b6c023e · CC Attribution
+- **2025 Alpine A525** (`f1_alpine_*`, la 2026 non è ancora disponibile) — di abuhossain844, https://sketchfab.com/3d-models/2025-alpine-a525-5f029644bc2d4eaebbec88712ea46dfa · CC Attribution; tolti anche meccanici, ombrello, portatile e telecamera
