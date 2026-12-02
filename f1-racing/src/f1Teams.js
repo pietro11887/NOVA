@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAPS, RANGE, SIZE } from './f1LiveryMaps.js?v=fd629fc2';
-import { CAR_CLASS } from './vehicle.js?v=285';
+import { CAR_CLASS } from './vehicle.js?v=286';
 import { PUBLIC, PUB_TEAMS } from './edition.js?v=f01fe25a';
 
 // Scuderie e piloti della stagione 2026 di Formula 1, con le livree dipinte sulla RB22.
@@ -122,28 +122,16 @@ export const TEAMS_2026 = [
   },
   {
     id: 'rb', name: 'Racing Bulls', car: 'VCARB 03', drivers: ['LAWSON', 'LINDBLAD'], tier: 1,
-    colors: ['#f5f6f8', '#1634c8', '#e1062c'],
-    // 2026: la vettura bianca del 2025 con più blu (motori Ford): fianchi e fondo blu Visa che salgono verso il
-    // retro, filetto rosso, VISA sulle pance, ovale Ford sul cofano motore, scritte sul muso e sull'ala
-    decals: [
-      { at: 'side', text: 'VISA', color: '#ffffff', y: [0.2, 0.4], font: '900' },
-      { at: 'wing', text: 'VISA CASH APP RB', color: '#1634c8', font: '900' },
-      { at: 'cover', text: 'Ford', color: '#ffffff', oval: '#1634c8', font: 'italic 800', z: [-1.25, -0.8], w: 0.11 },
-      { at: 'nose', text: 'CASH APP', color: '#1634c8', font: '900', w: 0.11 },
-    ],
+    colors: ['#f5f6f8', '#1d4dd8', '#e1062c'],
+    decals: [{ at: 'side', text: 'VISA', color: '#1d4dd8', y: [0.36, 0.58], font: '900' }, { at: 'wing', text: 'CASH APP', color: '#1d4dd8' }],
     paint(p) {
-      const W = hex('#f4f5f7'), Bl = hex('#1634c8'), Dk = hex('#0c1a5c'), R = hex('#e1062c'), K = hex('#16171c');
-      if (rearWing(p)) return endplate(p) ? Bl : (p.y < 0.86 ? Dk : W);
-      if (frontWing(p)) return endplate(p) ? Bl : (p.y < 0.12 ? K : W);
-      if (lower(p, 0.12)) return K;                                  // fondo in carbonio
-      // linea del blu: bassa sul muso, sale lungo le pance fino a coprire il fianco del cofano motore
-      const line = 0.27 + sstep(1.2, -1.6, p.z) * 0.26;
-      if (p.ny < 0.55) {                                             // solo i fianchi: sopra resta bianco
-        if (band(p.y, line + 0.03, 0.011)) return R;                 // filetto rosso
-        if (p.y < line) return mix(Bl, Dk, sstep(0.5, 0.15, p.y));
-      } else if (p.y < 0.3) return Bl;
-      if (nose(p) && p.z > 2.55) return Bl;                          // punta del muso blu
-      if (airbox(p)) return Bl;                                      // presa d'aria blu
+      const W = hex('#f4f5f7'), Bl = hex('#1d4dd8'), R = hex('#e1062c');
+      if (rearWing(p)) return endplate(p) ? W : Bl;
+      if (frontWing(p)) return endplate(p) ? Bl : W;
+      // onda blu che segue la vettura dal muso alle pance, con filetto rosso
+      const curve = 0.3 + (p.z + 1) * 0.08;
+      if (band(p.y, curve + 0.035, 0.012)) return R;
+      if (p.y < curve || p.z > 2.4) return Bl;
       return W;
     },
   },
