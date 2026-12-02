@@ -545,7 +545,7 @@ export const ROAD_DB = {
   rx7: { label: 'MAZDA RX-7 (FD)', year: 1992, short: 'RX-7', engine: 'Rotativo biturbo 1,3 L · 5 marce', hp: 255, kg: 1260, vmax: 250,
     mass: 1335, torque: 294, rpm: 7500, idle: 900, gears: [16.29, 9.46, 6.51, 4.68, 3.37], wheelR: 0.31, wb: 2.425, tw: 0.74, len: 4.28, wid: 1.94, cg: 0.46, CdA: 0.6, mu: 1.12, brake: 16500, drive: 'rwd', lsd: 0.7, paint: null, snd: ['eng-gt', 0.9] },
   zonda: { label: 'PAGANI ZONDA F', year: 2005, short: 'ZONDA F', engine: 'V12 AMG 7,3 L · motore centrale · 6 marce', hp: 602, kg: 1230, vmax: 345,
-    mass: 1305, torque: 760, rpm: 7500, idle: 950, gears: [9.48, 6.37, 4.84, 3.86, 3.17, 2.68], wheelR: 0.34, wb: 2.73, tw: 0.81, len: 4.43, wid: 2.05, cg: 0.42, CdA: 0.68, mu: 1.25, brake: 16500, drive: 'rwd', lsd: 0.6, paint: null, fixed: true, snd: ['eng-v8', 0.55] },
+    mass: 1305, torque: 760, rpm: 7500, idle: 950, gears: [9.48, 6.37, 4.84, 3.86, 3.17, 2.68], wheelR: 0.34, wb: 2.73, tw: 0.81, len: 4.43, wid: 2.05, cg: 0.42, CdA: 0.72, ClA: 1.5, mu: 1.25, brake: 16500, drive: 'rwd', lsd: 0.6, paint: null, fixed: true, snd: ['eng-v8', 0.55] },
   evoque: { label: 'RANGE ROVER EVOQUE', year: 2012, short: 'EVOQUE', engine: '4 cilindri 2,0 L turbo · 6 marce · 4x4 · SUV', hp: 240, kg: 1640, vmax: 217,
     mass: 1715, torque: 340, rpm: 6200, idle: 800, gears: [22.42, 12.81, 8.43, 6.27, 4.65, 3.73], wheelR: 0.36, wb: 2.66, tw: 0.8, len: 4.36, wid: 2.1, cg: 0.62, CdA: 0.8, mu: 1.0, brake: 21500, drive: 'awd', paint: null, fixed: true, snd: ['eng-gt', 1.15] },
   duster: { label: 'DACIA DUSTER', year: 2011, short: 'DUSTER', engine: '4 cilindri 1,6 L · 5 marce · SUV', hp: 105, kg: 1180, vmax: 167,
