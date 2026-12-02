@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=273';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=273';
+import { GEOM, CAR_SCALE } from './carModel.js?v=274';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=274';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=273';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=274';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -1209,7 +1209,7 @@ function createMoto(opts) {
   const rider = motoRider(team ? opts.primary : 0xc8102e, team ? opts.accent ?? 0x16171b : 0x16171b, team ? opts.helmet ?? opts.accent ?? 0xffffff : 0xf2f2f2, ghostMat);
   bike.add(rider);
   const emptyWing = () => { const g = new THREE.Group(); g.userData.flap = null; return g; };
-  const fwHalves = [new THREE.Group(), new THREE.Group()];
+  const fwHalves = [0, 1].map(() => { const h = new THREE.Group(), e = new THREE.Group(); h.add(e); h.userData.endplate = e; return h; });
   if (ghost) root.traverse(o => { o.renderOrder = 2; });
   return { root, body, wheels, frontWing: new THREE.Group(), fwHalves, rearWing: emptyWing(), helmet: [rider.userData.helmet],
     materials: { paint: myPaint, stripe: null, sidewall: null }, scale: 1, gt: true, popup: null, kind: 'moto', variant: null, yr: [0, 1.15],

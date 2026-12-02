@@ -1,7 +1,7 @@
 // Il telefono come volante: si collega al gioco aperto sul PC (stesso collegamento delle gare online, codice a parte)
 // e manda sterzo (inclinando il telefono), gas, freno e i pulsanti del volante. Il PC rimanda velocità, marcia,
 // giri del motore, posizione e giro, e la categoria della vettura: il volante cambia (F1, GT, MotoGP, stradale, kart).
-import { Online } from './online.js?v=273';
+import { Online } from './online.js?v=274';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -69,8 +69,10 @@ $('center').addEventListener('click', () => { recenter(); buzz(20); });
 function readTilt() {
   if (!tilt.ok || performance.now() - tilt.last > 1000) return 0;
   let d = tilt.raw - tilt.center; if (d > 180) d -= 360; if (d < -180) d += 360;
-  if (Math.abs(d) < 1.2) return 0;
-  return Math.max(-1, Math.min(1, (d - Math.sign(d) * 1.2) / tilt.sens));
+  // (MotoGP: zona morta più larga e più inclinazione per tutto sterzo, come nel gioco sul telefono)
+  const dz = kind === 'moto' ? 4 : 1.2, sens = kind === 'moto' ? 40 : tilt.sens;
+  if (Math.abs(d) < dz) return 0;
+  return Math.max(-1, Math.min(1, (d - Math.sign(d) * dz) / sens));
 }
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* niente */ } };
 

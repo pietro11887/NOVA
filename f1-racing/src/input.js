@@ -62,7 +62,7 @@ export class Input {
     let d = t.raw - t.center;
     if (d > 180) d -= 360; if (d < -180) d += 360;
     if (t.invert) d = -d;
-    const dz = 1.5;
+    const dz = t.dz ?? 1.5;     // (zona morta: i piccoli movimenti della mano non sterzano)
     if (Math.abs(d) < dz) return 0;
     const v = (d - Math.sign(d) * dz) / t.sens;
     return Math.max(-1, Math.min(1, v));
