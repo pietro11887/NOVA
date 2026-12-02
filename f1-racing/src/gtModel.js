@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=292';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=292';
+import { GEOM, CAR_SCALE } from './carModel.js?v=293';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=293';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=292';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=293';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -704,7 +704,8 @@ export function createGT(opts = {}) {
     const pivot = new THREE.Group(), spin = new THREE.Group();
     pivot.position.copy(wi.center);
     pivot.add(spin);
-    for (const p of wi.list) mk(p.g, p.mat, spin);
+    // (le gomme si riconoscono: si sporcano di erba, terra e ghiaia)
+    for (const p of wi.list) { const ms = mk(p.g, p.mat, spin); if (p.kind === 'TIRE') ms.userData.tyre = true; }
     // fascia colorata della mescola sul fianco esterno
     const side = i % 2 === 0 ? -1 : 1;
     if (!ghost && !ROAD_K.includes(tpl.kind)) {

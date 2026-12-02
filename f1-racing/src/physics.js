@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=292';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=292';
-import { SURF, SURF_PROPS } from './track.js?v=292';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=293';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=293';
+import { SURF, SURF_PROPS } from './track.js?v=293';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -55,6 +55,11 @@ export { tyreGrip };
 
 // Punti dello scafo usati per le collisioni: [x, y(destra), parte]
 // (coordinate del modello, moltiplicate per la scala visiva delle vetture)
+// gomme sporche: dopo erba, terra, ghiaia o fango la gomma ha meno grip sull'asfalto finché non si pulisce
+// (metri di "fuori" per sporcarla del tutto; sull'asfalto si pulisce in qualche centinaio di metri, prima se pattina)
+const DIRT_GRIP = 0.22, DIRT_CLEAN = 450;
+const DIRT_IN = { [SURF.GRASS]: 1 / 40, [SURF.DIRT]: 1 / 30, [SURF.GRAVEL]: 1 / 45, [SURF.MUD]: 1 / 12 };
+const DIRT_COL = { [SURF.GRASS]: [0.30, 0.33, 0.12], [SURF.DIRT]: [0.42, 0.29, 0.16], [SURF.GRAVEL]: [0.5, 0.46, 0.38], [SURF.MUD]: [0.33, 0.22, 0.12] };
 const hullOf = sp => sp._hull || (sp._hull = sp.hull.map(([x, y, part]) => [x * CAR_SCALE, y * CAR_SCALE, part]));
 // quaternioni [x, y, z, w] per la vettura che vola o si ribalta (coordinate del modello: x avanti, y su, z di lato)
 const qAxis = (ax, ay, az, a) => { const s = Math.sin(a / 2); return [ax * s, ay * s, az * s, Math.cos(a / 2)]; };
@@ -175,7 +180,7 @@ export class CarPhysics {
     this.wheelSpinAngle = 0;
     for (const w of this.wheels) {
       w.comp = 0.013; w.fz = this.mass * G / 4; w.ground = s.y; w.groundInit = true; w.spin = 0;
-      if (!keepDamage) { w.temp = 82; w.wear = 0; w.flat = 0; }   // gomme già scaldate dalle termocoperte
+      if (!keepDamage) { w.temp = 82; w.wear = 0; w.flat = 0; w.dirt = 0; }   // gomme già scaldate dalle termocoperte
     }
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; }
     if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
@@ -205,7 +210,7 @@ export class CarPhysics {
   // gomme nuove (pit stop)
   fitTyres(compound) {
     this.compound = compound;
-    for (const w of this.wheels) { w.wear = 0; w.flat = 0; w.temp = 78; }
+    for (const w of this.wheels) { w.wear = 0; w.flat = 0; w.temp = 78; w.dirt = 0; }
     const d = this.damage;
     d.puncture = [0, 0, 0, 0]; d.punctured = [false, false, false, false];
   }
@@ -453,7 +458,7 @@ export class CarPhysics {
       const load = w.fz;
       if (A) { w.temp = 95; w.flat = 0; }   // arcade: gomme sempre in temperatura, niente spiattellamenti
       const loadSens = Math.max(0.62, 1 - 0.07 * (load / (m * G * 0.25) - 1));
-      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (1 - (w.debrisGrip || 0)) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
+      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (1 - (w.debrisGrip || 0)) * (w.dirt > 0 && (w.sf.type <= SURF.SAUSAGE || w.sf.type === SURF.WET) ? 1 - DIRT_GRIP * w.dirt * (A ? 0.5 : 1) : 1) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
       const Fmax = mu * load;
 
       // Ogni ruota ha la sua velocità di rotazione (w.spin = velocità della superficie del battistrada, m/s):
@@ -546,6 +551,16 @@ export class CarPhysics {
       // per l'analisi degli incidenti (scatola nera): quello che la gomma "sente" in questo istante
       // (sg: slittamento combinato; oltre ~0,117 si è passato il picco della curva della gomma e si scivola)
       w.slipRatio = kap; w.fx = fxOut; w.fy = fyOut; w.fmax = load > 0 ? Fmax : 0; w.sg = Math.hypot(kap, alpha);
+      // sporco sulla gomma: si prende fuori dall'asfalto, si consuma sull'asfalto (di più se la gomma striscia)
+      if (load > 0) {
+        const dist = Math.abs(vlong) * dt, din = DIRT_IN[w.sf.type];
+        if (din) {
+          const add = Math.min(1 - (w.dirt || 0), dist * din), c = DIRT_COL[w.sf.type], k = (w.dirt || 0) + add > 0 ? add / ((w.dirt || 0) + add) : 0;
+          const dc = w.dirtCol || (w.dirtCol = c.slice());
+          for (let j = 0; j < 3; j++) dc[j] += (c[j] - dc[j]) * k;
+          w.dirt = (w.dirt || 0) + add;
+        } else if (w.dirt > 0) w.dirt = Math.max(0, w.dirt - dist / DIRT_CLEAN * (1 + 3 * w.slide));
+      }
 
       const bx = fxOut * cd - fyOut * sd;
       const by = fxOut * sd + fyOut * cd;

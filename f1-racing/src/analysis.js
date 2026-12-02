@@ -4,7 +4,7 @@
 // rossa = ha passato il picco e scivola. In più: direzione di marcia contro direzione del muso (deriva),
 // i punti degli urti, la telemetria di ogni gomma e il grafico del grip usato nel tempo.
 import * as THREE from 'three';
-import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=d3c03962';
+import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=91fb2964';
 
 const SURF_NAME = ['ASFALTO', 'CORDOLO', 'DISSUASORE', 'ERBA', 'GHIAIA', 'TERRA', 'FANGO', 'BAGNATO', 'GHIACCIO', 'NEVE'];
 const WHEEL_NAME = ['ANT. SIN.', 'ANT. DES.', 'POST. SIN.', 'POST. DES.'];
@@ -149,7 +149,7 @@ export class Analysis {
       if (!Number.isFinite(d[o])) { m.root.visible = false; return; }
       m.root.visible = true;
       fp.x = d[o]; fp.y = d[o + 1]; fp.z = d[o + 2]; fp.yaw = d[o + 3]; fp.pitch = d[o + 4]; fp.roll = d[o + 5]; fp.steer = d[o + 6]; fp.speed = d[o + 7];
-      for (let i = 0; i < 4; i++) fp.wheels[i].comp = d[o + P + i * W];
+      for (let i = 0; i < 4; i++) { fp.wheels[i].comp = d[o + P + i * W]; fp.wheels[i].dirt = d[o + P + i * W + 11]; }
       fp.tumble = d[o + 17] !== 9 ? { q: [d[o + 14], d[o + 15], d[o + 16], d[o + 17]] } : null;
       this.pose(m, fp);
     });
@@ -227,7 +227,8 @@ export class Analysis {
       return `<div class="anaW"><b>${WHEEL_NAME[i]}</b><span class="anaSt" style="color:${hex}">${s.st}${s.tc ? ' · TC' : ''}</span>
         <div>grip usato ${bar(s.use, hex)} ${Math.round(s.use * 100)} %</div>
         <div>carico <b>${Math.round(d[q + 1] / G)} kg</b> · deriva <b>${deg(d[q + 2])}</b> · slittamento <b>${(d[q + 3] * 100).toFixed(0)} %</b></div>
-        <div>forza <b>${(Math.hypot(d[q + 4], d[q + 5]) / 1000).toFixed(1)}</b> / ${(d[q + 6] / 1000).toFixed(1)} kN · ${SURF_NAME[d[q + 7]] || '?'} · sosp. ${(d[q] * 100).toFixed(1)} cm</div></div>`;
+        <div>forza <b>${(Math.hypot(d[q + 4], d[q + 5]) / 1000).toFixed(1)}</b> / ${(d[q + 6] / 1000).toFixed(1)} kN · ${SURF_NAME[d[q + 7]] || '?'} · sosp. ${(d[q] * 100).toFixed(1)} cm</div>
+        ${d[q + 11] > 0.03 ? `<div class="anaDirt">🟫 SPORCA ${Math.round(d[q + 11] * 100)} %${d[q + 7] <= 2 || d[q + 7] === 7 ? ` · grip −${Math.round(d[q + 11] * 22)} %` : ''}</div>` : ''}</div>`;
     }).join('');
     side.innerHTML = `<div class="anaCarStats">
         <div><span>VELOCITÀ</span><b>${(v * 3.6).toFixed(0)} km/h</b></div>

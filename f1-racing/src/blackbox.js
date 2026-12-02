@@ -5,7 +5,7 @@
 
 export const BB_HZ = 60, BB_SEC = 20;
 export const P = 18;     // x, y, z, yaw, pitch, roll, sterzo (rad), velocità, vx, vz, imbardata (rad/s), gas, freno, volante, orientamento 3D (quaternione; w = 9 se la vettura è sulle ruote)
-export const W = 11;     // per gomma: compressione, carico (N), deriva (rad), slittamento, Fx, Fy (N), Fmax (N), superficie, stato, slittamento combinato, quota terreno
+export const W = 12;     // per gomma: compressione, carico (N), deriva (rad), slittamento, Fx, Fy (N), Fmax (N), superficie, stato, slittamento combinato, quota terreno, sporco (0-1)
 export const CAR = P + 4 * W;
 // stato della gomma (bit)
 export const LOCK = 1, SPIN = 2, TC = 4, AIR = 8;
@@ -55,7 +55,7 @@ export class BlackBox {
         b[q] = w.comp || 0; b[q + 1] = w.fz || 0; b[q + 2] = w.slipAngle || 0; b[q + 3] = w.slipRatio || 0; b[q + 4] = w.fx || 0; b[q + 5] = w.fy || 0; b[q + 6] = w.fmax || 0;
         b[q + 7] = w.sf ? w.sf.type : 0;
         b[q + 8] = (w.lock ? LOCK : 0) | (w.spinning ? SPIN : 0) | (w.tcActive ? TC : 0) | ((w.fz || 0) <= 0 ? AIR : 0);
-        b[q + 9] = w.sg || 0; b[q + 10] = w.ground || 0;
+        b[q + 9] = w.sg || 0; b[q + 10] = w.ground || 0; b[q + 11] = w.dirt || 0;
       }
     }
     this.head = (this.head + 1) % this.cap;

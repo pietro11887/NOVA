@@ -1355,3 +1355,4 @@ body.anaMode #touch, body.anaMode #topButtons, body.anaMode #banner { display: n
   .anaBottom canvas { height: 56px; } .anaBtns { gap: 4px; }
 }
 .anaTumble { background: rgba(255,45,85,0.18); border: 1px solid rgba(255,45,85,0.6); color: #ff8aa0; font-weight: 900; border-radius: 8px; padding: 6px 8px; font-size: 11px; }
+.anaW .anaDirt { color: #d9a066; font-weight: 900; }
