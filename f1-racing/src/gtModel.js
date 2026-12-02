@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=286';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=286';
+import { GEOM, CAR_SCALE } from './carModel.js?v=287';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=287';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=286';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=287';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -107,7 +107,7 @@ export function loadVariant(v, lod = 'hi') {
   return vJobs[key];
 }
 // F1 2026: il modello vero di ogni squadra (Dave Love), con la sua livrea; Alpine e Racing Bulls restano la RB22 ridipinta
-export const F1_TEAM_CARS = PUBLIC ? [] : ['mclaren', 'ferrari', 'mercedes', 'aston', 'williams', 'audi', 'haas', 'cadillac', 'alpine'];
+export const F1_TEAM_CARS = PUBLIC ? [] : ['mclaren', 'ferrari', 'mercedes', 'aston', 'williams', 'audi', 'haas', 'cadillac', 'alpine', 'rb'];
 const f1Jobs = {};
 export function loadF1Team(id, lod = 'hi') {
   if (!F1_TEAM_CARS.includes(id) || !templates) return Promise.resolve(null);
