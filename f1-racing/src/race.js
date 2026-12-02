@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=293';
+import { CarPhysics } from './physics.js?v=294';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=293';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=293';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=293';
-import { PitStop } from './pit.js?v=293';
-import { PIT, TRACK } from './trackData.js?v=293';
+import { AIDriver } from './ai.js?v=294';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=294';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=294';
+import { PitStop } from './pit.js?v=294';
+import { PIT, TRACK } from './trackData.js?v=294';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=293';
+import { TEAMS } from './f1Teams.js?v=294';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -34,6 +34,48 @@ export const DRIVERS = [
 ];
 
 // cerchi di ingombro per i contatti [x locale, raggio] (ogni categoria i suoi: gara WEC)
+// contorno convesso di una vettura (coordinate della vettura: x avanti, y di lato), dal modello 3D o dalla scheda
+const convexOf = pts => {
+  const P = pts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+};
+const shapeOf = P => {
+  const src = P.hull || (P.spec || SPEC).hull;
+  if (P._shapeSrc !== src) { P._shapeSrc = src; P._shape = convexOf(P.hull ? src : src.map(([x, y]) => [x * CAR_SCALE, y * CAR_SCALE])); }
+  return P._shape;
+};
+const WS = [[], []];
+function worldShape(P, k) {
+  const S = shapeOf(P), c = Math.cos(P.yaw), s = Math.sin(P.yaw), out = WS[k];
+  out.length = S.length;
+  for (let i = 0; i < S.length; i++) { const [x, y] = S[i]; out[i] = [P.x + c * x - s * y, P.z + s * x + c * y]; }
+  return out;
+}
+// separazione tra due contorni convessi: se si toccano, normale (da A verso B), compenetrazione e punto di contatto
+function satHit(PA, PB, A, B) {
+  let best = Infinity, bnx = 0, bnz = 0;
+  for (const P of [PA, PB]) for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
+    if (L < 1e-6) continue;
+    const nx = ez / L, nz = -ex / L;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const q of PA) { const d = q[0] * nx + q[1] * nz; if (d < a0) a0 = d; if (d > a1) a1 = d; }
+    for (const q of PB) { const d = q[0] * nx + q[1] * nz; if (d < b0) b0 = d; if (d > b1) b1 = d; }
+    const ov = Math.min(a1, b1) - Math.max(a0, b0);
+    if (ov <= 0) return null;
+    if (ov < best) { best = ov; bnx = nx; bnz = nz; }
+  }
+  if ((B.x - A.x) * bnx + (B.z - A.z) * bnz < 0) { bnx = -bnx; bnz = -bnz; }
+  // punto di contatto: a metà tra il punto di A più dentro B e quello di B più dentro A
+  let sa = null, sb = null, da = -Infinity, db = Infinity;
+  for (const q of PA) { const d = q[0] * bnx + q[1] * bnz; if (d > da) { da = d; sa = q; } }
+  for (const q of PB) { const d = q[0] * bnx + q[1] * bnz; if (d < db) { db = d; sb = q; } }
+  return { nx: bnx, nz: bnz, pen: best, cx: (sa[0] + sb[0]) / 2, cz: (sa[1] + sb[1]) / 2 };
+}
 const circlesOf = sp => sp._circ || (sp._circ = sp.circles.map(([x, rad]) => [x * CAR_SCALE, rad * CAR_SCALE]));
 
 export class Race {
@@ -408,22 +450,13 @@ export class Race {
       if (A.crashT > 0 || B.crashT > 0) continue;
       const dx = B.x - A.x, dz = B.z - A.z;
       if (dx * dx + dz * dz > 81 || Math.abs(A.y - B.y) > 2) continue;
-      // un solo contatto per coppia: la coppia di cerchi più compenetrata
-      // (prima ogni coppia applicava il suo urto e un tocco valeva 2-3 urti)
-      let best = null;
-      // (forma presa dal modello 3D di ogni vettura, se c'è)
-      for (const [ax, ar] of (A.circles || circlesOf(A.spec || SPEC))) for (const [bx, br] of (B.circles || circlesOf(B.spec || SPEC))) {
-        const pax = A.x + Math.cos(A.yaw) * ax, paz = A.z + Math.sin(A.yaw) * ax;
-        const pbx = B.x + Math.cos(B.yaw) * bx, pbz = B.z + Math.sin(B.yaw) * bx;
-        const nx = pbx - pax, nz = pbz - paz;
-        const dist = Math.hypot(nx, nz), pen = ar + br - dist;
-        if (pen <= 0 || dist < 1e-4) continue;
-        if (!best || pen > best.pen) best = { ax, ar, bx, pax, paz, nx: nx / dist, nz: nz / dist, pen };
-      }
-      if (!best) continue;
-      const { ax, ar, bx, pax, paz, nx, nz, pen } = best;
-      // punto di contatto e bracci
-      const cx = pax + nx * ar, cz = paz + nz * ar;
+      // contatto tra le forme vere delle due vetture (contorni presi dal modello 3D): asse di separazione,
+      // compenetrazione e punto di contatto esatto (prima: tre cerchi per vettura)
+      const PA = worldShape(A, 0), PB = worldShape(B, 1);
+      const hit = satHit(PA, PB, A, B);
+      if (!hit) continue;
+      const { nx, nz, pen, cx, cz } = hit;
+      const ax = (cx - A.x) * Math.cos(A.yaw) + (cz - A.z) * Math.sin(A.yaw), bx = (cx - B.x) * Math.cos(B.yaw) + (cz - B.z) * Math.sin(B.yaw);
       const rax = cx - A.x, raz = cz - A.z, rbx = cx - B.x, rbz = cz - B.z;
       const vax = A.vx - A.yawRate * raz, vaz = A.vz + A.yawRate * rax;
       const vbx = B.vx - B.yawRate * rbz, vbz = B.vz + B.yawRate * rbx;
@@ -476,14 +509,18 @@ export class Race {
       // monoposto: ruota contro ruota. Se la ruota anteriore di una tocca la posteriore dell'altra, la gomma che
       // gira fa da rampa e la vettura dietro decolla (come negli incidenti veri di Formula 1)
       if (impact > 4 && A.spec && B.spec && A.spec.open && B.spec.open && !A.tumble && !B.tumble) {
-        // le due ruote più vicine (anteriore dell'una contro posteriore dell'altra): si toccano se sono più vicine di una gomma
+        // ruota anteriore di una in linea con la ruota posteriore dell'altra (stessa fila, sfasate di meno di mezza gomma
+        // di lato) e subito davanti a lei: al contatto la ruota dietro "sale" su quella davanti
         const wpos = P => { const c = Math.cos(P.yaw), s = Math.sin(P.yaw); return P.wheels.map(w => [P.x + c * w.x - s * w.y, P.z + s * w.x + c * w.y]); };
         const WA = wpos(A), WB = wpos(B);
-        let ia = -1, ib = -1, bd = 0.75;
-        for (let i = 0; i < 4; i++) for (let k2 = 0; k2 < 4; k2++) {
-          if ((i < 2) === (k2 < 2)) continue;
-          const d = Math.hypot(WA[i][0] - WB[k2][0], WA[i][1] - WB[k2][1]);
-          if (d < bd) { bd = d; ia = i; ib = k2; }
+        let ia = -1, ib = -1, bd = Infinity;
+        for (const [L, WL, WO, swap] of [[A, WA, WB, false], [B, WB, WA, true]]) {
+          const c = Math.cos(L.yaw), s = Math.sin(L.yaw);
+          for (const fi of [0, 1]) for (const ri of [2, 3]) {
+            const ex = WO[ri][0] - WL[fi][0], ez = WO[ri][1] - WL[fi][1];
+            const dx = ex * c + ez * s, dy = -ex * s + ez * c;
+            if (Math.abs(dy) < 0.55 && dx > -0.25 && dx < 1.4 && dx < bd) { bd = dx; ia = swap ? ri : fi; ib = swap ? fi : ri; }
+          }
         }
         if (ia >= 0) {
           const L = ia < 2 ? A : B, iw = ia < 2 ? ia : ib, k = Math.min(1, (impact - 4) / 14);

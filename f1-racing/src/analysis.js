@@ -63,19 +63,23 @@ export class Analysis {
   buildUi() {
     const ui = this.ui = document.createElement('div');
     ui.className = 'anaUI';
+    // tutto piccolo e richiudibile: la gara deve vedersi
     ui.innerHTML = `
-      <div class="anaTop"><b>🔍 ANALISI</b><span class="anaCar"><button data-a="car-">‹</button><em id="anaCar"></em><button data-a="car+">›</button></span>
-        <span class="anaT" id="anaT"></span><button data-a="exit" class="anaExit">ESCI</button></div>
-      <div class="anaSide" id="anaSide"></div>
+      <div class="anaTop">
+        <span class="anaPill"><b>🔍</b><button data-a="car-">‹</button><em id="anaCar"></em><button data-a="car+">›</button><span class="anaT" id="anaT"></span></span>
+        <span class="anaRight"><button data-a="t-data" class="on" title="Dati delle gomme">📊</button><button data-a="t-graph" class="on" title="Grafico del grip">📈</button><button data-a="t-hide" title="Nascondi tutto">👁</button><button data-a="exit" class="anaExit" title="Esci">✕</button></span>
+      </div>
+      <button class="anaShow" data-a="t-hide">👁 MOSTRA</button>
+      <div class="anaCard" id="anaSide"></div>
       <div class="anaBottom">
-        <canvas id="anaGraph" width="900" height="120"></canvas>
+        <canvas id="anaGraph" width="900" height="90"></canvas>
         <input type="range" id="anaSlider" min="0" max="${this.S.count - 1}" step="1">
         <div class="anaBtns">
-          <button data-a="-10">«10</button><button data-a="-1">‹ 1</button><button data-a="play" id="anaPlay" class="anaPlay">▶</button><button data-a="+1">1 ›</button><button data-a="+10">10»</button>
-          <button data-a="spd" id="anaSpd"></button><button data-a="hit">⚠ URTO</button>
-          <button data-a="v-back">DIETRO</button><button data-a="v-side">LATO</button><button data-a="v-top">ALTO</button><button data-a="z+">＋</button><button data-a="z-">−</button>
+          <button data-a="-10">«</button><button data-a="-1">‹</button><button data-a="play" id="anaPlay" class="anaPlay">▶</button><button data-a="+1">›</button><button data-a="+10">»</button>
+          <button data-a="spd" id="anaSpd"></button><button data-a="hit">⚠</button><button data-a="cam" id="anaCam">🎥 DIETRO</button><button data-a="z+">＋</button><button data-a="z-">−</button>
         </div>
       </div>`;
+    this.selW = null; this.camI = 0;
     document.body.appendChild(ui);
     ui.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) this.cmd(b.dataset.a); });
     const sl = ui.querySelector('#anaSlider');
@@ -99,6 +103,10 @@ export class Analysis {
     if (a === 'play') { if (this.f >= n - 1) this.f = 0; this.playing = !this.playing; }
     else if (/^[+-]\d+$/.test(a)) { this.playing = false; this.f = Math.max(0, Math.min(n - 1, this.f + +a)); }
     else if (a === 'spd') this.speed = (this.speed + 1) % SPEEDS.length;
+    else if (a === 't-data' || a === 't-graph') { const c = a === 't-data' ? 'noData' : 'noGraph'; this.ui.classList.toggle(c); this.ui.querySelector(`[data-a="${a}"]`).classList.toggle('on', !this.ui.classList.contains(c)); }
+    else if (a === 't-hide') this.ui.classList.toggle('allHidden');
+    else if (a === 'cam') { this.camI = (this.camI + 1) % 3; const C = [['v-back', '🎥 DIETRO'], ['v-side', '🎥 LATO'], ['v-top', '🎥 ALTO']][this.camI]; this.ui.querySelector('#anaCam').textContent = C[1]; return this.cmd(C[0]); }
+    else if (a.startsWith('w')) { const w = +a.slice(1); this.selW = this.selW === w ? null : w; }
     else if (a === 'car-' || a === 'car+') {
       for (let s = 1; s <= this.S.n; s++) { const k = (this.target + (a === 'car+' ? s : -s) + this.S.n * 2) % this.S.n; if (Number.isFinite(this.S.data[this.rec(k)])) { this.target = k; break; } }
     } else if (a === 'hit') {
@@ -208,7 +216,7 @@ export class Analysis {
   drawPanel() {
     const d = this.S.data, k = this.target, o = this.rec(k);
     const side = this.ui.querySelector('#anaSide');
-    if (!Number.isFinite(d[o])) { side.innerHTML = '<p>Vettura non in pista in questo istante.</p>'; return; }
+    if (!Number.isFinite(d[o])) { side.innerHTML = '<p>Non in pista in questo istante.</p>'; return; }
     const v = Math.hypot(d[o + 8], d[o + 9]), yaw = d[o + 3];
     let beta = v > 1 ? Math.atan2(d[o + 9], d[o + 8]) - yaw : 0; while (beta > Math.PI) beta -= 2 * Math.PI; while (beta < -Math.PI) beta += 2 * Math.PI;
     // accelerazioni (dalla differenza con il fotogramma prima)
@@ -221,25 +229,24 @@ export class Analysis {
       }
     }
     const deg = r => (r * 180 / Math.PI).toFixed(1) + '°';
+    const hex = c => '#' + c.toString(16).padStart(6, '0');
     const bar = (v, c) => `<span class="anaBar"><i style="width:${Math.min(100, Math.max(0, v * 100))}%;background:${c}"></i></span>`;
-    const rows = [0, 1, 2, 3].map(i => {
-      const q = o + P + i * W, s = this.wheelState(q), hex = '#' + s.c.toString(16).padStart(6, '0');
-      return `<div class="anaW"><b>${WHEEL_NAME[i]}</b><span class="anaSt" style="color:${hex}">${s.st}${s.tc ? ' · TC' : ''}</span>
-        <div>grip usato ${bar(s.use, hex)} ${Math.round(s.use * 100)} %</div>
-        <div>carico <b>${Math.round(d[q + 1] / G)} kg</b> · deriva <b>${deg(d[q + 2])}</b> · slittamento <b>${(d[q + 3] * 100).toFixed(0)} %</b></div>
-        <div>forza <b>${(Math.hypot(d[q + 4], d[q + 5]) / 1000).toFixed(1)}</b> / ${(d[q + 6] / 1000).toFixed(1)} kN · ${SURF_NAME[d[q + 7]] || '?'} · sosp. ${(d[q] * 100).toFixed(1)} cm</div>
-        ${d[q + 11] > 0.03 ? `<div class="anaDirt">🟫 SPORCA ${Math.round(d[q + 11] * 100)} %${d[q + 7] <= 2 || d[q + 7] === 7 ? ` · grip −${Math.round(d[q + 11] * 22)} %` : ''}</div>` : ''}</div>`;
-    }).join('');
-    side.innerHTML = `<div class="anaCarStats">
-        <div><span>VELOCITÀ</span><b>${(v * 3.6).toFixed(0)} km/h</b></div>
-        <div><span>DERIVA</span><b>${deg(beta)}</b></div>
-        <div><span>IMBARDATA</span><b>${deg(d[o + 10])}/s</b></div>
-        <div><span>G LATERALE</span><b>${ay.toFixed(2)}</b></div>
-        <div><span>G LONGIT.</span><b>${ax.toFixed(2)}</b></div>
-        <div><span>STERZO RUOTE</span><b>${deg(d[o + 6])}</b></div>
-      </div>${d[o + 17] !== 9 ? '<div class="anaTumble">⚠ IN VOLO / RIBALTAMENTO · fisica libera 3D</div>' : ''}
-      <div class="anaInputs"><span>GAS ${bar(d[o + 11], '#2ee66b')}</span><span>FRENO ${bar(d[o + 12], '#ff3b3b')}</span><span>VOLANTE ${bar(0.5 + d[o + 13] / 2, '#37b6ff')}</span></div>
-      ${rows}`;
+    const SHORT = { 'ADERENTE': 'OK', 'AL LIMITE': 'LIMITE', 'SCIVOLA': 'SCIVOLA', 'BLOCCATA': 'BLOCC.', 'PATTINA': 'PATTINA', 'IN ARIA': 'ARIA' };
+    // mini vettura vista dall'alto: le quattro gomme colorate (tocca una gomma per i suoi dati)
+    const wb = i => { const q = o + P + i * W, s = this.wheelState(q), dirt = d[q + 11];
+      return `<button data-a="w${i}" class="acW${this.selW === i ? ' sel' : ''}" style="border-color:${hex(s.c)};color:${hex(s.c)}"><b>${Math.round(s.use * 100)}%</b><small>${SHORT[s.st] || s.st}${dirt > 0.03 ? ' 🟫' : ''}</small></button>`; };
+    let det = '';
+    if (this.selW != null) {
+      const i = this.selW, q = o + P + i * W, s = this.wheelState(q), dirt = d[q + 11];
+      det = `<div class="acDet"><b>${WHEEL_NAME[i]}</b> <span style="color:${hex(s.c)}">${s.st}${s.tc ? ' · TC' : ''}</span><br>
+        carico <b>${Math.round(d[q + 1] / G)} kg</b> · deriva <b>${deg(d[q + 2])}</b> · slitt. <b>${(d[q + 3] * 100).toFixed(0)}%</b><br>
+        forza <b>${(Math.hypot(d[q + 4], d[q + 5]) / 1000).toFixed(1)}</b>/${(d[q + 6] / 1000).toFixed(1)} kN · ${SURF_NAME[d[q + 7]] || '?'} · sosp. ${(d[q] * 100).toFixed(1)} cm
+        ${dirt > 0.03 ? `<br><span class="anaDirt">🟫 sporca ${Math.round(dirt * 100)}%${d[q + 7] <= 2 || d[q + 7] === 7 ? ` · grip −${Math.round(dirt * 22)}%` : ''}</span>` : ''}</div>`;
+    }
+    side.innerHTML = `<div class="acHead"><b>${(v * 3.6).toFixed(0)}</b> km/h · deriva <b>${deg(beta)}</b> · G <b>${ay.toFixed(1)}</b>/<b>${ax.toFixed(1)}</b></div>
+      ${d[o + 17] !== 9 ? '<div class="anaTumble">⚠ IN VOLO / RIBALTAMENTO</div>' : ''}
+      <div class="acIn"><span>GAS ${bar(d[o + 11], '#2ee66b')}</span><span>FRENO ${bar(d[o + 12], '#ff3b3b')}</span><span>STERZO ${bar(0.5 + d[o + 13] / 2, '#37b6ff')}</span></div>
+      <div class="acCar">${wb(0)}${wb(1)}<i class="acBody"></i>${wb(2)}${wb(3)}</div>${det}`;
   }
   drawGraph() {
     const cv = this.ui.querySelector('#anaGraph'), g = cv.getContext('2d'), S = this.S, d = S.data, k = this.target, Wd = cv.width, H = cv.height;
