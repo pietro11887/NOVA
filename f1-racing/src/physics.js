@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=294';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=294';
-import { SURF, SURF_PROPS } from './track.js?v=294';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=295';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=295';
+import { SURF, SURF_PROPS } from './track.js?v=295';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -367,7 +367,8 @@ export class CarPhysics {
     this.throttleOut = throttle;
 
     // --- aerodinamica ---
-    const q = 0.5 * RHO * vxl * vxl;
+    // carico solo andando avanti (prima contava anche all'indietro); la resistenza dell'aria in tutti e due i versi
+    const qd = 0.5 * RHO * vxl * vxl, q = vxl > -5 ? qd : 0;
     const fwD = (dmg.fwL + dmg.fwR) / 2 * dfx;
     const floorL = 1 - 0.3 * dmg.floor * dfx;
     // ala anteriore asimmetrica: il lato rotto perde carico e la vettura tira da una parte
@@ -375,11 +376,17 @@ export class CarPhysics {
     const fan = this.fanDown || 0;
     const fBase = q * this.ClA * this.aeroBalance * this.downMul * this.downMulF * floorL * 0.5 + fan * 0.45 * 0.5;
     const downFL = fBase * (1 - 0.7 * dmg.fwL * dfx), downFR = fBase * (1 - 0.7 * dmg.fwR * dfx);
-    const downF = downFL + downFR;
-    const downR = q * this.ClA * (1 - this.aeroBalance) * (1 - 0.7 * dmg.rw * dfx) * this.downMul * floorL + fan * 0.55;
+    let downF = downFL + downFR;
+    let downR = q * this.ClA * (1 - this.aeroBalance) * (1 - 0.7 * dmg.rw * dfx) * this.downMul * floorL + fan * 0.55;
+    // all'indietro (dopo un testacoda) l'aria entra sotto il fondo dal diffusore e solleva la vettura, soprattutto
+    // dietro: più carico ha la vettura andando avanti, più si solleva (F1, prototipi: come la Mercedes a Le Mans '99)
+    if (vxl < -15 && !this.spec.moto) {
+      const lift = qd * Math.max(0.3, 0.8 * this.ClA) * Math.min(1, (-vxl - 15) / 15);
+      downF -= 0.3 * lift; downR -= 0.7 * lift;
+    }
     // (i cavalli in più dei bot forti servono ad accelerare, non a superare la tua velocità massima:
     //  la resistenza cresce con loro, così in fondo al rettilineo si arriva alla stessa velocità)
-    const drag = q * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD) * this.dragMul * Math.max(1, this.powerScale);
+    const drag = qd * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD) * this.dragMul * Math.max(1, this.powerScale);
     // moto: oltre ~1 g di spinta la ruota davanti si alza (l'anti-impennata taglia la coppia)
     this.wheelie = 0;
     if (this.spec.moto && driveForce > 0) {
@@ -625,7 +632,8 @@ export class CarPhysics {
       const rollLim = 0.8 * Math.atan(this.tw / this.h), pitchLim = 0.8 * Math.atan(Math.min(this.a, this.b) / this.h);
       const rolling = Math.abs(relR) > rollLim && this.rollRate * Math.sign(relR) > 0.5;
       const flipping = Math.abs(relP) > pitchLim && this.pitchRate * Math.sign(relP) > 0.5;
-      if (rolling || flipping || (air && (Math.abs(this.rollRate) > 2.5 || Math.abs(this.pitchRate) > 2.5))) { this.enterTumble(); return; }
+      const liftOff = vxl < -15 && W4[2].fz + W4[3].fz <= 0 && relP < -0.25;     // andando all'indietro: il posteriore si solleva per l'aria
+      if (rolling || flipping || liftOff || (air && (Math.abs(this.rollRate) > 2.5 || Math.abs(this.pitchRate) > 2.5))) { this.enterTumble(); return; }
     }
     // limiti di sicurezza (la vettura non si ribalta in questo modello)
     // (prima di arrivarci, se la vettura si sta davvero ribaltando, se ne occupa la fisica libera)
@@ -705,6 +713,17 @@ export class CarPhysics {
     // aria: un po' di resistenza
     const v2 = this.vx * this.vx + this.vy * this.vy + this.vz * this.vz, vv = Math.sqrt(v2), dr = 0.5 * 1.225 * this.CdA * 1.4 * vv;
     Fx -= dr * this.vx; Fy -= dr * this.vy; Fz -= dr * this.vz;
+    // andando all'indietro (dritta) l'aria sotto il fondo la solleva dalla parte del diffusore: si impenna e si ribalta
+    {
+      const fw = qRot(q, [1, 0, 0]), up = qRot(q, [0, 1, 0]), along = vv > 1 ? (fw[0] * this.vx + fw[1] * this.vy + fw[2] * this.vz) / vv : 0;
+      T.back = along < -0.5 && vv > 15;
+      if (along < -0.5 && up[1] > 0.3 && !this.spec.moto) {
+        // (più si alza il posteriore, più fondo prende l'aria: la spinta non cala finché la vettura non è di taglio)
+        const L = 0.5 * 1.225 * v2 * Math.max(0.3, 0.8 * this.ClA) * along * along * Math.min(1, up[1] * 1.6);
+        const r = qRot(q, [-this.b * 0.8, 0, 0]), tq = cross(r, [0, L, 0]);
+        Fy += L; tqx += tq[0]; tqy += tq[1]; tqz += tq[2];
+      }
+    }
     this.vx += Fx / m * dt; this.vy += Fy / m * dt; this.vz += Fz / m * dt;
     this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
     // rotazione: inerzia nel riferimento della vettura (rollio, imbardata, beccheggio)
@@ -739,7 +758,11 @@ export class CarPhysics {
     const still = vv < 0.8 && Math.hypot(w[0], w[1], w[2]) < 0.8;
     T.rest = still ? T.rest + dt : 0;
     const up = qRot(q, [0, 1, 0]);
-    if (T.rest > 0.5 && up[1] > 0.8) {
+    // atterrata dritta sulle ruote (anche in movimento): si torna alla guida normale
+    const C4 = this.boxCorners(); let low = 0;
+    for (let i = 0; i < 8; i++) if (T.touch[i] && C4[i][1] < 0) low++;
+    const landed = T.t > 0.3 && !T.back && up[1] > 0.92 && low >= 2 && Math.hypot(w[0], w[1], w[2]) < 1.5 && Math.abs(this.vy) < 3;
+    if ((T.rest > 0.5 && up[1] > 0.8) || landed) {
       // di nuovo sulle ruote: si riparte (con i danni)
       this.tumble = null;
       this.roll = 0; this.pitch = 0; this.rollRate = 0; this.pitchRate = 0;
