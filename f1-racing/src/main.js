@@ -1,41 +1,43 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=290';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=290';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=290';
+import { Track, SURF } from './track.js?v=291';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=291';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=291';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=290';
-import { BakuScenery } from './sceneryBaku.js?v=290';
-import { SpaScenery } from './scenerySpa.js?v=290';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=290';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=290';
-import { SafetyCar } from './safetyCar.js?v=290';
-import { CarPhysics } from './physics.js?v=290';
+import { Scenery, ENV } from './scenery.js?v=291';
+import { BakuScenery } from './sceneryBaku.js?v=291';
+import { SpaScenery } from './scenerySpa.js?v=291';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=291';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=291';
+import { SafetyCar } from './safetyCar.js?v=291';
+import { CarPhysics } from './physics.js?v=291';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=290';
-import { WallMarks } from './wallMarks.js?v=290';
+import { BakuFx } from './bakuFx.js?v=291';
+import { WallMarks } from './wallMarks.js?v=291';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=290';
+import { BlackBox } from './blackbox.js?v=e914a267';
+import { Analysis } from './analysis.js?v=291';
+import { Sound } from './audio.js?v=291';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=290';
-import { RacingLine } from './racingLine.js?v=290';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=290';
-import { Traffic, LANES } from './traffic.js?v=290';
-import { CityTraffic } from './cityTraffic.js?v=290';
-import { CityLife, mergeStatic } from './cityLife.js?v=290';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=291';
+import { RacingLine } from './racingLine.js?v=291';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=291';
+import { Traffic, LANES } from './traffic.js?v=291';
+import { CityTraffic } from './cityTraffic.js?v=291';
+import { CityLife, mergeStatic } from './cityLife.js?v=291';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=290';
-import { PitCrew } from './pitCrew.js?v=290';
-import { buildGrassTufts } from './grassTufts.js?v=290';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=290';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=290';
-import { COMPOUNDS } from './physics.js?v=290';
-import { AIDriver } from './ai.js?v=290';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=290';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=290';
+import { PitLane, PitStop } from './pit.js?v=291';
+import { PitCrew } from './pitCrew.js?v=291';
+import { buildGrassTufts } from './grassTufts.js?v=291';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=291';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=291';
+import { COMPOUNDS } from './physics.js?v=291';
+import { AIDriver } from './ai.js?v=291';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=291';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=291';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -68,7 +70,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=290';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=291';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -294,7 +296,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=290'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=291'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -302,7 +304,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=290`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=291`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -470,7 +472,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v290 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v291 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -1315,8 +1317,22 @@ function updateCarVisual(dt) { updateModel(car, phys, dt); }
 // (o col pulsante dei fari sul telefono)
 let popManual = null;
 const popAuto = () => SUNSET || NIGHT || WX.rain > 0.2;
+// le ruote della fisica nello stesso punto di quelle del modello: passo e carreggiate presi dal modello 3D
+// (stessa distribuzione dei pesi), e il modello spostato in avanti/indietro perché il baricentro coincida
+function fitPhysToModel(phys, m) {
+  m.fitPhys = phys;
+  if (!phys.setWheelbase || !m.wheels || m.wheels.length < 4 || m.wheels.some(w => w.fake) || !m.body) return;
+  const S = m.scale || 1, P = m.wheels.map(w => w.pivot.position);
+  const vF = (P[0].x + P[1].x) / 2 * S, vR = (P[2].x + P[3].x) / 2 * S, L = vF - vR;
+  const twF = (Math.abs(P[0].z) + Math.abs(P[1].z)) / 2 * S, twR = (Math.abs(P[2].z) + Math.abs(P[3].z)) / 2 * S;
+  const L0 = phys.a + phys.b;
+  if (!(L > L0 * 0.75 && L < L0 * 1.3) || !(twF > 0.2 && twR > 0.2)) return;     // (modello strano: si lascia com'era)
+  phys.setWheelbase(L); phys.setTracks(twF, twR);
+  m.body.position.x = phys.a - vF;
+}
 function updateModel(car, phys, dt) {
   const r = car.root;
+  if (car.fitPhys !== phys) fitPhysToModel(phys, car);
   if (car.popup) {
     const up = car.isMine && popManual != null ? popManual : popAuto();
     const tgt = up ? 0 : POPUP_DOWN, pr = car.popup.rotation;
@@ -3054,6 +3070,43 @@ $('pauseReplay').addEventListener('click', () => {
   rpUi();
 });
 
+// ---------------- scatola nera e analisi degli incidenti
+// Gli ultimi 20 secondi di tutte le vetture (60 fotogrammi al secondo, con i dati di ogni gomma);
+// dalla pausa: 🔍 ANALISI, si rivede fotogramma per fotogramma con forze, grip e urti.
+var bbox = null, ana = null;
+function bbTick(dt) {
+  const key = race || phys;
+  if (!bbox || bbox.key !== key) {
+    if (bbox) bbox.dispose();
+    bbox = new BlackBox(race ? race.cars.map(c => ({ phys: c.phys, name: c.name, color: c.color, isPlayer: !!c.isPlayer, get gone() { return !!c.gone; } }))
+      : [{ phys, name: 'TU', color: 0xff8a1c, isPlayer: true }], key);
+  }
+  bbox.tick(dt);
+}
+$('pauseAna').addEventListener('click', () => {
+  if (!bbox || mode !== 'pause') return;
+  const models = race ? race.cars.map(c => (c.isPlayer ? car : c.model)) : [car];
+  const keep = [...models, sc && sc.model].filter(Boolean).map(m => ({ m, p: m.root.position.clone(), q: m.root.quaternion.clone(), v: m.root.visible }));
+  const camKeep = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+  const S = bbox.snapshot();
+  $('pause').classList.add('hidden'); $('hud').classList.add('hidden');
+  document.body.classList.add('anaMode');
+  hideCockpit();
+  if (car.helmet) car.helmet.forEach(h => h.visible = true);
+  mode = 'analysis';
+  ana = new Analysis({ S, models, scene, camera, canvas, pose: (m, fp) => updateModel(m, fp, 0), target: Math.max(0, S.cars.findIndex(c => c.isPlayer)),
+    onExit: () => {
+      ana = null;
+      document.body.classList.remove('anaMode');
+      for (const k of keep) { k.m.root.position.copy(k.p); k.m.root.quaternion.copy(k.q); k.m.root.visible = k.v; }
+      for (const m of models) if (m) { const c = race ? race.cars.find(x => (x.isPlayer ? car : x.model) === m) : null; updateModel(m, c ? c.phys : phys, 0); }
+      camera.position.copy(camKeep.p); camera.quaternion.copy(camKeep.q); camera.fov = camKeep.fov; camera.updateProjectionMatrix();
+      camState.init = false;
+      mode = 'pause';
+      $('hud').classList.remove('hidden'); $('pause').classList.remove('hidden');
+    } });
+});
+
 // ---------------- flashback: fino a 10 secondi indietro, poi si riparte da lì
 let fbSnaps = [], fbNext = 0;
 const fbExtra = () => ({ stew, simTime, lap, laps, lastLap, dnfTimer, lastPos, lastFeed, resultsTimer, lastLapWarned, scPlayerIdx, scPassT, sessBest, secHold, rsec, arcOffT, radioSaid, retired: [...retiredSeen] });
@@ -3092,6 +3145,7 @@ $('rpFlash').addEventListener('click', () => {
   fbSnaps = fbSnaps.filter(x => x.t <= S.t); fbNext = S.t + FB_EVERY;
   // il replay riprende da questo istante
   if (recorder) { recorder.frames = recorder.frames.filter(f => f[0] <= S.t); recorder.next = S.t; recorder.stopped = false; }
+  if (bbox) { bbox.dispose(); bbox = null; }      // (la scatola nera riparte da qui)
   for (const c of race.cars) { c.gone = !!c.gone; if (c.model) { setTyreColor(c.model, c.phys.compound); updateModel(c.model, c.phys, 0); } }
   setTyreColor(car, phys.compound);
   updateCarVisual(0);
@@ -4271,6 +4325,7 @@ function togglePause(on) {
     $('pause').classList.remove('hidden');
     $('carStatus').innerHTML = carStatusHtml();
     $('pauseReplay').classList.toggle('hidden', !(race && recorder && recorder.frames.length > HZ_MIN));
+    $('pauseAna').classList.toggle('hidden', !(bbox && bbox.count > 60));
     $('pauseFlash').classList.toggle('hidden', !fbAvailable());
     $('retireBtn').classList.toggle('hidden', !canRetire());
     if (race && !quali) $('lapList').innerHTML = `<div class="resTable">${standingsHtml(false)}</div>`;
@@ -4867,14 +4922,15 @@ var physBase = null;
 function applyTune() {
   if (!phys) return null;
   const B = physBase && physBase.p === phys ? physBase : (physBase = { p: phys, spec: phys.spec, torque: phys.peakTorque, rpm: phys.maxRpm, mass: phys.baseMass, mu: phys.mu, rear: phys.rearGrip,
-    ClA: phys.ClA, aeroF: phys.aeroBalance, CdA: phys.CdA, brake: phys.maxBrakeForce, gears: phys.gears.slice(), bias: phys.brakeBias, a: phys.a, b: phys.b,
+    ClA: phys.ClA, aeroF: phys.aeroBalance, CdA: phys.CdA, brake: phys.maxBrakeForce, gears: phys.gears.slice(), bias: phys.brakeBias,
     Iz: phys.Iz, Ip: phys.Ipitch, Ir: phys.Iroll, k: phys.springK, c: phys.damperC, arb: phys.arbK.slice() });
   const t = activeTune();
   const restore = () => {
     Object.assign(phys, { spec: B.spec, peakTorque: B.torque, maxRpm: B.rpm, rpmK: B.rpm / 12500, baseMass: B.mass, mu: B.mu, rearGrip: B.rear, ClA: B.ClA, aeroBalance: B.aeroF,
-      CdA: B.CdA, maxBrakeForce: B.brake, gears: B.gears.slice(), brakeBias: B.bias, a: B.a, b: B.b, Iz: B.Iz, Ipitch: B.Ip, Iroll: B.Ir, springK: B.k, damperC: B.c, arbK: B.arb.slice() });
+      CdA: B.CdA, maxBrakeForce: B.brake, gears: B.gears.slice(), brakeBias: B.bias, Iz: B.Iz, Ipitch: B.Ip, Iroll: B.Ir, springK: B.k, damperC: B.c, arbK: B.arb.slice() });
   };
   restore();
+  phys.setWheelbase(phys.a + phys.b, phys.frontW0);
   if (t) {
     const D = tuneDefaults(t.cls), mr = t.mass / B.mass, sk = mr * t.susp / 100;
     // potenza: la coppia cresce con i CV; con più giri la stessa coppia dà più potenza
@@ -4884,8 +4940,7 @@ function applyTune() {
     phys.Iz = B.Iz * mr; phys.Ipitch = B.Ip * mr; phys.Iroll = B.Ir * mr;
     phys.springK = B.k * sk; phys.damperC = B.c * sk; phys.arbK = B.arb.map(v => v * sk);
     // distribuzione dei pesi: si sposta il baricentro tra i due assi
-    const L = B.a + B.b; phys.b = L * Math.max(0.05, Math.min(0.95, t.front / 100)); phys.a = L - phys.b;
-    phys.wheels.forEach((w, i) => { w.x = i < 2 ? phys.a : -phys.b; });
+    phys.setWheelbase(phys.a + phys.b, Math.max(0.05, Math.min(0.95, t.front / 100)));
     phys.mu = t.mu; phys.rearGrip = t.rear / 100;
     phys.ClA = t.down / DOWN_K(); phys.aeroBalance = t.aeroF / 100; phys.CdA = t.cda;
     phys.maxBrakeForce = t.brakeKN * 1000; phys.brakeBias = t.bias / 100;
@@ -5186,7 +5241,7 @@ function frame(now) {
     // sugli schermi da 75/120/144 Hz si alternavano 1 e 2 passi e la vettura avanzava a scatti.
     const n = Math.min(40, Math.max(1, Math.round(acc / DT)));
     const h = Math.min(1 / 150, acc / n);
-    for (; steps < n; steps++) physicsStep(inp, h);
+    for (; steps < n; steps++) { physicsStep(inp, h); bbTick(h); }      // (scatola nera: 60 fotogrammi al secondo del tempo di gioco)
     acc = 0;
     checkDetachments();
     if (quali) qualiTick();
@@ -5215,6 +5270,7 @@ function frame(now) {
   }
 
   if (mode === 'replay') replayFrame(dt);
+  else if (mode === 'analysis') { if (ana) ana.update(dt); }
   else if (mode !== 'pause') {
     const live = mode === 'race' || !!attract;
     updateCarVisual(live ? dt : 0);
@@ -5238,7 +5294,7 @@ function frame(now) {
     if (pitCrew) pitCrew.update(mode === 'menu' ? null : race || (trialCar && { pitLane, cars: [trialCar] }), camera, dt);
     updateAudio(dt);
   }
-  if (mode !== 'menu' && mode !== 'replay' && mode !== 'intro') updateHud(dt);
+  if (mode !== 'menu' && mode !== 'replay' && mode !== 'intro' && mode !== 'analysis') updateHud(dt);
   updateTouchSteer();
 
   // l'ombra segue la vettura (nel menu: quella inquadrata). La posizione è "agganciata" ai pixel della
@@ -5251,7 +5307,7 @@ function frame(now) {
   shadowTick++;
   const shadowNow = !perfSlow || shadowTick % 2 === 0;
   if (shadowNow) {
-    const fp = mode === 'replay' && rp ? rp.focus : attract && attract.shot ? attract.shot.car.phys : phys;
+    const fp = mode === 'analysis' && ana ? ana.focus() : mode === 'replay' && rp ? rp.focus : attract && attract.shot ? attract.shot.car.phys : phys;
     const texel = (2 * SHR) / shadowSize;
     sunTmp.set(fp.x, fp.y, fp.z);
     // coordinate nel piano della luce, arrotondate a un pixel della mappa

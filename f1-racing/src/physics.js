@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=290';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=290';
-import { SURF, SURF_PROPS } from './track.js?v=290';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=291';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=291';
+import { SURF, SURF_PROPS } from './track.js?v=291';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -125,12 +125,24 @@ export class CarPhysics {
       ...w, fz: 0, comp: 0, ground: 0, groundRaw: 0, surf: SURF.ROAD, slide: 0, spin: 0,
       lock: false, spinning: false, pr: {}, sf: {}, slipAngle: 0, onKerb: false,
     }));
+    this.frontW0 = this.frontW = this.b / (this.a + this.b);     // quota del peso sull'asse anteriore
     this.prCG = {};
     this.listeners = { impact: [], crash: [] };
     this.reset(this.track.count - 4, 0);
   }
 
   on(ev, fn) { this.listeners[ev].push(fn); }
+
+  // geometria delle ruote: passo (m) e quota del peso davanti; carreggiate (metà, m) davanti e dietro.
+  // Si adatta al modello 3D della vettura, così le ruote della fisica sono esattamente quelle che si vedono.
+  setWheelbase(L, fw = this.frontW) {
+    this.frontW = fw; this.b = L * fw; this.a = L - this.b;
+    this.wheels.forEach((w, i) => { w.x = i < 2 ? this.a : -this.b; });
+  }
+  setTracks(twF, twR) {
+    this.tw = (twF + twR) / 2;
+    this.wheels.forEach((w, i) => { w.y = (i % 2 === 0 ? -1 : 1) * (i < 2 ? twF : twR); });
+  }
 
   reset(index, lateral = 0, keepDamage = false) {
     const s = this.track.samples[(index + this.track.count) % this.track.count];
@@ -229,6 +241,7 @@ export class CarPhysics {
   }
 
   step(dt, inp) {
+    this.inSteer = inp.steer || 0; this.inThrottle = inp.throttle || 0; this.inBrake = inp.brake || 0;   // comandi (scatola nera)
     if (this.spec.moto && this.crashT > 0) { this.crashStep(dt); return; }
     // la benzina si consuma: la vettura si alleggerisce durante la gara
     this.fuel = Math.max(0, this.fuel - dt * (0.004 + 0.05 * Math.max(0, inp.throttle)) * (this.rpm / 12000 / this.rpmK) * (this.spec.fuelUse ?? 1));
@@ -512,6 +525,9 @@ export class CarPhysics {
       w.temp += (power / this.spec.heat.slide + this.spec.heat.roll * speed * Math.pow(Math.max(0, load) / 3000, 0.25) - (w.temp - 28 + 14 * WX.wet) * (0.02 + 0.0006 * speed) * (1 + 0.7 * WX.wet)) * dt;
       w.wear = Math.min(1, w.wear + power * dt * 4.6e-8 * COMPOUNDS[this.compound].wear * (A ? ARCADE.wear : 1) * (w.temp > COMPOUNDS[this.compound].tMax + 6 ? 2 : 1) * (COMPOUNDS[this.compound].wet && WX.wet < 0.3 ? 3 : 1));
       if (w.lock && speed > 12 && !A) w.flat = Math.min(1, w.flat + dt * 0.12);   // spiattellamento
+      // per l'analisi degli incidenti (scatola nera): quello che la gomma "sente" in questo istante
+      // (sg: slittamento combinato; oltre ~0,117 si è passato il picco della curva della gomma e si scivola)
+      w.slipRatio = kap; w.fx = fxOut; w.fy = fyOut; w.fmax = load > 0 ? Fmax : 0; w.sg = Math.hypot(kap, alpha);
 
       const bx = fxOut * cd - fyOut * sd;
       const by = fxOut * sd + fyOut * cd;

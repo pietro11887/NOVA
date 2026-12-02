@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=290';
-import { SpaScenery } from './scenerySpa.js?v=290';
-import { TRACK, bankAt } from './trackData.js?v=290';
+import * as tex from './textures.js?v=291';
+import { SpaScenery } from './scenerySpa.js?v=291';
+import { TRACK, bankAt } from './trackData.js?v=291';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=290';
-import { ENV } from './scenery.js?v=290';
+import { buildTrees } from './trees.js?v=291';
+import { ENV } from './scenery.js?v=291';
 import { landmarkSkip } from './landmarks.js?v=92cc6020';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
