@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=291';
+import { CarPhysics } from './physics.js?v=292';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=291';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=291';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=291';
-import { PitStop } from './pit.js?v=291';
-import { PIT, TRACK } from './trackData.js?v=291';
+import { AIDriver } from './ai.js?v=292';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=292';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=292';
+import { PitStop } from './pit.js?v=292';
+import { PIT, TRACK } from './trackData.js?v=292';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=291';
+import { TEAMS } from './f1Teams.js?v=292';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -411,7 +411,8 @@ export class Race {
       // un solo contatto per coppia: la coppia di cerchi più compenetrata
       // (prima ogni coppia applicava il suo urto e un tocco valeva 2-3 urti)
       let best = null;
-      for (const [ax, ar] of circlesOf(A.spec || SPEC)) for (const [bx, br] of circlesOf(B.spec || SPEC)) {
+      // (forma presa dal modello 3D di ogni vettura, se c'è)
+      for (const [ax, ar] of (A.circles || circlesOf(A.spec || SPEC))) for (const [bx, br] of (B.circles || circlesOf(B.spec || SPEC))) {
         const pax = A.x + Math.cos(A.yaw) * ax, paz = A.z + Math.sin(A.yaw) * ax;
         const pbx = B.x + Math.cos(B.yaw) * bx, pbz = B.z + Math.sin(B.yaw) * bx;
         const nx = pbx - pax, nz = pbz - paz;
@@ -471,6 +472,23 @@ export class Race {
         else log[other.slot] = { t: this.t, dv };
         // urto subito dalla sua vettura, come lo vedo io
         if (this.onNetHit) this.onNetHit({ k: 'hit', to: other.slot, from: (net > 0 ? cars[a] : cars[b]).slot, vx: +(ot.vx - pre.ox).toFixed(2), vz: +(ot.vz - pre.oz).toFixed(2), w: +(ot.yawRate - pre.ow).toFixed(3), imp: +impact.toFixed(2), part: partOf(ot, net > 0 ? bx : ax, cx, cz), x: +cx.toFixed(2), z: +cz.toFixed(2) });
+      }
+      // monoposto: ruota contro ruota. Se la ruota anteriore di una tocca la posteriore dell'altra, la gomma che
+      // gira fa da rampa e la vettura dietro decolla (come negli incidenti veri di Formula 1)
+      if (impact > 4 && A.spec && B.spec && A.spec.open && B.spec.open && !A.tumble && !B.tumble) {
+        // le due ruote più vicine (anteriore dell'una contro posteriore dell'altra): si toccano se sono più vicine di una gomma
+        const wpos = P => { const c = Math.cos(P.yaw), s = Math.sin(P.yaw); return P.wheels.map(w => [P.x + c * w.x - s * w.y, P.z + s * w.x + c * w.y]); };
+        const WA = wpos(A), WB = wpos(B);
+        let ia = -1, ib = -1, bd = 0.75;
+        for (let i = 0; i < 4; i++) for (let k2 = 0; k2 < 4; k2++) {
+          if ((i < 2) === (k2 < 2)) continue;
+          const d = Math.hypot(WA[i][0] - WB[k2][0], WA[i][1] - WB[k2][1]);
+          if (d < bd) { bd = d; ia = i; ib = k2; }
+        }
+        if (ia >= 0) {
+          const L = ia < 2 ? A : B, iw = ia < 2 ? ia : ib, k = Math.min(1, (impact - 4) / 14);
+          L.vy += 2.5 + 8 * k; L.pitchRate += 1.5 + 3.5 * k; L.rollRate += (iw % 2 === 0 ? 1 : -1) * (0.8 + 3 * k);
+        }
       }
       A.applyContactDamage(partOf(A, ax, cx, cz), impact);
       B.applyContactDamage(partOf(B, bx, cx, cz), impact);

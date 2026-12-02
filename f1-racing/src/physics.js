@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=291';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=291';
-import { SURF, SURF_PROPS } from './track.js?v=291';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=292';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=292';
+import { SURF, SURF_PROPS } from './track.js?v=292';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -56,6 +56,17 @@ export { tyreGrip };
 // Punti dello scafo usati per le collisioni: [x, y(destra), parte]
 // (coordinate del modello, moltiplicate per la scala visiva delle vetture)
 const hullOf = sp => sp._hull || (sp._hull = sp.hull.map(([x, y, part]) => [x * CAR_SCALE, y * CAR_SCALE, part]));
+// quaternioni [x, y, z, w] per la vettura che vola o si ribalta (coordinate del modello: x avanti, y su, z di lato)
+const qAxis = (ax, ay, az, a) => { const s = Math.sin(a / 2); return [ax * s, ay * s, az * s, Math.cos(a / 2)]; };
+const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qRot = (q, v) => {   // ruota il vettore v con il quaternione q
+  const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+};
+const qConj = q => [-q[0], -q[1], -q[2], q[3]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export { qRot };
 
 // Caratteristiche della vettura: monoposto con prestazioni da GT
 // (più pesante, meno potente, poco carico aerodinamico: staccate lunghe e scia che conta)
@@ -151,6 +162,7 @@ export class CarPhysics {
     this.vx = 0; this.vz = 0; this.yawRate = 0;
     this.y = s.y + this.h; this.vy = 0;
     this.pitch = 0; this.pitchRate = 0; this.roll = 0; this.rollRate = 0;
+    this.tumble = null;
     this.steer = 0;
     this.gear = 1; this.rpm = this.idleRpm; this.shiftTimer = 0; this.revTimer = 0;
     this.limiter = false;
@@ -168,10 +180,18 @@ export class CarPhysics {
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; }
     if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
     this.projectAll();
+    this.settle();
+  }
+  // posata sull'asfalto con la sua inclinazione (sopraelevate, salite): ogni ruota alla stessa compressione
+  settle() {
     let avg = 0;
     for (const w of this.wheels) { w.ground = w.pr.y + w.sf.h; avg += w.ground / 4; }
+    const W4 = this.wheels;
+    this.pitch = Math.atan2((W4[0].ground + W4[1].ground) / 2 - (W4[2].ground + W4[3].ground) / 2, this.a + this.b);
+    this.roll = Math.atan2((W4[0].ground + W4[2].ground) / 2 - (W4[1].ground + W4[3].ground) / 2, 2 * this.tw);
+    if (this.spec.moto || !(Math.abs(this.pitch) < 0.5 && Math.abs(this.roll) < 0.7)) { this.pitch = 0; this.roll = 0; }      // (terreno strano: dritta; la moto si rimette sempre dritta)
     this.y = avg + this.h;
-    for (const w of this.wheels) w.comp = w.ground + this.h + 0.013 - this.y;
+    for (const w of this.wheels) { w.comp = w.ground + this.h + 0.013 - (this.y + w.x * this.pitch - w.y * this.roll); w.groundInit = true; }
   }
 
   // rimette la vettura in un punto qualsiasi (città: in strada, nella direzione indicata)
@@ -179,10 +199,7 @@ export class CarPhysics {
     this.reset(this.prCG.i ?? 0, 0, keepDamage);
     this.x = x; this.z = z; this.yaw = yaw;
     this.projectAll();
-    let avg = 0;
-    for (const w of this.wheels) { w.ground = w.pr.y + w.sf.h; avg += w.ground / 4; }
-    this.y = avg + this.h;
-    for (const w of this.wheels) { w.comp = w.ground + this.h + 0.013 - this.y; w.groundInit = true; }
+    this.settle();
   }
 
   // gomme nuove (pit stop)
@@ -243,6 +260,7 @@ export class CarPhysics {
   step(dt, inp) {
     this.inSteer = inp.steer || 0; this.inThrottle = inp.throttle || 0; this.inBrake = inp.brake || 0;   // comandi (scatola nera)
     if (this.spec.moto && this.crashT > 0) { this.crashStep(dt); return; }
+    if (this.tumble) { this.tumbleStep(dt); return; }
     // la benzina si consuma: la vettura si alleggerisce durante la gara
     this.fuel = Math.max(0, this.fuel - dt * (0.004 + 0.05 * Math.max(0, inp.throttle)) * (this.rpm / 12000 / this.rpmK) * (this.spec.fuelUse ?? 1));
     this.mass = this.baseMass + this.fuel;
@@ -579,9 +597,26 @@ export class CarPhysics {
     this.rollRate += rollM / this.Iroll * dt;
     this.pitch += this.pitchRate * dt;
     this.roll += this.rollRate * dt;
+    // ribaltamento o volo: inclinata troppo rispetto al terreno sotto le ruote (non rispetto al mondo:
+    // le sopraelevate di Daytona sono inclinate di 31°), oppure in aria che ruota: da qui fisica libera in 3D
+    if (!this.spec.moto && !this.inPit && !this.noTumble) {
+      const W4 = this.wheels, gF = (W4[0].ground + W4[1].ground) / 2, gR = (W4[2].ground + W4[3].ground) / 2;
+      const gPitch = Math.atan2(gF - gR, this.a + this.b), gRoll = Math.atan2((W4[0].ground + W4[2].ground) / 2 - (W4[1].ground + W4[3].ground) / 2, 2 * this.tw);
+      const relR = this.roll - gRoll, relP = this.pitch - gPitch;
+      // (e solo se l'inclinazione sta ancora crescendo: una vettura rimessa in pista ferma su una salita ripida non si ribalta)
+      const air = sumFz <= 0 && this.y - Math.max(gF, gR) - this.h > 1.0;
+      // soglia fisica: il ribaltamento comincia quando il baricentro passa oltre la linea delle ruote
+      // (angolo = arcotangente di carreggiata / altezza del baricentro; prima di lì la vettura ricade sulle ruote)
+      const rollLim = 0.8 * Math.atan(this.tw / this.h), pitchLim = 0.8 * Math.atan(Math.min(this.a, this.b) / this.h);
+      const rolling = Math.abs(relR) > rollLim && this.rollRate * Math.sign(relR) > 0.5;
+      const flipping = Math.abs(relP) > pitchLim && this.pitchRate * Math.sign(relP) > 0.5;
+      if (rolling || flipping || (air && (Math.abs(this.rollRate) > 2.5 || Math.abs(this.pitchRate) > 2.5))) { this.enterTumble(); return; }
+    }
     // limiti di sicurezza (la vettura non si ribalta in questo modello)
-    this.pitch = Math.max(-0.35, Math.min(0.35, this.pitch));
-    this.roll = Math.max(-0.7, Math.min(0.7, this.roll));   // (ovali: Daytona è inclinata di 31°)
+    // (prima di arrivarci, se la vettura si sta davvero ribaltando, se ne occupa la fisica libera)
+    const pL = this.spec.moto ? 0.35 : 0.8 * Math.atan(Math.min(this.a, this.b) / this.h) + 0.15, rL = this.spec.moto ? 0.7 : 0.8 * Math.atan(this.tw / this.h) + 0.6;
+    this.pitch = Math.max(-pL, Math.min(pL, this.pitch));
+    this.roll = Math.max(-rL, Math.min(rL, this.roll));   // (ovali: Daytona è inclinata di 31°: il limite è sul mondo, la soglia sul terreno)
     // non si può affondare nel terreno
     // e le sospensioni hanno un fine corsa rigido: anche con carichi enormi (auto modificate nel garage,
     // sopraelevate di Daytona) nessun angolo della vettura scende più di 9 cm sotto l'altezza normale
@@ -592,6 +627,114 @@ export class CarPhysics {
     this.collide(dt);
     this.wheelSpinAngle += 0; // gestito dalla grafica
     if (this.spec.moto) this.motoStep(dt);
+  }
+
+  // ---------------- fisica libera: la vettura vola, si ribalta, rotola
+  // Corpo rigido in 3D (posizione, velocità, orientamento, rotazione) con gli spigoli della scocca che toccano
+  // asfalto e muri (molla + smorzatore + attrito). Quando si ferma sulle ruote si torna alla guida normale;
+  // se resta capovolta, dopo qualche secondo si viene rimessi in pista.
+  enterTumble() {
+    const q = qMul(qMul(qAxis(0, 1, 0, -this.yaw), qAxis(0, 0, 1, this.pitch)), qAxis(1, 0, 0, this.roll));
+    const ex = qRot(q, [1, 0, 0]), ez = qRot(q, [0, 0, 1]);
+    const w = [ex[0] * this.rollRate + ez[0] * this.pitchRate, -this.yawRate + ex[1] * this.rollRate + ez[1] * this.pitchRate, ex[2] * this.rollRate + ez[2] * this.pitchRate];
+    this.tumble = { q, w, t: 0, rest: 0, touch: new Uint8Array(8) };
+    for (const wh of this.wheels) { wh.fz = 0; wh.slide = 0; wh.spin *= 0.98; }
+    for (const fn of this.listeners.crash) fn({ tumble: true });
+  }
+  // spigoli della scocca (dal modello 3D, se c'è) rispetto al baricentro
+  boxCorners() {
+    if (this._box && this._boxFor === this.box) return this._box;
+    const H = hullOf(this.spec);
+    const B = this.box || { x0: Math.min(...H.map(h => h[0])), x1: Math.max(...H.map(h => h[0])), hw: Math.max(...H.map(h => Math.abs(h[1]))), y0: -this.h + 0.06, y1: 1.0 - this.h };
+    const c = [];
+    for (const x of [B.x0, B.x1]) for (const y of [B.y0, B.y1]) for (const z of [-B.hw, B.hw]) c.push([x, y, z]);
+    this._boxFor = this.box; return (this._box = c);
+  }
+  tumbleStep(dt) {
+    const T = this.tumble, m = this.mass, q = T.q, w = T.w, C = this.boxCorners();
+    const k = m * 150, c = 2 * Math.sqrt(k * m / 4) * 1.1, kW = m * 120;     // (smorzamento oltre il critico: la scocca non rimbalza come una palla)
+    let Fx = 0, Fy = -m * G, Fz = 0, tqx = 0, tqy = 0, tqz = 0;
+    const pr = this._tpr || (this._tpr = {});
+    let ground = -Infinity, hitMax = 0, hitAt = null, nTouch = 0;
+    for (let i = 0; i < 8; i++) {
+      const r = qRot(q, C[i]), px = this.x + r[0], py = this.y + r[1], pz = this.z + r[2];
+      const vw = cross(w, r), vx = this.vx + vw[0], vy = this.vy + vw[1], vz = this.vz + vw[2];
+      this.track.project(px, pz, this.hint, pr, 6);
+      ground = Math.max(ground, pr.y);
+      let fx = 0, fy = 0, fz = 0, touch = 0;
+      // asfalto (o terreno): spinge in su, attrito che rallenta e fa rotolare
+      const d = pr.y - py;
+      if (d > 0) {
+        const N = Math.max(0, k * d - c * vy);
+        fy += N;
+        const vt = Math.hypot(vx, vz);
+        if (vt > 1e-3) { const f = Math.min(0.65 * N, m / 4 * vt / dt * 0.5); fx -= f * vx / vt; fz -= f * vz / vt; }
+        touch = 1;
+        if (!T.touch[i] && -vy > hitMax) { hitMax = -vy; hitAt = [px, py, pz, 0, 0]; }
+      }
+      // muri
+      const sm = this.track.samples[pr.i], wall = pr.d > 0 ? sm.wallL : sm.wallR, pen = Math.abs(pr.d) - wall;
+      if (pen > 0) {
+        const sg = pr.d > 0 ? 1 : -1, nx = -sg * pr.nx, nz = -sg * pr.nz, vn = vx * nx + vz * nz;
+        const N = Math.max(0, kW * Math.min(pen, 0.5) - c * vn);
+        fx += N * nx; fz += N * nz;
+        const tx = vx - vn * nx, ty = vy, tz = vz - vn * nz, vt = Math.hypot(tx, ty, tz);
+        if (vt > 1e-3) { const f = Math.min(0.35 * N, m / 4 * vt / dt * 0.5); fx -= f * tx / vt; fy -= f * ty / vt; fz -= f * tz / vt; }
+        touch = 1;
+        if (!T.touch[i] && -vn > hitMax) { hitMax = -vn; hitAt = [px, py, pz, nx, nz]; }
+      }
+      T.touch[i] = touch; nTouch += touch;
+      Fx += fx; Fy += fy; Fz += fz;
+      const tq = cross(r, [fx, fy, fz]); tqx += tq[0]; tqy += tq[1]; tqz += tq[2];
+    }
+    // aria: un po' di resistenza
+    const v2 = this.vx * this.vx + this.vy * this.vy + this.vz * this.vz, vv = Math.sqrt(v2), dr = 0.5 * 1.225 * this.CdA * 1.4 * vv;
+    Fx -= dr * this.vx; Fy -= dr * this.vy; Fz -= dr * this.vz;
+    this.vx += Fx / m * dt; this.vy += Fy / m * dt; this.vz += Fz / m * dt;
+    this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
+    // rotazione: inerzia nel riferimento della vettura (rollio, imbardata, beccheggio)
+    const tb = qRot(qConj(q), [tqx, tqy, tqz]);
+    const dwb = [tb[0] / this.Iroll, tb[1] / this.Iz, tb[2] / this.Ipitch], dw = qRot(q, dwb);
+    // (strisciando per terra la scocca smette in fretta di girare)
+    for (let j = 0; j < 3; j++) w[j] = (w[j] + dw[j] * dt) * (1 - (0.15 + 0.6 * nTouch) * dt);
+    const dq = qMul([w[0], w[1], w[2], 0], q);
+    for (let j = 0; j < 4; j++) q[j] += 0.5 * dq[j] * dt;
+    const nq = Math.hypot(q[0], q[1], q[2], q[3]); for (let j = 0; j < 4; j++) q[j] /= nq;
+    // non si attraversa il terreno anche se si arriva fortissimi
+    if (this.y < ground - 0.3) { this.y = ground - 0.3; if (this.vy < 0) this.vy = 0; }
+    // urti forti: danni, suoni, scatola nera
+    if (hitMax > 4) {
+      const ev = { impact: hitMax, part: hitMax > 12 ? 'nose' : 'sideL', x: hitAt[0], y: hitAt[1], z: hitAt[2], nx: hitAt[3], nz: hitAt[4], scrape: 0, wall: hitAt[3] !== 0 || hitAt[4] !== 0, tumble: true };
+      this.applyDamage(ev.part, hitMax * 0.6);
+      for (const fn of this.listeners.impact) fn(ev);
+    }
+    // stato per il resto del gioco (direzione, velocità, posizione sulla pista)
+    const fw = qRot(q, [1, 0, 0]);
+    this.yaw = Math.atan2(fw[2], fw[0]);
+    this.yawRate = -w[1];
+    this.speed = Math.hypot(this.vx, this.vz);
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    this.vxl = this.vx * cy + this.vz * sy; this.vyl = -this.vx * sy + this.vz * cy;
+    this.track.project(this.x, this.z, this.hint, this.prCG); this.hint = this.prCG.i;
+    this.steer *= 0.9; this.throttleOut = 0;
+    this.rpm += (this.idleRpm - this.rpm) * Math.min(1, dt * 2);
+    for (const wh of this.wheels) { wh.fz = 0; wh.comp = 0; wh.slide = 0; wh.fx = 0; wh.fy = 0; wh.fmax = 0; wh.sg = 0; wh.ground = ground; }
+    // fermi?
+    T.t += dt;
+    const still = vv < 0.8 && Math.hypot(w[0], w[1], w[2]) < 0.8;
+    T.rest = still ? T.rest + dt : 0;
+    const up = qRot(q, [0, 1, 0]);
+    if (T.rest > 0.5 && up[1] > 0.8) {
+      // di nuovo sulle ruote: si riparte (con i danni)
+      this.tumble = null;
+      this.roll = 0; this.pitch = 0; this.rollRate = 0; this.pitchRate = 0;
+      this.y = Math.max(this.y, ground + this.h);
+      for (const fn of this.listeners.crash) fn({ tumble: false, upright: true });
+    } else if ((T.rest > 3 && up[1] <= 0.8) || T.t > 25) {
+      // capovolta o incastrata: rimessa in pista
+      this.reset(this.prCG.i, 0, true);
+      for (const fn of this.listeners.crash) fn({ tumble: false, upright: false, rescued: true });
+    }
   }
 
   // moto: piega che serve per la curva (tan = accelerazione laterale / g) e caduta se si scivola troppo
@@ -678,7 +821,7 @@ export class CarPhysics {
     // città (guida libera): gli ostacoli sono palazzi, alberi, pali e muri della città, non i muri del giro
     if (this.track.solid) {
       let hit = null; const so = this._so || (this._so = {});
-      for (const [hx, hy, part] of hullOf(this.spec)) {
+      for (const [hx, hy, part] of (this.hull || hullOf(this.spec))) {
         const px = this.x + cy * hx - sy * hy, pz = this.z + sy * hx + cy * hy;
         this.track.solid(px, pz, so);
         if (so.pen <= 0 || (hit && so.pen <= hit.pen)) continue;
@@ -693,7 +836,7 @@ export class CarPhysics {
     if (Math.abs(this.prCG.d) + 4.5 < Math.min(sc.wallL, sc.wallR)) return;
     // punto dello scafo più compenetrato nel muro: un solo contatto per passo
     let hit = null;
-    for (const [hx, hy, part] of hullOf(this.spec)) {
+    for (const [hx, hy, part] of (this.hull || hullOf(this.spec))) {
       const px = this.x + cy * hx - sy * hy;
       const pz = this.z + sy * hx + cy * hy;
       this.track.project(px, pz, this.hint, pr, 6);
@@ -739,6 +882,13 @@ export class CarPhysics {
     jt = Math.max(-maxJt, Math.min(maxJt, jt));
     this.vx += jt * tx / this.mass; this.vz += jt * tz / this.mass;
     this.yawRate += jt * rt / Iz;
+    // urti frontali forti: il colpo arriva all'altezza del paraurti (~25 cm da terra), sotto il baricentro,
+    // e il posteriore si solleva (nei casi più violenti la vettura si capovolge in avanti)
+    if (!this.spec.moto && impact > 15 && this.wheels.some(w => w.fz > 0)) {
+      const hc = 0.25 - this.h, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+      const Jlong = j * (nx * cy + nz * sy);
+      if (Math.abs(nx * cy + nz * sy) > 0.6) this.pitchRate += Math.max(-1.5, Math.min(1.5, -Jlong * hc / this.Ipitch * 0.15));
+    }
     const ev = { impact, part, x: px, z: pz, y: hit.y, nx, nz, scrape: Math.abs(vt), wall: true, soft: softWall, i: hit.i, side: hit.side };
     this.applyDamage(part, softWall ? impact * 0.55 : impact);
     for (const fn of this.listeners.impact) fn(ev);

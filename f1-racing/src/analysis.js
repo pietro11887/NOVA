@@ -4,7 +4,7 @@
 // rossa = ha passato il picco e scivola. In più: direzione di marcia contro direzione del muso (deriva),
 // i punti degli urti, la telemetria di ogni gomma e il grafico del grip usato nel tempo.
 import * as THREE from 'three';
-import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=e914a267';
+import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=d3c03962';
 
 const SURF_NAME = ['ASFALTO', 'CORDOLO', 'DISSUASORE', 'ERBA', 'GHIAIA', 'TERRA', 'FANGO', 'BAGNATO', 'GHIACCIO', 'NEVE'];
 const WHEEL_NAME = ['ANT. SIN.', 'ANT. DES.', 'POST. SIN.', 'POST. DES.'];
@@ -150,6 +150,7 @@ export class Analysis {
       m.root.visible = true;
       fp.x = d[o]; fp.y = d[o + 1]; fp.z = d[o + 2]; fp.yaw = d[o + 3]; fp.pitch = d[o + 4]; fp.roll = d[o + 5]; fp.steer = d[o + 6]; fp.speed = d[o + 7];
       for (let i = 0; i < 4; i++) fp.wheels[i].comp = d[o + P + i * W];
+      fp.tumble = d[o + 17] !== 9 ? { q: [d[o + 14], d[o + 15], d[o + 16], d[o + 17]] } : null;
       this.pose(m, fp);
     });
     this.drawForces();
@@ -235,7 +236,7 @@ export class Analysis {
         <div><span>G LATERALE</span><b>${ay.toFixed(2)}</b></div>
         <div><span>G LONGIT.</span><b>${ax.toFixed(2)}</b></div>
         <div><span>STERZO RUOTE</span><b>${deg(d[o + 6])}</b></div>
-      </div>
+      </div>${d[o + 17] !== 9 ? '<div class="anaTumble">⚠ IN VOLO / RIBALTAMENTO · fisica libera 3D</div>' : ''}
       <div class="anaInputs"><span>GAS ${bar(d[o + 11], '#2ee66b')}</span><span>FRENO ${bar(d[o + 12], '#ff3b3b')}</span><span>VOLANTE ${bar(0.5 + d[o + 13] / 2, '#37b6ff')}</span></div>
       ${rows}`;
   }

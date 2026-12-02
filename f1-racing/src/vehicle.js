@@ -911,6 +911,8 @@ function roadSpec(d) {
 }
 for (const k of ROAD_NEW) SPECS[k] = roadSpec(ROAD_DB[k]);
 
+// monoposto a ruote scoperte: le ruote si possono toccare tra vetture (ruota contro ruota → decollo)
+for (const k of ['f1', 'indy', 'kart', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11']) if (SPECS[k]) SPECS[k].open = true;
 export const SPEC = SPECS[cls];
 // tutte le categorie (gara WEC: Hypercar e GT3 nella stessa gara, ognuna con la sua fisica)
 export { SPECS };

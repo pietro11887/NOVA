@@ -4,7 +4,7 @@
 // Gli urti si salvano a parte con il punto esatto e la forza. Serve all'analisi fotogramma per fotogramma.
 
 export const BB_HZ = 60, BB_SEC = 20;
-export const P = 14;     // x, y, z, yaw, pitch, roll, sterzo (rad), velocità, vx, vz, imbardata (rad/s), gas, freno, volante
+export const P = 18;     // x, y, z, yaw, pitch, roll, sterzo (rad), velocità, vx, vz, imbardata (rad/s), gas, freno, volante, orientamento 3D (quaternione; w = 9 se la vettura è sulle ruote)
 export const W = 11;     // per gomma: compressione, carico (N), deriva (rad), slittamento, Fx, Fy (N), Fmax (N), superficie, stato, slittamento combinato, quota terreno
 export const CAR = P + 4 * W;
 // stato della gomma (bit)
@@ -47,6 +47,8 @@ export class BlackBox {
       if (c.gone || !p || !Number.isFinite(p.x)) { b[o] = NaN; continue; }
       b[o] = p.x; b[o + 1] = p.y; b[o + 2] = p.z; b[o + 3] = p.yaw; b[o + 4] = p.pitch; b[o + 5] = p.roll; b[o + 6] = p.steer; b[o + 7] = p.speed;
       b[o + 8] = p.vx; b[o + 9] = p.vz; b[o + 10] = p.yawRate || 0; b[o + 11] = p.inThrottle || 0; b[o + 12] = p.inBrake || 0; b[o + 13] = p.inSteer || 0;
+      const tq = p.tumble && p.tumble.q;
+      if (tq) { b[o + 14] = tq[0]; b[o + 15] = tq[1]; b[o + 16] = tq[2]; b[o + 17] = tq[3]; } else b[o + 17] = 9;
       for (let i = 0; i < 4; i++) {
         const w = p.wheels[i], q = o + P + i * W;
         if (!w) continue;
