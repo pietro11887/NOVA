@@ -1,41 +1,41 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=288';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=288';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=288';
+import { Track, SURF } from './track.js?v=289';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=289';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=289';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=288';
-import { BakuScenery } from './sceneryBaku.js?v=288';
-import { SpaScenery } from './scenerySpa.js?v=288';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=288';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=288';
-import { SafetyCar } from './safetyCar.js?v=288';
-import { CarPhysics } from './physics.js?v=288';
+import { Scenery, ENV } from './scenery.js?v=289';
+import { BakuScenery } from './sceneryBaku.js?v=289';
+import { SpaScenery } from './scenerySpa.js?v=289';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=289';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=289';
+import { SafetyCar } from './safetyCar.js?v=289';
+import { CarPhysics } from './physics.js?v=289';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=288';
-import { WallMarks } from './wallMarks.js?v=288';
+import { BakuFx } from './bakuFx.js?v=289';
+import { WallMarks } from './wallMarks.js?v=289';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=288';
+import { Sound } from './audio.js?v=289';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=288';
-import { RacingLine } from './racingLine.js?v=288';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=288';
-import { Traffic, LANES } from './traffic.js?v=288';
-import { CityTraffic } from './cityTraffic.js?v=288';
-import { CityLife, mergeStatic } from './cityLife.js?v=288';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=289';
+import { RacingLine } from './racingLine.js?v=289';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=289';
+import { Traffic, LANES } from './traffic.js?v=289';
+import { CityTraffic } from './cityTraffic.js?v=289';
+import { CityLife, mergeStatic } from './cityLife.js?v=289';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=288';
-import { PitCrew } from './pitCrew.js?v=288';
-import { buildGrassTufts } from './grassTufts.js?v=288';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=288';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=288';
-import { COMPOUNDS } from './physics.js?v=288';
-import { AIDriver } from './ai.js?v=288';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=288';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=288';
+import { PitLane, PitStop } from './pit.js?v=289';
+import { PitCrew } from './pitCrew.js?v=289';
+import { buildGrassTufts } from './grassTufts.js?v=289';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=289';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=289';
+import { COMPOUNDS } from './physics.js?v=289';
+import { AIDriver } from './ai.js?v=289';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=289';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=289';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -68,7 +68,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=288';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=289';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -294,7 +294,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=288'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=289'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -302,7 +302,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=288`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=289`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -470,7 +470,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v288 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v289 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -4804,10 +4804,10 @@ $('gPrev').addEventListener('click', () => { const L = gList().length; gState.id
 $('gNext').addEventListener('click', () => { const L = gList().length; gState.idx = (gState.idx + 1) % L; showGarageCar(); });
 
 // ---------------------------------------------------------------- le mie auto (officina)
-// Una vettura del garage con potenza, peso, aderenza, carico, freni e rapporti cambiati, salvata con un nome.
-// Si salva solo la differenza dalla vettura di partenza; vale per la tua macchina (gli avversari restano originali).
+// Una vettura del garage con i suoi dati veri (CV, giri, kg, kN, carico, trazione…) tutti modificabili, salvata con un nome.
+// Vale per la tua macchina (gli avversari restano originali). I numeri si scrivono liberi: il cursore è solo una comodità.
 function myCars() { return settings.myCars || (settings.myCars = []); }
-function activeTune() { const t = settings.tuneId && myCars().find(x => x.uid === settings.tuneId); return t && t.cls === CAR_CLASS ? t : null; }
+function activeTune() { const t = settings.tuneId && myCars().find(x => x.uid === settings.tuneId); return t && t.cls === CAR_CLASS ? normTune(t) : null; }
 const catList = c => (c === 'road' ? ROAD_ALL : c === 'hyper' ? HY_LIVERIES : isX(c) ? xList(c) : c === 'gt' ? GT_LIVERIES : c === 'r26' ? SPECIALS : TEAMS_2026);
 const clsOf = (cat, e) => (cat === 'road' ? e.cls : cat === 'gt' ? 'gt' : isX(cat) || cat === 'hyper' ? cat : cat === 'r26' ? specKind(e) : 'f1');
 function tuneBase(T) {
@@ -4816,72 +4816,145 @@ function tuneBase(T) {
   return { cat: T.cat, e: e || L[0] };
 }
 function DOWN_K() { return 193; }      // kg di carico a 200 km/h per 1 m² di ClA (½·ρ·v²/g) (funzione: la fisica nasce prima di questa riga)
-const specOf = cls => SPECS[cls] || SPEC;
-function tuneDefaults(cls) { const S = specOf(cls), C = S.car; return { power: 1, mass: C.mass, grip: 1, down: Math.round(C.ClA * DOWN_K() / 10) * 10, brake: 1, gear: 1, bias: Math.round((S.brakeBias ?? 0.57) * 100) }; }
+function specOf(cls) { return SPECS[cls] || SPEC; }
+// potenza dichiarata della vettura di partenza (CV)
+function hpOf(cls) {
+  const H = { f1: 1000, gt: 565, hyper: 680, kart: 48, moto: 290, indy: 750, nascar: 750, r26: 750, mp45: 690, f2002: 835, f2004: 900, rb8: 750, w11: 1000 };
+  if (ROAD_DB[cls] && ROAD_DB[cls].hp) return ROAD_DB[cls].hp;
+  if (H[cls]) return H[cls];
+  const S = specOf(cls); return Math.round(S.car.torque * (S.rpm || 12500) * 0.75 / 9549 / 0.7355);
+}
+// i dati veri della vettura di partenza, nelle unità di tutti i giorni
+function tuneDefaults(cls) {
+  const S = specOf(cls), C = S.car, G = S.geom, L = G.axleF - G.axleR;
+  return { v: 2, hp: hpOf(cls), rpm: S.rpm || (CLASSICS[cls] && CLASSICS[cls].rpm) || 12500, mass: C.mass, front: Math.round(-G.axleR / L * 100),
+    mu: +C.mu.toFixed(2), rear: Math.round((S.rearGrip ?? 1.1) * 100), down: Math.round(C.ClA * DOWN_K() / 10) * 10, aeroF: 43, cda: +C.CdA.toFixed(2),
+    brakeKN: Math.round(C.brake / 100) / 10, bias: Math.round((S.brakeBias ?? 0.57) * 100), drive: S.awd ? 'awd' : S.fwd ? 'fwd' : 'rwd',
+    lsd: Math.round((S.lsd ?? 1) * 100), steer: 100, susp: 100, gear: 100 };
+}
+// auto salvate con la prima versione (solo percentuali): si portano ai valori veri
+function normTune(t) {
+  if (t.v === 2) return t;
+  const D = tuneDefaults(t.cls);
+  Object.assign(t, { ...D, mass: t.mass ?? D.mass, down: t.down ?? D.down, bias: t.bias ?? D.bias,
+    hp: Math.round(D.hp * (t.power ?? 1)), mu: +(D.mu * (t.grip ?? 1)).toFixed(2), brakeKN: +(D.brakeKN * (t.brake ?? 1)).toFixed(1), gear: Math.round((t.gear ?? 1) * 100) });
+  delete t.power; delete t.grip; delete t.brake;
+  return t;
+}
 const kgOff = cls => (ROAD_DB[cls] && ROAD_DB[cls].kg ? specOf(cls).car.mass - ROAD_DB[cls].kg : 0);     // peso a vuoto, come nella scheda
-function tuneStats(T) {
-  const D = tuneDefaults(T.cls), pc = (v, d) => `${v >= d ? '+' : '−'}${Math.abs(Math.round((v / d - 1) * 100))} %`;
-  const hp = ROAD_DB[T.cls] && ROAD_DB[T.cls].hp;
+// velocità massima stimata: quella dove la potenza non vince più l'aria, o il limitatore in ultima marcia
+function vmaxOf(T) {
+  const S = specOf(T.cls), P = T.hp * 735.5 * 0.86;
+  const vAir = Math.cbrt(2 * P / (1.225 * Math.max(0.05, T.cda)));
+  const gears = S.gears || (CLASSICS[T.cls] && CLASSICS[T.cls].gears) || [17.0, 13.6, 11.2, 9.3, 7.8, 6.6, 5.5, 4.55];
+  const vGear = T.rpm / 60 * 2 * Math.PI * S.geom.wheelR / (gears[gears.length - 1] / (T.gear / 100));
+  return Math.round(Math.min(vAir, vGear) * 3.6);
+}
+const DRIVE_NAME = { rwd: 'POSTERIORE', fwd: 'ANTERIORE', awd: 'INTEGRALE' };
+function tuneStats(T0) {
+  const T = normTune(T0), v = vmaxOf(T);
   return [
-    ['POTENZA', Math.min(1, T.power / 2.5), hp ? `${Math.round(hp * T.power)} CV` : pc(T.power, 1)],
+    ['POTENZA', Math.min(1, T.hp / 1200), `${Math.round(T.hp)} CV`],
     ['PESO', Math.min(1, T.mass / 2500), `${Math.round(T.mass - kgOff(T.cls))} kg`],
-    ['ADERENZA', Math.min(1, T.grip / 1.6), pc(T.grip, 1)],
+    ['VELOCITÀ', Math.min(1, v / 420), `~${v} km/h`],
     ['CARICO', Math.min(1, T.down / 2000), `${T.down} kg`],
-    ['FRENI', Math.min(1, T.brake / 1.8), pc(T.brake, 1)],
-    ['RAPPORTI', Math.min(1, (T.gear - 0.7) / 0.6), T.gear < 0.98 ? 'CORTI' : T.gear > 1.02 ? 'LUNGHI' : 'ORIGINALI'],
+    ['ADERENZA', Math.min(1, T.mu / 2), `μ ${T.mu}`],
+    ['TRAZIONE', T.drive === 'awd' ? 1 : 0.5, DRIVE_NAME[T.drive]],
   ];
 }
 // la fisica della tua vettura: valori originali tenuti da parte, poi quelli della tua auto (o di nuovo gli originali)
 var physBase = null;
 function applyTune() {
   if (!phys) return null;
-  const B = physBase && physBase.p === phys ? physBase : (physBase = { p: phys, torque: phys.peakTorque, mass: phys.baseMass, mu: phys.mu, ClA: phys.ClA, brake: phys.maxBrakeForce,
-    gears: phys.gears.slice(), bias: phys.brakeBias, Iz: phys.Iz, Ip: phys.Ipitch, Ir: phys.Iroll, k: phys.springK, c: phys.damperC, arb: phys.arbK.slice() });
-  const t = activeTune(), mr = t ? t.mass / B.mass : 1;
-  phys.peakTorque = B.torque * (t ? t.power : 1);
-  phys.baseMass = B.mass * mr; phys.mass = phys.baseMass + phys.fuel;
-  phys.Iz = B.Iz * mr; phys.Ipitch = B.Ip * mr; phys.Iroll = B.Ir * mr;
-  // sospensioni in proporzione al peso: la vettura resta alla stessa altezza
-  phys.springK = B.k * mr; phys.damperC = B.c * mr; phys.arbK = B.arb.map(v => v * mr);
-  phys.mu = B.mu * (t ? t.grip : 1);
-  phys.ClA = t ? t.down / DOWN_K() : B.ClA;
-  phys.maxBrakeForce = B.brake * (t ? t.brake : 1);
-  phys.gears = B.gears.map(g => g / (t ? t.gear : 1));
-  phys.brakeBias = t ? t.bias / 100 : B.bias;
+  const B = physBase && physBase.p === phys ? physBase : (physBase = { p: phys, spec: phys.spec, torque: phys.peakTorque, rpm: phys.maxRpm, mass: phys.baseMass, mu: phys.mu, rear: phys.rearGrip,
+    ClA: phys.ClA, aeroF: phys.aeroBalance, CdA: phys.CdA, brake: phys.maxBrakeForce, gears: phys.gears.slice(), bias: phys.brakeBias, a: phys.a, b: phys.b,
+    Iz: phys.Iz, Ip: phys.Ipitch, Ir: phys.Iroll, k: phys.springK, c: phys.damperC, arb: phys.arbK.slice() });
+  const t = activeTune();
+  const restore = () => {
+    Object.assign(phys, { spec: B.spec, peakTorque: B.torque, maxRpm: B.rpm, rpmK: B.rpm / 12500, baseMass: B.mass, mu: B.mu, rearGrip: B.rear, ClA: B.ClA, aeroBalance: B.aeroF,
+      CdA: B.CdA, maxBrakeForce: B.brake, gears: B.gears.slice(), brakeBias: B.bias, a: B.a, b: B.b, Iz: B.Iz, Ipitch: B.Ip, Iroll: B.Ir, springK: B.k, damperC: B.c, arbK: B.arb.slice() });
+  };
+  restore();
+  if (t) {
+    const D = tuneDefaults(t.cls), mr = t.mass / B.mass, sk = mr * t.susp / 100;
+    // potenza: la coppia cresce con i CV; con più giri la stessa coppia dà più potenza
+    phys.peakTorque = B.torque * (t.hp / D.hp) * (B.rpm / t.rpm);
+    phys.maxRpm = t.rpm; phys.rpmK = t.rpm / 12500;
+    phys.baseMass = t.mass;
+    phys.Iz = B.Iz * mr; phys.Ipitch = B.Ip * mr; phys.Iroll = B.Ir * mr;
+    phys.springK = B.k * sk; phys.damperC = B.c * sk; phys.arbK = B.arb.map(v => v * sk);
+    // distribuzione dei pesi: si sposta il baricentro tra i due assi
+    const L = B.a + B.b; phys.b = L * Math.max(0.05, Math.min(0.95, t.front / 100)); phys.a = L - phys.b;
+    phys.wheels.forEach((w, i) => { w.x = i < 2 ? phys.a : -phys.b; });
+    phys.mu = t.mu; phys.rearGrip = t.rear / 100;
+    phys.ClA = t.down / DOWN_K(); phys.aeroBalance = t.aeroF / 100; phys.CdA = t.cda;
+    phys.maxBrakeForce = t.brakeKN * 1000; phys.brakeBias = t.bias / 100;
+    phys.gears = B.gears.map(g => g / (t.gear / 100));
+    // trazione, differenziale e sterzo stanno nella "scheda" della vettura: una copia solo per la tua
+    phys.spec = Object.create(B.spec, { fwd: { value: t.drive === 'fwd' }, awd: { value: t.drive === 'awd' }, lsd: { value: t.lsd / 100 }, steer: { value: B.spec.steer * t.steer / 100 } });
+  }
+  phys.mass = phys.baseMass + phys.fuel;
   return t;
 }
-// finestra delle modifiche: T = una delle mie auto (si modifica) oppure null (nuova, dalla vettura che stai guardando)
+// finestra delle modifiche: una delle mie auto (si modifica) oppure una nuova, dalla vettura che stai guardando
 let tuneEdit = null;
 function openTune() {
   const cur = gList()[gState.idx];
+  if (!cur) return;
   let base;
-  if (gState.cat === 'mine') { if (!cur) return; base = cur; }
+  if (gState.cat === 'mine') base = normTune(cur);
   else {
-    if (!cur) return;
     const cat = gState.cat, cls = clsOf(cat, cur);
     base = { cat, cls, tid: cat === 'f1' || cat === 'r26' || cat === 'toon' ? cur.id : null, idx: gState.idx, k: cat === 'road' ? cur.k : 0,
       base: cat === 'road' ? $('gName').textContent : `${$('gTeam').textContent} · ${$('gName').textContent}`, name: '', ...tuneDefaults(cls) };
   }
-  tuneEdit = { ...base };
+  tuneEdit = JSON.parse(JSON.stringify(base));
   renderTune();
   $('tuneBox').classList.remove('hidden');
 }
 function renderTune() {
-  const T = tuneEdit, D = tuneDefaults(T.cls), C = specOf(T.cls).car, hp = ROAD_DB[T.cls] && ROAD_DB[T.cls].hp;
+  const T = tuneEdit, D = tuneDefaults(T.cls), off = kgOff(T.cls);
+  // [chiave, nome, unità, cursore da, cursore a, passo, spiegazione, mostra (dal valore salvato), salva (dal numero scritto)]
   const R = [
-    ['power', 'POTENZA', 0.5, 2.5, 0.05, v => hp ? `${Math.round(hp * v)} CV` : `${Math.round(v * 100)} %`, 'più coppia dal motore'],
-    ['mass', 'PESO', Math.round(Math.max(60, C.mass * 0.5) / 5) * 5, Math.round(C.mass * 1.6 / 5) * 5, 5, v => `${v - kgOff(T.cls)} kg`, `originale ${D.mass - kgOff(T.cls)} kg`],
-    ['grip', 'ADERENZA GOMME', 0.7, 1.6, 0.02, v => `${Math.round(v * 100)} %`, 'più alta: curve più veloci'],
-    ['down', 'CARICO AERODINAMICO', 0, Math.max(1500, D.down * 2), 10, v => `${v} kg`, `a 200 km/h · originale ${D.down} kg`],
-    ['brake', 'FRENI', 0.6, 1.8, 0.05, v => `${Math.round(v * 100)} %`, 'forza frenante'],
-    ['gear', 'RAPPORTI', 0.8, 1.3, 0.01, v => v < 0.98 ? `CORTI ${Math.round(v * 100)} %` : v > 1.02 ? `LUNGHI ${Math.round(v * 100)} %` : 'ORIGINALI', 'corti: più accelerazione · lunghi: più velocità massima'],
-    ['bias', 'RIPARTIZIONE FRENATA', 40, 75, 1, v => `${v} % davanti`, 'più dietro: la vettura gira di più in frenata'],
+    ['hp', 'POTENZA', 'CV', 1, Math.max(2000, D.hp * 3), 1, `originale ${D.hp} CV`],
+    ['rpm', 'GIRI MASSIMI', 'giri/min', 1000, Math.max(25000, D.rpm * 2), 100, `originale ${D.rpm} · più giri: più potenza in alto, cambi più tardi`],
+    ['mass', 'PESO', 'kg', 1, Math.max(3000, D.mass * 3), 5, `originale ${D.mass - off} kg`, v => v - off, v => v + off],
+    ['front', 'PESO SULL\'ANTERIORE', '%', 5, 95, 1, `originale ${D.front} % · più dietro: più trazione, più sovrasterzo`],
+    ['mu', 'ADERENZA GOMME', 'μ', 0.1, 3, 0.01, `originale ${D.mu} · 1 = gomma stradale, 1,8 = slick da F1`],
+    ['rear', 'GOMME POSTERIORI', '% delle anteriori', 50, 200, 1, `originale ${D.rear} % · meno: la vettura gira di più (sovrasterzo)`],
+    ['down', 'CARICO AERODINAMICO', 'kg a 200 km/h', 0, Math.max(3000, D.down * 3), 10, `originale ${D.down} kg`],
+    ['aeroF', 'CARICO SULL\'ANTERIORE', '%', 0, 100, 1, `originale ${D.aeroF} %`],
+    ['cda', 'RESISTENZA DELL\'ARIA', 'm² (Cx·S)', 0.05, 3, 0.01, `originale ${D.cda} · meno: più velocità massima`],
+    ['brakeKN', 'FRENI', 'kN', 1, Math.max(100, D.brakeKN * 3), 0.5, `originale ${D.brakeKN} kN`],
+    ['bias', 'RIPARTIZIONE FRENATA', '% davanti', 0, 100, 1, `originale ${D.bias} %`],
+    ['lsd', 'DIFFERENZIALE AUTOBLOCCANTE', '%', 0, 300, 5, `originale ${D.lsd} % · più alto: meno ruote che pattinano`],
+    ['steer', 'STERZO', '% dell\'angolo', 10, 300, 5, 'originale 100 %'],
+    ['susp', 'SOSPENSIONI', '% di rigidezza', 10, 400, 5, 'originale 100 % · più rigide: risposta pronta, meno presa sulle buche'],
+    ['gear', 'RAPPORTI', '% di lunghezza', 30, 300, 1, 'originale 100 % · sotto 100: più accelerazione, sopra: più velocità'],
   ];
+  const show = (r, v) => (r[7] ? r[7](v) : v);
   $('tuneBox').innerHTML = `<h3>${T.uid ? 'MODIFICA LA TUA AUTO' : 'NUOVA AUTO'}</h3><div class="tBase">PARTE DA: ${T.base}</div>
-    <input type="text" id="tName" maxlength="24" placeholder="Nome (es. La mia Zonda R)" value="${(T.name || '').replace(/"/g, '&quot;')}">
-    ${R.map(([k, l, a, b, st, f, h]) => `<label class="rs"><span>${l}</span><b id="tv_${k}">${f(T[k])}</b><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${T[k]}"><small class="tHint">${h}</small></label>`).join('')}
+    <input type="text" id="tName" maxlength="24" placeholder="Nome (es. Pietro 67)" value="${(T.name || '').replace(/"/g, '&quot;')}">
+    <div class="tVmax" id="tVmax"></div>
+    <div class="rs"><span>TRAZIONE</span><b></b><div class="tSeg">${Object.entries(DRIVE_NAME).map(([k, n]) => `<button data-d="${k}" class="${T.drive === k ? 'sel' : ''}">${n}</button>`).join('')}</div><small class="tHint">originale ${DRIVE_NAME[D.drive].toLowerCase()}</small></div>
+    ${R.map(r => { const [k, l, u, a, b, st, h] = r, v = show(r, T[k]); return `<label class="rs"><span>${l}</span><span class="tNum"><input type="number" data-n="${k}" step="any" value="${+(+v).toFixed(2)}"><em>${u}</em></span>
+      <input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${v}"><small class="tHint">${h}</small></label>`; }).join('')}
     <div class="tBtns"><button class="tSave" id="tSave">💾 SALVA</button><button id="tReset">↺ ORIGINALE</button><button id="tCancel">ANNULLA</button>${T.uid ? '<button class="tDel" id="tDel">🗑</button>' : ''}</div>`;
-  $('tuneBox').oninput = ev => { const i = ev.target; if (i.dataset.k) { tuneEdit[i.dataset.k] = +i.value; $('tv_' + i.dataset.k).textContent = R.find(r => r[0] === i.dataset.k)[5](+i.value); } else if (i.id === 'tName') tuneEdit.name = i.value; };
+  const upV = () => { $('tVmax').textContent = `Velocità massima stimata ~${vmaxOf(tuneEdit)} km/h · originale ~${vmaxOf({ ...D, cls: T.cls })} km/h`; };
+  upV();
+  $('tuneBox').oninput = ev => {
+    const i = ev.target, k = i.dataset.k || i.dataset.n;
+    if (i.id === 'tName') { tuneEdit.name = i.value; return; }
+    if (!k) return;
+    const r = R.find(x => x[0] === k), v = +i.value;
+    if (!Number.isFinite(v) || i.value === '') return;
+    tuneEdit[k] = r[8] ? r[8](v) : v;
+    // il numero scritto è libero (anche fuori dal cursore); il cursore lo segue fin dove arriva
+    if (i.dataset.k) $('tuneBox').querySelector(`input[data-n="${k}"]`).value = +v.toFixed(2);
+    else $('tuneBox').querySelector(`input[data-k="${k}"]`).value = v;
+    upV();
+  };
+  $('tuneBox').querySelectorAll('.tSeg button').forEach(b => b.onclick = ev => { ev.preventDefault(); tuneEdit.drive = b.dataset.d; $('tuneBox').querySelectorAll('.tSeg button').forEach(x => x.classList.toggle('sel', x === b)); });
   $('tSave').onclick = saveTune;
   $('tReset').onclick = () => { Object.assign(tuneEdit, tuneDefaults(T.cls)); renderTune(); };
   $('tCancel').onclick = () => $('tuneBox').classList.add('hidden');
@@ -4895,6 +4968,11 @@ function renderTune() {
 }
 function saveTune() {
   const T = tuneEdit;
+  // valori impossibili per la fisica (zero, negativi): si tiene il minimo che funziona
+  T.hp = Math.max(1, T.hp); T.rpm = Math.max(500, T.rpm); T.mass = Math.max(20, T.mass); T.mu = Math.max(0.05, T.mu); T.rear = Math.max(5, T.rear);
+  T.down = Math.max(0, T.down); T.cda = Math.max(0.01, T.cda); T.brakeKN = Math.max(0.1, T.brakeKN); T.bias = Math.max(0, Math.min(100, T.bias));
+  T.aeroF = Math.max(0, Math.min(100, T.aeroF)); T.front = Math.max(5, Math.min(95, T.front)); T.lsd = Math.max(0, T.lsd); T.steer = Math.max(5, T.steer);
+  T.susp = Math.max(5, T.susp); T.gear = Math.max(10, T.gear);
   T.name = (T.name || '').trim() || (T.base.split(' ').slice(-2).join(' ') + ' modificata');
   const L = myCars();
   if (!T.uid) { T.uid = Date.now().toString(36); L.push(T); }
