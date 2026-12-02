@@ -1,41 +1,41 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=277';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=277';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=277';
+import { Track, SURF } from './track.js?v=278';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=278';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=278';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=277';
-import { BakuScenery } from './sceneryBaku.js?v=277';
-import { SpaScenery } from './scenerySpa.js?v=277';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=277';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=277';
-import { SafetyCar } from './safetyCar.js?v=277';
-import { CarPhysics } from './physics.js?v=277';
+import { Scenery, ENV } from './scenery.js?v=278';
+import { BakuScenery } from './sceneryBaku.js?v=278';
+import { SpaScenery } from './scenerySpa.js?v=278';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=278';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=278';
+import { SafetyCar } from './safetyCar.js?v=278';
+import { CarPhysics } from './physics.js?v=278';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=277';
-import { WallMarks } from './wallMarks.js?v=277';
+import { BakuFx } from './bakuFx.js?v=278';
+import { WallMarks } from './wallMarks.js?v=278';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=4fc54bf6';
-import { Sound } from './audio.js?v=277';
+import { Sound } from './audio.js?v=278';
 import { Particles, SkidMarks, Debris } from './effects.js?v=ec1040de';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=277';
-import { RacingLine } from './racingLine.js?v=277';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=277';
-import { Traffic, LANES } from './traffic.js?v=277';
-import { CityTraffic } from './cityTraffic.js?v=277';
-import { CityLife, mergeStatic } from './cityLife.js?v=277';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=278';
+import { RacingLine } from './racingLine.js?v=278';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=278';
+import { Traffic, LANES } from './traffic.js?v=278';
+import { CityTraffic } from './cityTraffic.js?v=278';
+import { CityLife, mergeStatic } from './cityLife.js?v=278';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=277';
-import { PitCrew } from './pitCrew.js?v=277';
-import { buildGrassTufts } from './grassTufts.js?v=277';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=277';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=277';
-import { COMPOUNDS } from './physics.js?v=277';
-import { AIDriver } from './ai.js?v=277';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=277';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=277';
+import { PitLane, PitStop } from './pit.js?v=278';
+import { PitCrew } from './pitCrew.js?v=278';
+import { buildGrassTufts } from './grassTufts.js?v=278';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=278';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=278';
+import { COMPOUNDS } from './physics.js?v=278';
+import { AIDriver } from './ai.js?v=278';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=278';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=278';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -68,7 +68,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=277';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=278';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -235,7 +235,7 @@ const TIPS = [
   'Le gomme danno il massimo tra 90 e 110 °C: nel giro di lancio scaldale con accelerate e frenate decise.',
   "Alla partenza tieni il gas a metà: troppo e le ruote pattinano, poco e il motore si spegne di giri.",
   'Gara online: uno crea la gara e dà il codice di 4 cifre all\'altro, che lo scrive in GARA ONLINE › ENTRA.',
-  'Commissari come in F1 25: se tagli compare RALLENTA, restituisci il tempo e non succede niente. Ogni 3 avvertimenti arriva una penalità a tempo.',
+  'Commissari come in F1: ogni uscita con quattro ruote cancella il giro; alla 4ª arrivano 5 secondi di penalità. Chi causa una collisione prende 5 o 10 secondi.',
   'Ai box puoi andare in ogni gara e in ogni giro: chiama BOX (tasto X), scegli le gomme e all\'imbocco la vettura entra da sola.',
   'Il livello IA va da 0 a 140: già a 60 i bot sono più veloci di molti piloti, oltre 110 sono alieni.',
   "La scia è forte sui rettilinei lunghi: stai dietro fino alla staccata e poi esci all'interno.",
@@ -294,7 +294,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=277'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=278'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -302,7 +302,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=277`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=278`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -470,7 +470,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v277 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v278 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -1524,7 +1524,11 @@ function scRules() {
   const ord = sc.order(), idx = ord.indexOf(p);
   if (scPlayerIdx >= 0 && idx >= 0 && idx < scPlayerIdx && simTime - scPassT > 2) {
     const passed = ord[idx + 1];
-    if (passed && passed.phys.speed > 12) { penalize(5, 'SORPASSO IN REGIME DI SAFETY CAR'); scPassT = simTime; }
+    if (passed && passed.phys.speed > 12 && stew && !stew.give) {
+      stew.give = { slots: [passed.slot], until: race.t + 12, why: 'SORPASSO IN REGIME DI SAFETY CAR' };
+      feed(`SAFETY CAR: RESTITUISCI LA POSIZIONE A ${passed.name}`, 'yellow'); sounds.radio(`Hai superato ${passed.name} in regime di safety car: restituisci la posizione.`);
+      scPassT = simTime;
+    }
   }
   if (sc.isAhead(p) === false && (sc.phase === 'out' || sc.phase === 'in') && simTime - scPassT > 4) { penalize(10, 'HAI SUPERATO LA SAFETY CAR'); scPassT = simTime; }
   scPlayerIdx = idx;
@@ -1548,19 +1552,18 @@ function penalize(sec, why, c = race.player) {
   sounds.radio(`Abbiamo una penalità di ${sec} secondi: ${why.toLowerCase()}. ${race.laps - race.player.crossings > 2 ? 'La sconti alla prossima sosta, oppure viene aggiunta al tempo finale.' : 'Verrà aggiunta al tempo finale.'}`);
 }
 
-// ---------------------------------------------------------------- commissari (come nel gioco F1 25)
-// Prima gli avvertimenti, poi le penalità:
-// - Taglio di curva: se fuori pista guadagni tempo compare "RALLENTA" con il tempo da restituire;
-//   se lo restituisci entro pochi secondi non succede niente, altrimenti avvertimento.
-// - Limiti della pista (fuori con quattro ruote senza guadagno): 3ª volta bandiera bianco-nera,
-//   dalla 4ª ogni uscita è un avvertimento.
-// - Contatti: leggeri = avvertimento; se l'altro gira, esce o si danneggia = penalità diretta.
-// - Ogni 3 avvertimenti scatta una penalità a tempo, sempre più pesante: 3 s, 5 s, 5 s, poi 10 s.
-// - Posizione guadagnata tagliando: "RESTITUISCI LA POSIZIONE" con un conto alla rovescia.
-// - Le penalità si scontano alla prossima sosta (i meccanici aspettano) o si aggiungono al tempo finale.
+// ---------------------------------------------------------------- commissari (regolamento sportivo FIA)
+// - Limiti della pista: ogni uscita con quattro ruote senza motivo cancella il giro (non vale come giro veloce).
+//   Alla 3ª bandiera bianco-nera, alla 4ª penalità di 5 s, poi altri 5 s ogni 3 uscite in più.
+// - Uscita con vantaggio (taglio di una chicane): se il vantaggio è piccolo conta come limiti della pista;
+//   se è grande la direzione gara chiede di restituirlo (RALLENTA); se non lo restituisci: 5 s.
+// - Posizione guadagnata fuori pista: va restituita subito (circa 15 s), altrimenti 5 s.
+// - Collisioni: niente avvertimenti. Contatto senza conseguenze = incidente di gara; se causi tu la collisione
+//   e l'altro si gira, esce o si danneggia: 5 s; se si ritira o ha danni pesanti: 10 s (vale anche per i bot).
+// - Safety car: superarla 10 s; superare un altro pilota 5 s, a meno di restituire subito la posizione.
+// - Le penalità a tempo si scontano alla sosta (i meccanici aspettano prima di lavorare) o si aggiungono al tempo finale.
 let stew = null;
-const PEN_LADDER = [3, 5, 5, 10];
-function stewReset() { stew = { strikes: 0, warns: 0, pens: 0, out: null, slow: null, give: null, inv: [], lastHit: -99 }; }
+function stewReset() { stew = { strikes: 0, out: null, slow: null, give: null, inv: [], lastHit: -99 }; }
 const allOff = p => p.wheels.every(w => w.sf.type === SURF.GRASS || w.sf.type === SURF.GRAVEL);
 const posOf = c => race.standings().indexOf(c);
 // tempo di riferimento lungo la pista (un pilota veloce sulla traiettoria): serve a misurare il vantaggio
@@ -1577,16 +1580,14 @@ function refTime(s0, s1) {
   return d;
 }
 const SPEC_MU = () => phys.mu * (ARC() ? 1.15 : 1);
-function stewWarn(why) {
-  stew.warns++;
-  const left = 3 - (stew.warns % 3 || 3);
-  if (stew.warns % 3 === 0) {
-    const sec = PEN_LADDER[Math.min(PEN_LADDER.length - 1, stew.pens++)];
-    penalize(sec, why + ' (TROPPI AVVERTIMENTI)');
-  } else {
-    feed(`AVVERTIMENTO · ${why} · ${stew.warns % 3}/3`, 'yellow');
-    if (left === 1) sounds.radio('Attento: ancora un avvertimento e arriva la penalità.');
-  }
+// limiti della pista: giro cancellato; 3ª bandiera bianco-nera, 4ª 5 s, poi altri 5 s ogni 3 uscite
+function trackLimits(me) {
+  me.lapDel = true;
+  const k = ++stew.strikes;
+  if (k < 3) feed(`GIRO CANCELLATO · LIMITI DELLA PISTA ${k}`, 'yellow');
+  else if (k === 3) { feed('BANDIERA BIANCO-NERA · LIMITI DELLA PISTA', 'yellow'); scBadge('B/N', 'bw', 3); sounds.radio('Bandiera bianco-nera per i limiti della pista. La prossima volta è penalità.'); }
+  else if ((k - 4) % 3 === 0) penalize(5, `LIMITI DELLA PISTA (${k}ª VOLTA)`);
+  else feed(`GIRO CANCELLATO · LIMITI DELLA PISTA ${k}`, 'yellow');
 }
 function stewContact(A, B, impact, ax, bx) {
   if (!stew || quali || impact < 2.2) return;
@@ -1625,26 +1626,22 @@ function stewTick(dt) {
     const passed = o.forced ? [] : o.ahead.filter(sl => { const c = race.cars.find(x => x.slot === sl); return c && !c.retired && !c.pit && posOf(c) > now; });
     if (passed.length) {
       const names = passed.map(sl => race.cars.find(x => x.slot === sl).name).join(', ');
-      stew.give = { slots: passed, until: race.t + 20 };
+      me.lapDel = true;
+      stew.give = { slots: passed, until: race.t + 15 };
       feed(`RESTITUISCI LA POSIZIONE A ${names}`, 'yellow');
       sounds.radio(`Hai guadagnato la posizione fuori pista: restituiscila a ${names}.`);
-    } else if (!o.forced && gain > 0.25) {
-      // taglio: si può rimediare rallentando (come nel gioco)
-      stew.slow = { need: gain, s: sNow, t: race.t, until: race.t + 6 };
-      sounds.radio('Hai tagliato: rallenta e restituisci il tempo.');
-    } else if (!o.forced) {
-      stew.strikes++;
-      const k = stew.strikes;
-      if (k < 3) feed(`LIMITI DELLA PISTA · ${k}`, 'yellow');
-      else if (k === 3) { feed('BANDIERA BIANCO-NERA · LIMITI DELLA PISTA', 'yellow'); scBadge('B/N', 'bw', 3); sounds.radio('Bandiera bianco-nera per i limiti della pista. Da adesso ogni uscita è un avvertimento.'); }
-      else stewWarn('LIMITI DELLA PISTA');
-    }
+    } else if (!o.forced && gain > 0.5) {
+      // vantaggio duraturo: la direzione gara chiede di restituirlo (il giro è comunque cancellato)
+      me.lapDel = true;
+      stew.slow = { need: gain, s: sNow, t: race.t, until: race.t + 8 };
+      sounds.radio('Direzione gara: hai guadagnato tempo fuori pista. Restituisci il vantaggio.');
+    } else if (!o.forced) trackLimits(me);
   }
   // --- "RALLENTA": tempo da restituire dopo un taglio ---
   if (stew.slow) {
     const S = stew.slow, lost = (race.t - S.t) - refTime(S.s, sNow), left = S.need - lost;
     if (left <= 0) { stew.slow = null; feed('TEMPO RESTITUITO · NESSUN AVVERTIMENTO', 'green'); }
-    else if (race.t > S.until) { stew.slow = null; stewWarn('TAGLIO DI CURVA'); }
+    else if (race.t > S.until) { stew.slow = null; penalize(5, 'VANTAGGIO DURATURO FUORI PISTA'); }
     const txt = stew.slow ? `RALLENTA −${left.toFixed(1)} s` : null;
     if (hudCache.slowTxt !== txt) { hudCache.slowTxt = txt; const el = $('slowInfo'); el.textContent = txt || ''; el.classList.toggle('hidden', !txt); }
   } else if (hudCache.slowTxt) { hudCache.slowTxt = null; $('slowInfo').classList.add('hidden'); }
@@ -1653,7 +1650,7 @@ function stewTick(dt) {
     const G = stew.give, now = posOf(me);
     const still = G.slots.filter(sl => { const c = race.cars.find(x => x.slot === sl); return c && !c.retired && !c.pit && posOf(c) > now; });
     if (!still.length) { stew.give = null; feed('POSIZIONE RESTITUITA · NESSUNA PENALITÀ', 'green'); }
-    else if (race.t > G.until) { stew.give = null; penalize(5, 'POSIZIONE NON RESTITUITA'); }
+    else if (race.t > G.until) { stew.give = null; penalize(5, G.why || 'SORPASSO FUORI PISTA, POSIZIONE NON RESTITUITA'); }
   }
   // --- contatti: decisione dopo qualche secondo ---
   for (const I of stew.inv) {
@@ -1665,11 +1662,11 @@ function stewTick(dt) {
     if (race.t - I.t < 4) continue;
     I.done = true;
     const d = vp.damage, dmg = d.fwL + d.fwR + d.rw + d.floor + Math.max(...d.susp) - I.dmg;
-    const heavy = v.retired || I.spun || I.off || dmg > 0.5;
-    if (f.isPlayer) {
-      if (heavy) penalize(5, `COLLISIONE CON ${v.name}`);
-      else if (dmg > 0.15 || posOf(v) > I.pos) stewWarn('CONTATTO');
-    } else if (heavy) penalize(5, `COLLISIONE CON ${race.player.name === v.name ? 'TE' : v.name}`, f);
+    // conseguenze per l'altro: si gira, esce di pista o si danneggia = 5 s; si ritira o danni pesanti = 10 s
+    const hurt = I.spun || I.off || dmg > 0.35, severe = v.retired || dmg > 1.0;
+    if (!hurt && !severe) continue;        // contatto senza conseguenze: incidente di gara
+    const sec = severe ? 10 : 5, who = v.isPlayer ? 'TE' : v.name;
+    penalize(sec, `HAI CAUSATO UNA COLLISIONE CON ${f.isPlayer ? v.name : who}`, f);
   }
   stew.inv = stew.inv.filter(I => !I.done);
 }

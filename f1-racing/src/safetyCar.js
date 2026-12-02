@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { GEOM } from './carModel.js?v=277';
-import { PIT } from './trackData.js?v=277';
+import { GEOM } from './carModel.js?v=278';
+import { PIT } from './trackData.js?v=278';
 
 // Safety car: entra dopo un incidente che lascia abbastanza rottami sulla carreggiata,
 // raccoglie il gruppo dietro di sé, i commissari puliscono la pista, dopo almeno un giro

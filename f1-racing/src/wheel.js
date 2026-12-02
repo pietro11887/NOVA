@@ -1,7 +1,7 @@
 // Il telefono come volante: si collega al gioco aperto sul PC (stesso collegamento delle gare online, codice a parte)
 // e manda sterzo (inclinando il telefono), gas, freno e i pulsanti del volante. Il PC rimanda velocità, marcia,
 // giri del motore, posizione e giro, e la categoria della vettura: il volante cambia (F1, GT, MotoGP, stradale, kart).
-import { Online } from './online.js?v=277';
+import { Online } from './online.js?v=278';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';

@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=277';
+import { CarPhysics } from './physics.js?v=278';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=277';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=277';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=277';
-import { PitStop } from './pit.js?v=277';
-import { PIT, TRACK } from './trackData.js?v=277';
+import { AIDriver } from './ai.js?v=278';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=278';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=278';
+import { PitStop } from './pit.js?v=278';
+import { PIT, TRACK } from './trackData.js?v=278';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=277';
+import { TEAMS } from './f1Teams.js?v=278';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -356,7 +356,9 @@ export class Race {
       if (c.crossings > 0) {
         const lap = tc - c.lapStart;
         c.lastLapT = lap;
-        if (c.bestLap == null || lap < c.bestLap) c.bestLap = lap;
+        // (giro cancellato dai commissari per i limiti della pista: non vale come giro veloce)
+        if (!c.lapDel && (c.bestLap == null || lap < c.bestLap)) c.bestLap = lap;
+        c.lapDel = false;
       }
       c.lapStart = tc;
       c.crossings++;
