@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=278';
+import { CarPhysics } from './physics.js?v=279';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=278';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=278';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=278';
-import { PitStop } from './pit.js?v=278';
-import { PIT, TRACK } from './trackData.js?v=278';
+import { AIDriver } from './ai.js?v=279';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=279';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=279';
+import { PitStop } from './pit.js?v=279';
+import { PIT, TRACK } from './trackData.js?v=279';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=278';
+import { TEAMS } from './f1Teams.js?v=279';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -145,10 +145,17 @@ export class Race {
   placeGrid() {
     const n = this.track.count, st = this.track.step;
     // rally: tutti in coda prima della linea di partenza, a 9 m l'uno dall'altro; si parte uno ogni "interval" secondi
+    // prova speciale: dietro la partenza c'è poca strada vera (poi la rampa del ritorno nascosto, sottoterra):
+    // coda e griglia si stringono per starci tutte
+    const S = this.track.samples, realBack = () => {
+      const i0 = Math.round(TRACK.grid.pole / st) % n; let k = 0;
+      while (k < n / 4 && !S[(i0 - k - 1 + n) % n].hidden && S[(i0 - k - 1 + n) % n].hw > 2) k++;
+      return Math.max(20, k * st - 12);
+    };
     if (this.rally) {
-      const G = TRACK.grid, I = this.rally.interval;
+      const G = TRACK.grid, I = this.rally.interval, room = realBack(), gap = Math.max(5.4, Math.min(9, room / (this.cars.length + 0.5)));
       for (const c of this.cars) {
-        const s = G.pole - 4 - 9 * (c.slot + 1);
+        const s = G.pole - 4 - gap * (c.slot + 1);
         const i = Math.round(((s % this.track.length) + this.track.length) % this.track.length / st) % n;
         c.phys.reset(i, 0); c.sPrev = c.phys.prCG.s; c.pass = [];
         c.waiting = true; c.startT = c.slot * I;
@@ -157,7 +164,8 @@ export class Race {
     }
     for (const c of this.cars) {
       const G = TRACK.grid;
-      const s = G.pole - c.slot * G.gap;   // piazzole in fila (vetture grandi)
+      // (prova speciale: due per fila, file strette, per stare tutti sulla strada vera prima della partenza)
+      const s = TRACK.stage ? G.pole - Math.floor(c.slot / 2) * Math.max(5.5, Math.min(7, realBack() / Math.ceil(this.cars.length / 2))) : G.pole - c.slot * G.gap;   // piazzole in fila (vetture grandi)
       const i = Math.round(s / st) % n;
       c.phys.reset(i, c.slot % 2 === 0 ? G.lat : -G.lat);
       c.sPrev = c.phys.prCG.s;
