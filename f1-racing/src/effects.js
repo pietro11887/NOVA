@@ -137,7 +137,9 @@ export class Debris {
 
   // obj: Object3D della vettura. Sulla pista cade una copia (che resta lì fino a fine sessione:
   // rottami da evitare); il pezzo originale sparisce dalla vettura e torna con la riparazione ai box.
-  detach(obj, carVel, impulse, kind = 'part') {
+  // (phys: la vettura che lo perde: il pezzo parte con la velocità vera del suo punto, rotazione compresa,
+  //  più la spinta dell'ultimo urto nella sua direzione)
+  detach(obj, carVel, impulse, kind = 'part', phys = null) {
     if (obj.userData.detached) return;
     obj.updateWorldMatrix(true, true);
     const ud = obj.userData; obj.userData = {};          // niente copia dei riferimenti interni
@@ -149,15 +151,32 @@ export class Debris {
     obj.userData.detached = true;
     obj.visible = false;
     this.parts.push(obj);
-    const v = new THREE.Vector3(carVel.x * 0.75 + (Math.random() - 0.5) * 6 + impulse.x, 2 + Math.random() * 5 + impulse.y, carVel.z * 0.75 + (Math.random() - 0.5) * 6 + impulse.z);
-    const w = new THREE.Vector3((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18);
+    let v, w;
+    if (phys) {
+      const rx = piece.position.x - phys.x, ry = piece.position.y - phys.y, rz = piece.position.z - phys.z;
+      const T = phys.tumble, W = T ? T.w : [0, -phys.yawRate, 0];
+      // velocità del punto = velocità della vettura + rotazione × braccio
+      v = new THREE.Vector3(phys.vx + W[1] * rz - W[2] * ry, (phys.vy || 0) + W[2] * rx - W[0] * rz, phys.vz + W[0] * ry - W[1] * rx);
+      const e = phys.lastEv, k = e ? Math.min(10, (e.impact || 0) * 0.35) : 0;
+      if (e && k > 0) { v.x += (e.nx || 0) * k; v.z += (e.nz || 0) * k; }
+      v.x += impulse.x * 0.5 + (Math.random() - 0.5) * 2; v.y += impulse.y * 0.6 + 1 + Math.random() * 2; v.z += impulse.z * 0.5 + (Math.random() - 0.5) * 2;
+      // gira come girava la vettura, più lo strappo
+      const kick = kind === 'wheel' ? 4 : 12;
+      w = new THREE.Vector3(W[0] + (Math.random() - 0.5) * kick, W[1] + (Math.random() - 0.5) * kick, W[2] + (Math.random() - 0.5) * kick);
+    } else {
+      v = new THREE.Vector3(carVel.x * 0.75 + (Math.random() - 0.5) * 6 + impulse.x, 2 + Math.random() * 5 + impulse.y, carVel.z * 0.75 + (Math.random() - 0.5) * 6 + impulse.z);
+      w = new THREE.Vector3((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18);
+    }
     // ingombro e "spessore" del rottame per la fisica delle vetture che ci passano sopra
     const box = new THREE.Box3().setFromObject(piece), size = box.getSize(new THREE.Vector3());
     const r = Math.max(0.3, Math.min(1.8, Math.hypot(size.x, size.z) / 2 * 0.8));
     const h = kind === 'wheel' ? 0.32 : kind === 'wing' ? 0.1 : kind === 'end' ? 0.04 : 0.06;
     const sharp = kind !== 'wheel';
     const mass = kind === 'wheel' ? 25 : kind === 'wing' ? 8 : 4;
-    this.items.push({ obj: piece, v, w, hint: -1, rest: false, r, h, sharp, mass, kick: 0, kind });
+    // aria (le ali, larghe e leggere, rallentano in fretta) e rimbalzo (la ruota rimbalza e rotola, il carbonio no)
+    const drag = kind === 'wheel' ? 0.0015 : kind === 'wing' ? 0.03 : kind === 'end' ? 0.04 : 0.02;
+    const bounce = kind === 'wheel' ? 0.45 : 0.18, slide = kind === 'wheel' ? 0.97 : 0.75;
+    this.items.push({ obj: piece, v, w, hint: -1, rest: false, r, h, sharp, mass, kick: 0, kind, drag, bounce, slide, owner: phys });
   }
 
   // i commissari portano via un rottame
@@ -176,6 +195,24 @@ export class Debris {
       const o = it.obj.position;
       const dx0 = o.x - p.x, dz0 = o.z - p.z;
       if (dx0 * dx0 + dz0 * dz0 > 49 || Math.abs(o.y - p.y) > 2.5) continue;
+      // un pezzo in volo (una ruota soprattutto) che colpisce la carrozzeria: urto e danni, il pezzo rimbalza
+      if (!it.rest && it.owner !== p && this.time - (it.hitT || -9) > 0.4) {
+        const lx = dx0 * cy + dz0 * sy, ly = -dx0 * sy + dz0 * cy, B = p.box;
+        const x0 = B ? B.x0 : -2.3, x1 = B ? B.x1 : 2.3, hw = B ? B.hw : 0.95;
+        if (lx > x0 && lx < x1 && Math.abs(ly) < hw && o.y - p.y < 1.0) {
+          const rvx = it.v.x - p.vx, rvz = it.v.z - p.vz, rv = Math.hypot(rvx, rvz, it.v.y - (p.vy || 0));
+          if (rv > 6) {
+            it.hitT = this.time;
+            const k = it.mass / (it.mass + p.mass) * 1.4;
+            p.vx += rvx * k; p.vz += rvz * k;
+            const part = lx > x1 * 0.5 ? (ly < 0 ? 'fwL' : 'fwR') : lx < x0 * 0.6 ? 'rw' : ly < 0 ? 'sideL' : 'sideR';
+            const imp = rv * Math.min(1, it.mass / 12);
+            p.applyDamage(part, imp);
+            for (const fn of p.listeners.impact) fn({ impact: imp, part, x: o.x, y: o.y, z: o.z, nx: rvx / rv, nz: rvz / rv, scrape: 0, debris: it.kind });
+            it.v.x = p.vx + (Math.random() - 0.5) * 4 - rvx * 0.3; it.v.z = p.vz + (Math.random() - 0.5) * 4 - rvz * 0.3; it.v.y = Math.abs(it.v.y) * 0.5 + 2;
+          }
+        }
+      }
       for (let i = 0; i < 4; i++) {
         const w = W[i];
         const wx = p.x + cy * w.x - sy * w.y, wz = p.z + sy * w.x + cy * w.y;
@@ -207,6 +244,8 @@ export class Debris {
     for (const it of this.items) {
       if (it.rest) continue;
       it.v.y -= 9.81 * dt;
+      const sp = it.v.length();
+      if (sp > 0.1) it.v.multiplyScalar(Math.max(0, 1 - (it.drag || 0.02) * sp * dt));
       it.obj.position.addScaledVector(it.v, dt);
       e.set(it.w.x * dt, it.w.y * dt, it.w.z * dt);
       q.setFromEuler(e);
@@ -225,9 +264,12 @@ export class Debris {
       const ground = pr.y + 0.08;
       if (it.obj.position.y < ground) {
         it.obj.position.y = ground;
-        if (it.v.y < 0) it.v.y = -it.v.y * 0.3;
-        it.v.x *= 0.7; it.v.z *= 0.7; it.w.multiplyScalar(0.6);
-        if (it.v.lengthSq() < 0.3) it.rest = true;
+        const hard = it.v.y < -1;
+        if (it.v.y < 0) it.v.y = -it.v.y * (it.bounce ?? 0.3);
+        // a terra: la ruota rotola e va lontano, ali e pezzi di carbonio strisciano e si fermano presto
+        const f = hard ? (it.slide ?? 0.7) : Math.pow(it.kind === 'wheel' ? 0.6 : 0.05, dt);
+        it.v.x *= f; it.v.z *= f; it.w.multiplyScalar(hard ? 0.6 : Math.pow(0.2, dt));
+        if (it.v.lengthSq() < 0.3 && it.v.y < 0.5) it.rest = true;
       }
     }
   }
