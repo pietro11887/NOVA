@@ -9,6 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OVALS = {
   # [da m, a m, pendenza]
   'daytona': {'banks': [[880, 1900, -0.38], [2740, 3760, -0.38], [60, 600, -0.3]], 'inside': 1, 'pit_off': 9},
+  # Indianapolis: quattro curve uguali da ~400 m (raggio ~256 m) sopraelevate a 9°12' (tan = 0,162); rettilinei piatti
+  'indianapolis': {'banks': [[470, 875, -0.162], [1075, 1490, -0.162], [2510, 2922, -0.162], [3118, 3530, -0.162]], 'inside': 1, 'pit_off': 10},
 }
 tid = sys.argv[1]; O = OVALS[tid]
 fn = os.path.join(ROOT, 'src', 'tracks', f'{tid}Data.js')

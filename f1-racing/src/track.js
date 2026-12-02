@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=274';
-import * as tex from './textures.js?v=274';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=275';
+import * as tex from './textures.js?v=275';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 
@@ -879,9 +879,11 @@ export class Track {
     const S = this.samples, n = this.count;
     const g = this.group;
     // Linea del traguardo
-    const chk = tex.checker(); chk.anisotropy = aniso;
+    // (Indianapolis: lo "Yard of Bricks", la striscia di mattoni larga un metro rimasta dalla pista del 1909)
+    const bricks = TRACK.id === 'indianapolis';
+    const chk = bricks ? brickTex(S[0].hw * 2) : tex.checker(); chk.anisotropy = aniso;
     const s0 = S[0];
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(2.4, s0.hw * 2), new THREE.MeshStandardMaterial({ map: chk, roughness: 0.7 }));
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(bricks ? 0.92 : 2.4, s0.hw * 2), new THREE.MeshStandardMaterial({ map: chk, roughness: bricks ? 0.85 : 0.7 }));
     line.rotation.x = -Math.PI / 2;
     line.rotation.z = Math.atan2(-s0.tz, s0.tx);
     line.position.set(s0.x, s0.y + 0.035, s0.z);
@@ -970,5 +972,23 @@ function tecPro() {
   g.fillText('TECPRO', 32, 72); g.fillStyle = 'rgba(200,20,30,0.9)'; g.fillText('TECPRO', 96, 72);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+// mattoni del traguardo di Indianapolis: file sfalsate, rossi scuri un po' diversi tra loro, malta chiara consumata
+function brickTex(width) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8f8a80'; g.fillRect(0, 0, c.width, c.height);
+  const rows = Math.round(width / 0.11), bh = c.height / rows, bw = c.width / 4;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r < rows; r++) for (let k = -1; k < 5; k++) {
+    const x = k * bw + (r % 2 ? bw / 2 : 0), y = r * bh;
+    const l = 0.75 + rnd() * 0.3;
+    g.fillStyle = `rgb(${Math.round(150 * l)},${Math.round(62 * l)},${Math.round(44 * l)})`;
+    g.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + 1.5, y + bh - 4, bw - 3, 2.5);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

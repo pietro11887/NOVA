@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { SpaScenery } from './scenerySpa.js?v=274';
-import { TRACK, bankAt } from './trackData.js?v=274';
+import * as tex from './textures.js?v=275';
+import { SpaScenery } from './scenerySpa.js?v=275';
+import { TRACK, bankAt } from './trackData.js?v=275';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=274';
-import { ENV } from './scenery.js?v=274';
+import { buildTrees } from './trees.js?v=275';
+import { ENV } from './scenery.js?v=275';
 import { landmarkSkip } from './landmarks.js?v=92cc6020';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
@@ -105,7 +106,62 @@ export class RealScenery extends SpaScenery {
     super.build();
     this.tunnels();
     if ((this.meta.id || TRACK.id) === 'nordschleife') this.graffiti();
+    if ((this.meta.id || TRACK.id) === 'indianapolis') this.indyIcons();
     if (!TRACK.city) this.cornerSigns(); else { this.cityLamps(); this.cityExtras(); }
+  }
+
+  // Indianapolis: le tribune lungo tutto il rettilineo principale (all'esterno), la Pagoda (la torre a nove piani della
+  // direzione gara, all'interno all'altezza del traguardo) e il "Pylon", la torre con i numeri della classifica
+  indyIcons() {
+    const T = this.track, S = T.samples, n = T.count, st = T.step;
+    // esterno delle curve = esterno della pista (ovale: le curve vanno tutte dalla stessa parte)
+    let cs = 0; for (const p of S) if (Math.abs(p.curv || 0) > 0.002) cs += Math.sign(p.curv);
+    const out = cs > 0 ? 1 : -1, inn = -out;
+    // il rettilineo principale: dal traguardo indietro e avanti finché la pista è dritta
+    const straight = k => Math.abs(S[(k + n) % n].curv || 0) < 0.0012;
+    let a = 0, b = 0; while (a > -n / 4 && straight(a - 1)) a--; while (b < n / 4 && straight(b + 1)) b++;
+    const stands = [];
+    // (all'esterno c'è la strada parallela al rettilineo: tribune meno profonde, a filo del muro, senza il controllo degli edifici)
+    const basePlace = Object.getPrototypeOf(SpaScenery.prototype).place;
+    for (let k = a + Math.round(30 / st); k < b - Math.round(30 / st); k += Math.round(66 / st)) stands.push(basePlace.call(this, this.makeStand(64, 24), k, out, 4));
+    // Pagoda: piani di vetro scuro con i solai bianchi a sbalzo, sempre più stretti verso l'alto
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1b2a38, roughness: 0.12, metalness: 0.75 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.55 });
+    const pag = new THREE.Group();
+    let y = 0;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(34, 6, 22), white); base.position.y = 3; pag.add(base); y = 6;
+    for (let f = 0; f < 9; f++) {
+      const w = 28 - f * 1.5, d = 16 - f * 0.6;
+      const g = new THREE.Mesh(new THREE.BoxGeometry(w, 3.4, d), glass); g.position.y = y + 1.7; pag.add(g);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 3, 0.45, d + 3), white); slab.position.y = y + 3.6; pag.add(slab);
+      y += 3.85;
+    }
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 6), white); cap.position.y = y + 1.1; pag.add(cap);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9), white); pole.position.y = y + 6.5; pag.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.4), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, map: tex.checker() }));
+    flag.position.set(2.1, y + 9.6, 0); pag.add(flag);
+    pag.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    pag.userData.radius = 24;
+    this.place(pag, Math.round(40 / st), inn, 44);
+    // Pylon: torre nera alta e stretta con le 33 posizioni (numeri delle vetture) illuminate
+    const c = document.createElement('canvas'); c.width = 128; c.height = 1024;
+    const g2 = c.getContext('2d'); g2.fillStyle = '#07080a'; g2.fillRect(0, 0, 128, 1024);
+    g2.fillStyle = '#e8e8e8'; g2.font = 'bold 34px sans-serif'; g2.textAlign = 'center'; g2.fillText('IMS', 64, 46);
+    const nums = [2, 10, 5, 3, 12, 9, 26, 7, 28, 60, 20, 14, 27, 6, 15, 8, 18, 45, 66, 21, 4, 76, 30, 51, 77, 83, 90, 11, 24, 33, 98, 31, 41];
+    g2.font = 'bold 26px sans-serif';
+    for (let k = 0; k < 33; k++) { g2.fillStyle = k < 3 ? '#ffd21e' : '#f2f2f2'; g2.fillText(String(nums[k]), 64, 88 + k * 28.5); }
+    const pyT = new THREE.CanvasTexture(c); pyT.colorSpace = THREE.SRGBColorSpace;
+    const py = new THREE.Group();
+    const col = new THREE.Mesh(new THREE.BoxGeometry(5, 42, 3), new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.5, metalness: 0.4 }));
+    col.position.y = 21; py.add(col);
+    for (const z of [1.52, -1.52]) {
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 38), new THREE.MeshStandardMaterial({ map: pyT, emissive: 0xffffff, emissiveMap: pyT, emissiveIntensity: 0.9 }));
+      face.position.set(0, 22, z); if (z < 0) face.rotation.y = Math.PI; py.add(face);
+    }
+    py.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    py.userData.radius = 6;
+    this.place(py, Math.round(-30 / st), inn, 20);
+    this.standPos = (this.standPos || []).concat(stands.filter(g => g.visible).map(g => g.position.clone()));
   }
 
   // città vera, tutto dai dati della mappa: parcheggi con le strisce, cortili e piazze lastricate, insegne di

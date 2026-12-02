@@ -3,7 +3,7 @@
 // così fisica, modelli, linea ideale e bot usano tutti le stesse misure.
 
 import { PUBLIC } from './edition.js?v=f01fe25a';
-let cls = 'gt';
+let cls = 'gt', trackId = '';
 // stradali scaricate da Sketchfab (dati in ROAD_DB più sotto)
 const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'delta', 'countach', 'ae86',
   'f500', 'c2cv', 'polo', 'sandero', 'focus', 'a3', 'c63', 'r34', 'supra', 'p930',
@@ -19,6 +19,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010', 'tman', 'tmerc', 'tscan'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
+  trackId = (s && s.track) || '';
   if (s && (['f1', 'kart', 'moto', 'indy', 'nascar', 'hyper', 'f40', 'uno', 'mul', 'yar', 'mx5', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(s.carClass) || ROAD_NEW.includes(s.carClass))) cls = s.carClass;
   // edizione pubblica: niente F1 storiche (sono vetture vere riconoscibili)
   if (PUBLIC && cls !== 'f1' && cls !== 'gt' && cls !== 'kart' && cls !== 'moto' && cls !== 'nascar' && cls !== 'hyper') cls = 'f1';
@@ -295,6 +296,17 @@ SPECS.indy = {
   ai: { hazard: [10, 3, 0.0008], follow: 16, pit: 12 },
   dirtyAir: 0.1,
 };
+
+// IndyCar sugli ovali (Indianapolis, Daytona): kit "superspeedway" come all'Indy 500: ali scariche (meno carico e
+// molta meno resistenza), turbo a 1,3 bar (un po' meno potenza) e marce più lunghe: ~380 km/h in fondo al rettilineo.
+// (si decide all'avvio: anche la traiettoria dei bot è calcolata con questo kit)
+export const OVALS = ['daytona', 'indianapolis'];
+if (OVALS.includes(trackId)) {
+  const I = SPECS.indy;
+  I.car = { ...I.car, ClA: 1.7, CdA: 0.62, torque: 465 };
+  I.gears = I.gears.map((g, k) => g * Math.pow(0.9, k / (I.gears.length - 1)));
+  I.speedway = true;
+}
 
 // Hypercar (WEC, Le Mans): prototipi ibridi da ~680 CV in totale, 1030 kg + pilota, tanto carico aerodinamico,
 // freni in carbonio: più veloci delle GT3, più lenti delle F1 (Ferrari 499P, Porsche 963, Cadillac V-Series.R)

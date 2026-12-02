@@ -840,5 +840,33 @@
    "ita"
   ],
   "custom": true
+ },
+ "indianapolis": {
+  "name": "Indianapolis Motor Speedway",
+  "lat": 39.795,
+  "lon": -86.2347,
+  "half": 1500,
+  "length": 4023,
+  "dir": "ccw",
+  "hw": 7.5,
+  "climate": "temperate",
+  "place": "USA · Indiana",
+  "flag": [
+   "#b22234",
+   "#ffffff",
+   "#3c3b6e"
+  ],
+  "km": "4,02",
+  "corners": 4,
+  "info": "La 500 Miglia: quattro curve sopraelevate a 9°, due rettilinei da un chilometro, oltre 370 all'ora e il traguardo di mattoni",
+  "fans": [
+   "usa",
+   "usa",
+   "usa",
+   "usa",
+   "usa",
+   "gbr"
+  ],
+  "short": "INDY 500"
  }
 }

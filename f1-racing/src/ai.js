@@ -1,7 +1,7 @@
-import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=274';
+import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=275';
 import { LINE_GRIP } from './wx.js?v=d0b88a44';
-import { CAR } from './physics.js?v=274';
-import { SPEC, IS_F1 } from './vehicle.js?v=274';
+import { CAR } from './physics.js?v=275';
+import { SPEC, IS_F1 } from './vehicle.js?v=275';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 
 // Pilota automatico. La "forza" (1-140: oltre 110 solo ancora più aderenza) cambia davvero il ritmo:
@@ -40,7 +40,7 @@ export class AIDriver {
     this.line = line;
     this.seed = seed;
     // ovale (curve sopraelevate): non si frena mai, quindi si sorpassa affiancandosi ovunque, anche in curva, e si sta in scia vicini
-    this.oval = line.track.samples.some(s => Math.abs(s.bank || 0) > 0.25);
+    this.oval = line.track.samples.some(s => Math.abs(s.bank || 0) > 0.12);     // (Indianapolis: 9°, tan 0,16)
     this.rand = mulberry(seed * 7919 + 13);
     // carattere del pilota: aggressività (sorpassi, difesa, contatti)
     this.aggr = 0.45 + 0.55 * this.rand();
