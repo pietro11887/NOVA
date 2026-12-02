@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAPS, RANGE, SIZE } from './f1LiveryMaps.js?v=fd629fc2';
-import { CAR_CLASS } from './vehicle.js?v=284';
+import { CAR_CLASS } from './vehicle.js?v=285';
 import { PUBLIC, PUB_TEAMS } from './edition.js?v=f01fe25a';
 
 // Scuderie e piloti della stagione 2026 di Formula 1, con le livree dipinte sulla RB22.
@@ -122,16 +122,28 @@ export const TEAMS_2026 = [
   },
   {
     id: 'rb', name: 'Racing Bulls', car: 'VCARB 03', drivers: ['LAWSON', 'LINDBLAD'], tier: 1,
-    colors: ['#f5f6f8', '#1d4dd8', '#e1062c'],
-    decals: [{ at: 'side', text: 'VISA', color: '#1d4dd8', y: [0.36, 0.58], font: '900' }, { at: 'wing', text: 'CASH APP', color: '#1d4dd8' }],
+    colors: ['#f5f6f8', '#1634c8', '#e1062c'],
+    // 2026: la vettura bianca del 2025 con più blu (motori Ford): fianchi e fondo blu Visa che salgono verso il
+    // retro, filetto rosso, VISA sulle pance, ovale Ford sul cofano motore, scritte sul muso e sull'ala
+    decals: [
+      { at: 'side', text: 'VISA', color: '#ffffff', y: [0.2, 0.4], font: '900' },
+      { at: 'wing', text: 'VISA CASH APP RB', color: '#1634c8', font: '900' },
+      { at: 'cover', text: 'Ford', color: '#ffffff', oval: '#1634c8', font: 'italic 800', z: [-1.25, -0.8], w: 0.11 },
+      { at: 'nose', text: 'CASH APP', color: '#1634c8', font: '900', w: 0.11 },
+    ],
     paint(p) {
-      const W = hex('#f4f5f7'), Bl = hex('#1d4dd8'), R = hex('#e1062c');
-      if (rearWing(p)) return endplate(p) ? W : Bl;
-      if (frontWing(p)) return endplate(p) ? Bl : W;
-      // onda blu che segue la vettura dal muso alle pance, con filetto rosso
-      const curve = 0.3 + (p.z + 1) * 0.08;
-      if (band(p.y, curve + 0.035, 0.012)) return R;
-      if (p.y < curve || p.z > 2.4) return Bl;
+      const W = hex('#f4f5f7'), Bl = hex('#1634c8'), Dk = hex('#0c1a5c'), R = hex('#e1062c'), K = hex('#16171c');
+      if (rearWing(p)) return endplate(p) ? Bl : (p.y < 0.86 ? Dk : W);
+      if (frontWing(p)) return endplate(p) ? Bl : (p.y < 0.12 ? K : W);
+      if (lower(p, 0.12)) return K;                                  // fondo in carbonio
+      // linea del blu: bassa sul muso, sale lungo le pance fino a coprire il fianco del cofano motore
+      const line = 0.27 + sstep(1.2, -1.6, p.z) * 0.26;
+      if (p.ny < 0.55) {                                             // solo i fianchi: sopra resta bianco
+        if (band(p.y, line + 0.03, 0.011)) return R;                 // filetto rosso
+        if (p.y < line) return mix(Bl, Dk, sstep(0.5, 0.15, p.y));
+      } else if (p.y < 0.3) return Bl;
+      if (nose(p) && p.z > 2.55) return Bl;                          // punta del muso blu
+      if (airbox(p)) return Bl;                                      // presa d'aria blu
       return W;
     },
   },
@@ -362,11 +374,14 @@ function textMask(d) {
   const font = () => `${d.font || '800'} ${fs}px "Titillium Web", Arial, sans-serif`;
   g.font = font();
   while (g.measureText(d.text).width > W * 0.92 && fs > 12) { fs -= 4; g.font = font(); }
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  // logo con un fondo (es. l'ovale blu della Ford): l'ovale nel canale rosso, la scritta nel verde
+  if (d.oval) { g.fillStyle = '#f00'; g.beginPath(); g.ellipse(W / 2, H / 2, W * 0.47, H * 0.46, 0, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'lighter'; }
+  g.fillStyle = d.oval ? '#0f0' : '#fff';
   g.fillText(d.text, W / 2, H / 2 + fs * 0.05);
-  const a = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H);
-  for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3];
-  return { m, W, H, col: hex(d.color), colR: d.colorR ? hex(d.colorR) : null, d };
+  const a = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H), m2 = d.oval ? new Uint8Array(W * H) : null;
+  for (let i = 0; i < m.length; i++) { if (d.oval) { m[i] = a[i * 4 + 1]; m2[i] = a[i * 4]; } else m[i] = a[i * 4 + 3]; }
+  return { m, m2, W, H, col: hex(d.color), colR: d.colorR ? hex(d.colorR) : null, bg: d.oval ? hex(d.oval) : null, d };
 }
 function decalAt(dec, p) {
   for (const D of dec) {
@@ -382,9 +397,18 @@ function decalAt(dec, p) {
       const x0 = -0.52, x1 = 0.52, z0 = -2.2, z1 = -1.9;
       u = (x1 - p.x) / (x1 - x0); v = (z1 - p.z) / (z1 - z0);
       if (v < 0 || v > 1) continue;
+    } else if ((D.d.at === 'cover' || D.d.at === 'nose') && p.s === 'body') {
+      // vista dall'alto: cofano motore (dietro l'abitacolo) o muso; la scritta si legge da dietro la vettura
+      if (p.ny < 0.45) continue;
+      const [z0, z1] = D.d.z || (D.d.at === 'cover' ? [-1.45, -0.75] : [1.75, 2.35]), hw = D.d.w || 0.16;
+      if (p.z < z0 || p.z > z1 || p.ax > hw) continue;
+      u = (p.x + hw) / (2 * hw); v = (z1 - p.z) / (z1 - z0);
+      if (D.d.at === 'cover' || D.d.at === 'nose') { const t = u; u = v; v = 1 - t; }      // scritta lungo la vettura
     } else continue;
-    const a = D.m[Math.min(D.H - 1, Math.floor(v * D.H)) * D.W + Math.min(D.W - 1, Math.floor(u * D.W))];
+    const i = Math.min(D.H - 1, Math.floor(v * D.H)) * D.W + Math.min(D.W - 1, Math.floor(u * D.W));
+    const a = D.m[i];
     if (a > 0) return { col: p.x < 0 && D.colR ? D.colR : D.col, a: a / 255 };
+    if (D.m2 && D.m2[i] > 0) return { col: D.bg, a: D.m2[i] / 255 };
   }
   return null;
 }
