@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=287">
+<link rel="stylesheet" href="style.css?v=288">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -165,7 +165,7 @@
       <button class="row" id="garageBtn" style="--c:#e9edf2"><i class="stripe"></i><span class="rT"><b>Garage</b><small>Tutte le vetture e le moto, da vicino</small></span></button>
       <button class="row" id="settingsTile" style="--c:#6b7280"><i class="stripe"></i><span class="rT"><b>Impostazioni</b><small>Comandi, telecamera, grafica e audio</small></span></button>
     </nav>
-    <div class="navMini homeMini"><button id="friendsBtn">👥 Amici <b id="frBadge" class="frBadge hidden"></b></button><button id="recordsBtn">🏆 Record</button><button id="wheelBtn" class="deskWheel">🎮 Volante telefono</button><button id="helpBtn">Comandi</button><button id="creditsBtn">Crediti</button><button id="fsBtn" class="touchOnly">Schermo intero</button><span class="ver">v287</span></div>
+    <div class="navMini homeMini"><button id="friendsBtn">👥 Amici <b id="frBadge" class="frBadge hidden"></b></button><button id="recordsBtn">🏆 Record</button><button id="wheelBtn" class="deskWheel">🎮 Volante telefono</button><button id="helpBtn">Comandi</button><button id="creditsBtn">Crediti</button><button id="fsBtn" class="touchOnly">Schermo intero</button><span class="ver">v288</span></div>
     <div class="liveTag" id="liveTag"><i></i><span id="liveText">IN PISTA</span></div>
   </div>
 
@@ -206,7 +206,7 @@
     <div class="garagePanel">
       <div class="steps" id="gSteps"><b class="on">GARAGE</b></div>
       <div class="gTitle hidden" id="gTitle">SCEGLI LA SCUDERIA</div>
-      <div class="gTabs" id="gTabs"><button data-cat="f1">F1 2026</button><button data-cat="gt">GT3</button><button data-cat="hyper">HYPERCAR</button><button data-cat="kart">KART</button><button data-cat="moto">MOTOGP</button><button data-cat="indy">INDYCAR</button><button data-cat="nascar">NASCAR</button><button data-cat="road">STRADALI</button><button data-cat="toon">ARCADE</button><button data-cat="r26">MACCHINE SPECIALI</button></div>
+      <div class="gTabs" id="gTabs"><button data-cat="f1">F1 2026</button><button data-cat="gt">GT3</button><button data-cat="hyper">HYPERCAR</button><button data-cat="kart">KART</button><button data-cat="moto">MOTOGP</button><button data-cat="indy">INDYCAR</button><button data-cat="nascar">NASCAR</button><button data-cat="road">STRADALI</button><button data-cat="toon">ARCADE</button><button data-cat="r26">MACCHINE SPECIALI</button><button data-cat="mine">🔧 LE MIE AUTO</button></div>
       <div class="gSearch hidden" id="gSearch"><input id="gQuery" type="search" autocomplete="off" placeholder="🔍 Cerca: Panda, Ferrari, BMW, 1990…"><div class="gChips" id="gChips"></div></div>
       <div class="gInfo">
         <span class="gTeam" id="gTeam"></span>
@@ -214,13 +214,15 @@
         <span class="gDrivers" id="gDrivers"></span>
         <div class="gStats" id="gStats"></div>
       </div>
-      <div class="gNav"><button id="gPrev">‹</button><span id="gCount"></span><button id="gNext">›</button></div>
+      <div class="gNav"><button id="gPrev">‹</button><span id="gCount"></span><button class="gTune" id="gTune">🔧 MODIFICA</button><button id="gNext">›</button></div>
       <button class="gToList hidden" id="gToList">☰ ELENCO DELLE STRADALI</button>
       <div class="gHint" id="gHint">Trascina per girare la vettura</div>
       <button class="gReplay" id="garageReplay">▶ ULTIMO REPLAY</button>
       <div class="mFoot"><button class="back" id="garageBack">‹ MENU</button><button class="go" id="garageUse">GUIDALA ›</button></div>
     </div>
     <div class="gColors hidden" id="gColors"></div>
+    <!-- le mie auto: potenza, peso, aderenza… e un nome -->
+    <div class="tuneBox hidden" id="tuneBox"></div>
     <!-- stradali: elenco con le foto, ricerca e gruppi; si sceglie toccando una foto -->
     <div class="roadGrid hidden" id="roadGrid">
       <div class="rgTop"><button class="back" id="rgBack">‹ MENU</button><div class="rgTabs" id="rgTabs"></div></div>
@@ -451,6 +453,6 @@
 <!-- presentazione del circuito prima della partenza -->
 <div id="introCard" class="hidden"><div class="icBox"><span class="icKind" id="icKind">GRAN PREMIO</span><b id="icName"></b><small id="icInfo"></small></div><button id="introSkip">SALTA ›</button></div>
 
-<script type="module" src="src/main.js?v=287"></script>
+<script type="module" src="src/main.js?v=288"></script>
 </body>
 </html>
