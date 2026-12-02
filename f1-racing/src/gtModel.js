@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=275';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=275';
+import { GEOM, CAR_SCALE } from './carModel.js?v=276';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=276';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=275';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=276';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -708,6 +708,8 @@ export function createGT(opts = {}) {
   });
   // Formula 1: il pilota (casco nell'abitacolo aperto)
   const helmet = [];
+  // camion: il pilota del modello (tuta e casco) si nasconde nella visuale interna, come il casco delle monoposto
+  body.traverse(o => { if (o.isMesh && /^wc(helmet|driver)$/.test((o.material && o.material.name) || '')) helmet.push(o); });
   if (tpl.kind === 'f1' || tpl.kind === 'indy' || CLASSICS[tpl.kind]) {
     const HP = HELMET[tpl.kind];
     const hm = ghost ? ghostMat : new THREE.MeshStandardMaterial({ color: opts.team ? opts.team.colors[1] : opts.primary != null ? opts.accent ?? 0xffffff : 0x1b2a5a, roughness: 0.25, metalness: 0.2 });
