@@ -551,7 +551,7 @@ export const ROAD_DB = {
   duster: { label: 'DACIA DUSTER', year: 2011, short: 'DUSTER', engine: '4 cilindri 1,6 L · 5 marce · SUV', hp: 105, kg: 1180, vmax: 167,
     mass: 1255, torque: 148, rpm: 6000, idle: 800, gears: [21.73, 11.94, 7.69, 5.65, 4.43], wheelR: 0.34, wb: 2.67, tw: 0.78, len: 4.31, wid: 2.0, cg: 0.62, CdA: 0.85, mu: 0.98, brake: 15500, drive: 'fwd', paint: null, snd: ['eng-gt', 1.25] },
   enzo: { label: 'FERRARI ENZO', year: 2002, short: 'ENZO', engine: 'V12 6,0 L · motore centrale · 6 marce', hp: 660, kg: 1365, vmax: 350,
-    mass: 1440, torque: 657, rpm: 8200, idle: 1000, gears: [10.58, 7.32, 5.47, 4.3, 3.46, 2.89], wheelR: 0.34, wb: 2.65, tw: 0.82, len: 4.7, wid: 2.04, cg: 0.42, CdA: 0.68, mu: 1.25, brake: 18000, drive: 'rwd', lsd: 0.3, paint: null, fixed: true, snd: ['eng-v8', 0.5] },
+    mass: 1440, torque: 657, rpm: 8200, idle: 1000, gears: [10.58, 7.32, 5.47, 4.3, 3.46, 2.89], wheelR: 0.34, wb: 2.65, tw: 0.82, len: 4.7, wid: 2.04, cg: 0.42, CdA: 0.72, ClA: 1.75, mu: 1.25, brake: 18000, drive: 'rwd', lsd: 0.3, paint: null, fixed: true, snd: ['eng-v8', 0.5] },
   mcf1: { label: 'McLAREN F1', year: 1993, short: 'F1', engine: 'V12 BMW 6,1 L · motore centrale · 6 marce · guida centrale', hp: 627, kg: 1140, vmax: 386,
     mass: 1215, torque: 650, rpm: 7500, idle: 950, gears: [8.07, 5.47, 4.27, 3.47, 2.9, 2.32], wheelR: 0.33, wb: 2.718, tw: 0.78, len: 4.29, wid: 2.0, cg: 0.42, CdA: 0.6, mu: 1.2, brake: 15000, drive: 'rwd', lsd: 0.3, paint: null, snd: ['eng-v8', 0.55] },
   // --- giro 6 ---
