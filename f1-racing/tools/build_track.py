@@ -385,7 +385,8 @@ def race_loop(ways, nodes, xy, target, cfg, only=None):
         return race_loop_ways(rw, xy, target, cfg)
     rw = {wid: (nds, t) for wid, (nds, t) in ways.items()
           if t.get('highway') == 'raceway' and t.get('area') != 'yes' and not is_pit(t) and all(n in nodes for n in nds)
-          and t.get('raceway') not in ('karting', 'drag_strip', 'motocross') and t.get('sport') not in ('karting',)}
+          and t.get('raceway') not in (('drag_strip', 'motocross') if cfg.get('karting') else ('karting', 'drag_strip', 'motocross'))
+          and (cfg.get('karting') or t.get('sport') not in ('karting',))}     # (piste da kart solo se è proprio una pista da kart)
     return race_loop_ways(rw, xy, target, cfg)
 
 
@@ -420,8 +421,17 @@ def race_loop_ways(rw, xy, target, cfg):
             m = best[1]; adj[n][m] = -1; adj[m][n] = -1
     # grafo compresso: incroci (grado != 2) collegati da catene di nodi
     junc = {n for n, nb in adj.items() if len(nb) != 2}
-    if not junc and adj:
-        junc = {next(iter(adj))}
+    # anelli senza incroci (tutto il giro in una via chiusa, es. una pista da kart) accanto ad altre strade raceway:
+    # un nodo di ciascuno diventa "incrocio", se no l'anello non verrebbe mai percorso
+    seen_c = set()
+    for n0 in adj:
+        if n0 in seen_c: continue
+        comp, stack_c = [], [n0]; seen_c.add(n0)
+        while stack_c:
+            u = stack_c.pop(); comp.append(u)
+            for v in adj[u]:
+                if v not in seen_c: seen_c.add(v); stack_c.append(v)
+        if not any(u in junc for u in comp): junc.add(comp[0])
     edges = []          # (a, b, [nodi], lunghezza)
     seen = set()
     for j in junc:
@@ -676,6 +686,21 @@ def main():
                 Rn.append((sum(p[0] for p in xs) / 7, sum(p[1] for p in xs) / 7))
             else: Rn.append(R[i])
         R = Rn
+    # raggio minimo (piste da kart: i tracciati di OpenStreetMap hanno pochi punti e i tornanti escono "a spigolo"):
+    # dove la curva è più stretta di minR si fa la media con i vicini finché non lo è più
+    if cfg.get('minR'):
+        lim = 4.0 / cfg['minR']
+        for it in range(cfg.get('minR_passes', 8)):
+            n0 = len(R); Rn = []; ch = False
+            for i in range(n0):
+                ax, az = R[i - 1]; bx, bz = R[i]; cx, cz = R[(i + 1) % n0]
+                d = abs((math.atan2(cz - bz, cx - bx) - math.atan2(bz - az, bx - ax) + math.pi) % (2 * math.pi) - math.pi)
+                if d > lim:
+                    xs = [R[(i + k) % n0] for k in range(-1, 2)]; Rn.append((sum(p[0] for p in xs) / 3, sum(p[1] for p in xs) / 3)); ch = True
+                else: Rn.append(R[i])
+            R = Rn
+            if not ch: break
+            R, _ = resample(R, 4.0)
     P = R
     R, L = resample(P, 4.0)
     nR = len(R)
@@ -950,6 +975,7 @@ def main():
         'tunnels': [[a * 4, b * 4] for a, b in runs(tunnel_mask)],
         'names': names, 'banks': banks,
         **({'urban': urban} if urban else {}),
+        **{k: cfg[k] for k in ('kerbW', 'kerbH', 'kerbRep') if k in cfg},     # (piste da kart: cordoli stretti e bassi)
     }
     fn = os.path.join(ROOT, 'src', 'tracks', f'{tid}Data.js')
     with open(fn, 'w') as f:

@@ -1,6 +1,6 @@
 import { PUBLIC, PUB_TRACKS } from '../edition.js?v=f01fe25a';
-import { CONTROL_POINTS } from '../trackData.js?v=313';
-import { REAL_TRACKS } from './realList.js?v=473db436';
+import { CONTROL_POINTS } from '../trackData.js?v=314';
+import { REAL_TRACKS } from './realList.js?v=d8618cc0';
 
 // Elenco dei circuiti per il menu: nome, dati principali e sagoma per l'anteprima.
 // (la sagoma di Baku è una versione leggera del tracciato OSM, così il menu non deve

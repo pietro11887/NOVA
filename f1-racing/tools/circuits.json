@@ -739,18 +739,23 @@
   "wall_gap": 3.5
  },
  "kart": {
-  "name": "Nova Kart Arena",
-  "short": "KART GP",
-  "place": "Pista da kart · stretta e tutta curve",
+  "name": "South Garda Karting",
+  "lat": 45.425,
+  "lon": 10.5061,
+  "half": 700,
+  "length": 1180,
+  "dir": "cw",
+  "hw": 4.5,
+  "short": "LONATO",
+  "place": "Italia · Lonato del Garda (Brescia)",
   "flag": [
-   "#ff8a1c",
-   "#16171b",
-   "#ffd21e"
+   "#009246",
+   "#ffffff",
+   "#ce2b37"
   ],
-  "km": "1,25",
-  "corners": 12,
-  "info": "Tornanti, esse e curvoni su una pista larga 9 metri: si frena tanto e si sorpassa in staccata",
-  "hw": 4.6,
+  "km": "1,18",
+  "corners": 16,
+  "info": "La pista da kart più famosa del mondo: WSK, Winter Cup e Trofeo Margutti; qui hanno corso da ragazzi tanti piloti di F1",
   "climate": "temperate",
   "fans": [
    "ita",
@@ -760,7 +765,13 @@
    "ned",
    "ita"
   ],
-  "custom": true
+  "flat": 0.6,
+  "karting": true,
+  "kerbW": 1.0,
+  "kerbH": 0.5,
+  "kerbRep": 1.6,
+  "minR": 13.0,
+  "minR_passes": 12
  },
  "lemans": {
   "name": "Circuit des 24 Heures du Mans",
