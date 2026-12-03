@@ -4,7 +4,7 @@
 // rossa = ha passato il picco e scivola. In più: direzione di marcia contro direzione del muso (deriva),
 // i punti degli urti, la telemetria di ogni gomma e il grafico del grip usato nel tempo.
 import * as THREE from 'three';
-import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=91fb2964';
+import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=69f98e78';
 
 const SURF_NAME = ['ASFALTO', 'CORDOLO', 'DISSUASORE', 'ERBA', 'GHIAIA', 'TERRA', 'FANGO', 'BAGNATO', 'GHIACCIO', 'NEVE'];
 const WHEEL_NAME = ['ANT. SIN.', 'ANT. DES.', 'POST. SIN.', 'POST. DES.'];
@@ -243,7 +243,10 @@ export class Analysis {
         forza <b>${(Math.hypot(d[q + 4], d[q + 5]) / 1000).toFixed(1)}</b>/${(d[q + 6] / 1000).toFixed(1)} kN · ${SURF_NAME[d[q + 7]] || '?'} · sosp. ${(d[q] * 100).toFixed(1)} cm
         ${dirt > 0.03 ? `<br><span class="anaDirt">🟫 sporca ${Math.round(dirt * 100)}%${d[q + 7] <= 2 || d[q + 7] === 7 ? ` · grip −${Math.round(dirt * 22)}%` : ''}</span>` : ''}</div>`;
     }
-    side.innerHTML = `<div class="acHead"><b>${(v * 3.6).toFixed(0)}</b> km/h · deriva <b>${deg(beta)}</b> · G <b>${ay.toFixed(1)}</b>/<b>${ax.toFixed(1)}</b></div>
+    // urto appena avvenuto: G dell'impatto e tipo di barriera
+    const tNow = this.tOf(this.f), BAR = { tecpro: 'TecPro/gomme', guardrail: 'guard-rail', muro: 'muro' };
+    const hitE = this.S.events.filter(e => e.k === k && e.g >= 3 && tNow - e.t >= -0.01 && tNow - e.t < 1).sort((a, b) => b.g - a.g)[0];
+    side.innerHTML = `${hitE ? `<div class="anaHitG">💥 IMPATTO <b>${Math.round(hitE.g)} G</b>${hitE.barrier ? ' · ' + BAR[hitE.barrier] : hitE.part === 'car' ? ' · vettura' : ''}${hitE.g >= 50 ? ' · CONTROLLO MEDICO' : ''}</div>` : ''}<div class="acHead"><b>${(v * 3.6).toFixed(0)}</b> km/h · deriva <b>${deg(beta)}</b> · G <b>${ay.toFixed(1)}</b>/<b>${ax.toFixed(1)}</b></div>
       ${d[o + 17] !== 9 ? '<div class="anaTumble">⚠ IN VOLO / RIBALTAMENTO</div>' : ''}
       <div class="acIn"><span>GAS ${bar(d[o + 11], '#2ee66b')}</span><span>FRENO ${bar(d[o + 12], '#ff3b3b')}</span><span>STERZO ${bar(0.5 + d[o + 13] / 2, '#37b6ff')}</span></div>
       <div class="acCar">${wb(0)}${wb(1)}<i class="acBody"></i>${wb(2)}${wb(3)}</div>${det}`;

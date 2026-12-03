@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=297';
+import { CarPhysics } from './physics.js?v=298';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=297';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=297';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=297';
-import { PitStop } from './pit.js?v=297';
-import { PIT, TRACK } from './trackData.js?v=297';
+import { AIDriver } from './ai.js?v=298';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=298';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=298';
+import { PitStop } from './pit.js?v=298';
+import { PIT, TRACK } from './trackData.js?v=298';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=297';
+import { TEAMS } from './f1Teams.js?v=298';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -304,9 +304,9 @@ export class Race {
         if (d.punctured.some(Boolean) && !c.punctT) c.punctT = this.t;
         // (con i box il bot rientra piano a cambiare la gomma)
         const flat = !this.pitLane && c.punctT && this.t - c.punctT > 30;
-        if (!c.retired && c.finishT == null && (c.phys.isWrecked() || limping || flat)) {
+        if (!c.retired && c.finishT == null && (c.phys.isWrecked() || limping || flat || c.phys.medicalOut)) {
           c.retired = true; c.retireT = this.t;
-          c.retireWhy = d.failure === 'engine' ? 'MOTORE' : d.failure === 'gearbox' ? 'CAMBIO' : flat ? 'FORATURA' : 'INCIDENTE';
+          c.retireWhy = c.phys.medicalOut && !c.phys.isWrecked() ? 'INCIDENTE · CENTRO MEDICO' : d.failure === 'engine' ? 'MOTORE' : d.failure === 'gearbox' ? 'CAMBIO' : flat ? 'FORATURA' : 'INCIDENTE';
           if (this.onEvent) this.onEvent(c, 'retired');
         }
         // la vettura ritirata resta dov'è: fuori pista la portano via dopo un po', sulla
@@ -529,9 +529,12 @@ export class Race {
       }
       A.applyContactDamage(partOf(A, ax, cx, cz), impact);
       B.applyContactDamage(partOf(B, bx, cx, cz), impact);
+      // G per ciascuna vettura: la più leggera ne prende di più (colpo di ~70 ms)
+      const gA = Math.abs(j) / A.mass / 0.07 / 9.81, gB = Math.abs(j) / B.mass / 0.07 / 9.81;
+      A.noteG && A.noteG(gA); B.noteG && B.noteG(gB);
       const info = { impact, part: 'car', x: cx, z: cz, y: (A.y + B.y) / 2 - 0.2, nx, nz, scrape: Math.abs(vt) };
-      for (const fn of A.listeners.impact) fn({ ...info, nx: -nx, nz: -nz });
-      for (const fn of B.listeners.impact) fn(info);
+      for (const fn of A.listeners.impact) fn({ ...info, nx: -nx, nz: -nz, g: gA });
+      for (const fn of B.listeners.impact) fn({ ...info, g: gB });
       // per i commissari: chi ha toccato chi e con quale parte (ax/bx: cerchio anteriore > 0, posteriore < 0)
       if (this.onContact) this.onContact(cars[a], cars[b], impact, ax, bx);
     }

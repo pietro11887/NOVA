@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=297';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=297';
-import { SURF, SURF_PROPS } from './track.js?v=297';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=298';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=298';
+import { SURF, SURF_PROPS } from './track.js?v=298';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -148,6 +148,8 @@ export class CarPhysics {
   }
 
   on(ev, fn) { this.listeners[ev].push(fn); }
+  // G più alti presi (per il controllo medico); sopra i 60 G il pilota va al centro medico
+  noteG(g) { if (!(g > 0)) return; this.peakG = Math.max(this.peakG || 0, g); if (g >= 60) this.medicalOut = true; }
 
   // geometria delle ruote: passo (m) e quota del peso davanti; carreggiate (metà, m) davanti e dietro.
   // Si adatta al modello 3D della vettura, così le ruote della fisica sono esattamente quelle che si vedono.
@@ -182,7 +184,7 @@ export class CarPhysics {
       w.comp = 0.013; w.fz = this.mass * G / 4; w.ground = s.y; w.groundInit = true; w.spin = 0;
       if (!keepDamage) { w.temp = 82; w.wear = 0; w.flat = 0; w.dirt = 0; }   // gomme già scaldate dalle termocoperte
     }
-    if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; }
+    if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; this.peakG = 0; this.medicalOut = false; }
     if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
     this.projectAll();
     this.settle();
@@ -750,7 +752,8 @@ export class CarPhysics {
     if (this.y < ground - 0.3) { this.y = ground - 0.3; if (this.vy < 0) this.vy = 0; }
     // urti forti: danni, suoni, scatola nera
     if (hitMax > 4) {
-      const ev = { impact: hitMax, part: hitMax > 12 ? 'nose' : 'sideL', x: hitAt[0], y: hitAt[1], z: hitAt[2], nx: hitAt[3], nz: hitAt[4], scrape: 0, wall: hitAt[3] !== 0 || hitAt[4] !== 0, tumble: true };
+      const ev = { impact: hitMax, part: hitMax > 12 ? 'nose' : 'sideL', x: hitAt[0], y: hitAt[1], z: hitAt[2], nx: hitAt[3], nz: hitAt[4], scrape: 0, wall: hitAt[3] !== 0 || hitAt[4] !== 0, tumble: true, g: hitMax / 0.06 / G };
+      this.noteG(ev.g);
       this.applyDamage(ev.part, hitMax * 0.6);
       for (const fn of this.listeners.impact) fn(ev);
     }
@@ -942,7 +945,11 @@ export class CarPhysics {
       const Jlong = j * (nx * cy + nz * sy);
       if (Math.abs(nx * cy + nz * sy) > 0.6) this.pitchRate += Math.max(-1.5, Math.min(1.5, -Jlong * hc / this.Ipitch * 0.15));
     }
-    const ev = { impact, part, x: px, z: pz, y: hit.y, nx, nz, scrape: Math.abs(vt), wall: true, soft: softWall, barrier, i: hit.i, side: hit.side };
+    // G dell'impatto (come la scatola nera della FIA): cambio di velocità diviso la durata del colpo
+    // (lunga sulle TecPro che si schiacciano, media sul guard-rail, brevissima sul cemento)
+    const dvw = Math.hypot(j * nx + jt * tx, j * nz + jt * tz) / this.mass, pulse = barrier === 'tecpro' ? 0.11 : barrier === 'guardrail' ? 0.07 : 0.05;
+    const ev = { impact, part, x: px, z: pz, y: hit.y, nx, nz, scrape: Math.abs(vt), wall: true, soft: softWall, barrier, i: hit.i, side: hit.side, g: dvw / pulse / G };
+    this.noteG(ev.g);
     this.applyDamage(part, impact * (softWall ? 0.55 : barrier === 'muro' ? 1.15 : 0.9));
     for (const fn of this.listeners.impact) fn(ev);
   }

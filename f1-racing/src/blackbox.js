@@ -25,7 +25,7 @@ export class BlackBox {
     this.subs = cars.map((c, k) => {
       const fn = e => {
         if (!e || e.part === 'puncture') return;
-        this.events.push({ t: this.t, k, x: e.x, y: e.y ?? c.phys.y, z: e.z, nx: e.nx || 0, nz: e.nz || 0, impact: e.impact || 0, part: e.part || '', wall: !!e.wall });
+        this.events.push({ t: this.t, k, x: e.x, y: e.y ?? c.phys.y, z: e.z, nx: e.nx || 0, nz: e.nz || 0, impact: e.impact || 0, part: e.part || '', wall: !!e.wall, g: e.g || 0, barrier: e.barrier || '' });
         if (this.events.length > 400) this.events.shift();
       };
       c.phys.on('impact', fn);

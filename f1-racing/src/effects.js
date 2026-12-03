@@ -208,7 +208,8 @@ export class Debris {
             const part = lx > x1 * 0.5 ? (ly < 0 ? 'fwL' : 'fwR') : lx < x0 * 0.6 ? 'rw' : ly < 0 ? 'sideL' : 'sideR';
             const imp = rv * Math.min(1, it.mass / 12);
             p.applyDamage(part, imp);
-            for (const fn of p.listeners.impact) fn({ impact: imp, part, x: o.x, y: o.y, z: o.z, nx: rvx / rv, nz: rvz / rv, scrape: 0, debris: it.kind });
+            const g = rv * k / 0.05 / 9.81; p.noteG && p.noteG(g);
+            for (const fn of p.listeners.impact) fn({ impact: imp, part, x: o.x, y: o.y, z: o.z, nx: rvx / rv, nz: rvz / rv, scrape: 0, debris: it.kind, g });
             it.v.x = p.vx + (Math.random() - 0.5) * 4 - rvx * 0.3; it.v.z = p.vz + (Math.random() - 0.5) * 4 - rvz * 0.3; it.v.y = Math.abs(it.v.y) * 0.5 + 2;
           }
         }

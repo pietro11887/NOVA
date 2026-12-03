@@ -1372,3 +1372,5 @@ body.anaMode #touch, body.anaMode #topButtons, body.anaMode #banner { display: n
 .anaTumble { background: rgba(255,45,85,0.18); border: 1px solid rgba(255,45,85,0.6); color: #ff8aa0; font-weight: 900; border-radius: 8px; padding: 4px 6px; font-size: 10px; }
 .anaW .anaDirt { color: #d9a066; font-weight: 900; }
 .acIn .anaBar { display: block; min-width: 40px; }
+.anaHitG { background: rgba(255,45,85,0.22); border: 1px solid rgba(255,45,85,0.7); border-radius: 8px; padding: 4px 6px; font-weight: 900; font-size: 11px; color: #ffb3c1; }
+.anaHitG b { color: #fff; font-size: 13px; }
