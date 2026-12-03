@@ -4,7 +4,7 @@
 // rossa = ha passato il picco e scivola. In più: direzione di marcia contro direzione del muso (deriva),
 // i punti degli urti, la telemetria di ogni gomma e il grafico del grip usato nel tempo.
 import * as THREE from 'three';
-import { P, W, CAR, LOCK, SPIN, TC, AIR, OIL } from './blackbox.js?v=09652fbc';
+import { P, W, CAR, LOCK, SPIN, TC, AIR, OIL } from './blackbox.js?v=cd9bd544';
 
 const SURF_NAME = ['ASFALTO', 'CORDOLO', 'DISSUASORE', 'ERBA', 'GHIAIA', 'TERRA', 'FANGO', 'BAGNATO', 'GHIACCIO', 'NEVE'];
 const WHEEL_NAME = ['ANT. SIN.', 'ANT. DES.', 'POST. SIN.', 'POST. DES.'];
@@ -242,6 +242,7 @@ export class Analysis {
       det = `<div class="acDet"><b>${WHEEL_NAME[i]}</b> <span style="color:${hex(s.c)}">${s.st}${s.tc ? ' · TC' : ''}</span><br>
         carico <b>${Math.round(d[q + 1] / G)} kg</b> · deriva <b>${deg(d[q + 2])}</b> · slitt. <b>${(d[q + 3] * 100).toFixed(0)}%</b><br>
         forza <b>${(Math.hypot(d[q + 4], d[q + 5]) / 1000).toFixed(1)}</b>/${(d[q + 6] / 1000).toFixed(1)} kN · ${SURF_NAME[d[q + 7]] || '?'} · sosp. ${(d[q] * 100).toFixed(1)} cm
+        <br>gomma <b>${Math.round(d[q + 12])}°</b> · interno <b>${Math.round(d[q + 13])}°</b> · <b>${(23 * d[q + 14]).toFixed(1)}</b> psi${d[q + 15] > 0.05 ? ` · <span class="anaDirt">graining ${Math.round(d[q + 15] * 100)}%</span>` : ''}${d[q + 16] > 0.05 ? ` · <span class="anaDirt">blistering ${Math.round(d[q + 16] * 100)}%</span>` : ''}
         ${dirt > 0.03 ? `<br><span class="anaDirt">🟫 sporca ${Math.round(dirt * 100)}%${d[q + 7] <= 2 || d[q + 7] === 7 ? ` · grip −${Math.round(dirt * 22)}%` : ''}</span>` : ''}</div>`;
     }
     // urto appena avvenuto: G dell'impatto e tipo di barriera

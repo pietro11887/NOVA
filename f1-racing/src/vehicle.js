@@ -885,7 +885,7 @@ export const ROAD_DB = {
 function roadSpec(d) {
   const a = d.wb / 2, hw = d.wid / 2 - 0.08, L2 = d.len / 2, m = d.mass;
   return {
-    label: d.label,
+    label: d.label, road: true,
     geom: { axleF: a, axleR: -a, halfTrack: d.tw, wheelR: d.wheelR, cgHeight: d.cg },
     car: { mass: m, ClA: d.ClA ?? 0.05, CdA: d.CdA, mu: d.mu, torque: d.torque * 0.86, brake: d.brake, ...(d.fan ? { fan: d.fan } : {}) },     // (coppia al banco: alle ruote arriva meno, cambi di marcia compresi)
     inertia: { Iz: m * (d.len * d.len + d.wid * d.wid) / 12 * 1.15, Ipitch: m * d.len * d.len / 14, Iroll: m * 0.33 },
@@ -911,6 +911,8 @@ function roadSpec(d) {
 }
 for (const k of ROAD_NEW) SPECS[k] = roadSpec(ROAD_DB[k]);
 
+// stradali (gomme di serie: niente graining né bolle)
+for (const k of ['f40', 'uno', 'mul', 'yar', 'mx5', ...ROAD_NEW]) if (SPECS[k]) SPECS[k].road = true;
 // monoposto a ruote scoperte: le ruote si possono toccare tra vetture (ruota contro ruota → decollo)
 for (const k of ['f1', 'indy', 'kart', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11']) if (SPECS[k]) SPECS[k].open = true;
 export const SPEC = SPECS[cls];

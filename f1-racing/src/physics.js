@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=300';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=300';
-import { SURF, SURF_PROPS } from './track.js?v=300';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=301';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=301';
+import { SURF, SURF_PROPS } from './track.js?v=301';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -49,7 +49,10 @@ function tyreGrip(w, c = COMPOUNDS.M) {
   // usura: calo lento, poi il "crollo" quando la gomma è finita (oltre ~72%)
   const wr = w.wear || 0;
   const wear = 1 - 0.1 * wr - 0.6 * Math.max(0, wr - 0.72);
-  return c.grip * temp * wear * (1 - 0.06 * (w.flat || 0));
+  // pressione (sale con la temperatura interna): fuori dal valore giusto l'impronta a terra cambia e si perde grip;
+  // graining (gomma fredda che striscia si sbriciola) e blistering (bolle: interno troppo caldo, permanente)
+  const pr = w.press ?? 1, pres = Math.max(0.88, 1 - 15 * (pr - 1) * (pr - 1));
+  return c.grip * temp * wear * pres * (1 - 0.08 * (w.grain || 0)) * (1 - 0.12 * (w.blister || 0)) * (1 - 0.06 * (w.flat || 0));
 }
 export { tyreGrip };
 
@@ -204,7 +207,7 @@ export class CarPhysics {
     this.wheelSpinAngle = 0;
     for (const w of this.wheels) {
       w.comp = 0.013; w.fz = this.mass * G / 4; w.ground = s.y; w.groundInit = true; w.spin = 0;
-      if (!keepDamage) { w.temp = 82; w.wear = 0; w.flat = 0; w.dirt = 0; }   // gomme già scaldate dalle termocoperte
+      if (!keepDamage) { w.temp = 82; w.core = 80; w.wear = 0; w.flat = 0; w.dirt = 0; w.grain = 0; w.blister = 0; }   // gomme già scaldate dalle termocoperte
     }
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; this.peakG = 0; this.medicalOut = false; }
     if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
@@ -234,7 +237,7 @@ export class CarPhysics {
   // gomme nuove (pit stop)
   fitTyres(compound) {
     this.compound = compound;
-    for (const w of this.wheels) { w.wear = 0; w.flat = 0; w.temp = 78; w.dirt = 0; }
+    for (const w of this.wheels) { w.wear = 0; w.flat = 0; w.temp = 78; w.core = 76; w.dirt = 0; w.grain = 0; w.blister = 0; }
     const d = this.damage;
     d.puncture = [0, 0, 0, 0]; d.punctured = [false, false, false, false];
   }
@@ -579,7 +582,16 @@ export class CarPhysics {
       const power = (Math.abs(fyOut) + Math.abs(fxOut)) * slipV;
       // calore = strisciamento + isteresi della gomma che rotola sotto carico; si raffredda con l'aria
       w.temp += (power / this.spec.heat.slide + this.spec.heat.roll * speed * Math.pow(Math.max(0, load) / 3000, 0.25) - (w.temp - 28 + 14 * WX.wet) * (0.02 + 0.0006 * speed) * (1 + 0.7 * WX.wet)) * dt;
-      w.wear = Math.min(1, w.wear + power * dt * 4.6e-8 * COMPOUNDS[this.compound].wear * (A ? ARCADE.wear : 1) * (w.temp > COMPOUNDS[this.compound].tMax + 6 ? 2 : 1) * (COMPOUNDS[this.compound].wet && WX.wet < 0.3 ? 3 : 1));
+      // carcassa: si scalda e si raffredda lentamente dietro al battistrada; la pressione la segue
+      const cc = COMPOUNDS[this.compound], mid = (cc.tMin + cc.tMax) / 2;
+      w.core = (w.core ?? w.temp) + (w.temp - (w.core ?? w.temp)) * Math.min(1, dt * 0.12);
+      w.press = (w.core + 273) / (mid + 273);
+      // (solo gomme da corsa: le stradali non fanno graining né bolle così)
+      const slick = !this.spec.road && !this.spec.moto;
+      if (slick && !A && w.temp < cc.tMin - 20 && w.slide > 0.5) w.grain = Math.min(1, (w.grain || 0) + dt * 0.02 * w.slide);
+      else if (w.grain > 0 && w.temp >= cc.tMin - 10) w.grain = Math.max(0, w.grain - dt * 0.02);
+      if (slick && !A && w.core > cc.tMax + 22) w.blister = Math.min(1, (w.blister || 0) + dt * 0.001 * (w.core - cc.tMax - 22));
+      w.wear = Math.min(1, w.wear + (1 + (w.blister || 0)) * power * dt * 4.6e-8 * COMPOUNDS[this.compound].wear * (A ? ARCADE.wear : 1) * (w.temp > COMPOUNDS[this.compound].tMax + 6 ? 2 : 1) * (COMPOUNDS[this.compound].wet && WX.wet < 0.3 ? 3 : 1));
       if (w.lock && speed > 12 && !A) w.flat = Math.min(1, w.flat + dt * 0.12);   // spiattellamento
       // per l'analisi degli incidenti (scatola nera): quello che la gomma "sente" in questo istante
       // (sg: slittamento combinato; oltre ~0,117 si è passato il picco della curva della gomma e si scivola)
