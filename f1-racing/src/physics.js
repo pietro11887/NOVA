@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=302';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=302';
-import { SURF, SURF_PROPS } from './track.js?v=302';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=303';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=303';
+import { SURF, SURF_PROPS } from './track.js?v=303';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -233,7 +233,8 @@ export class CarPhysics {
     this.speed = 0; this.vxl = 0; this.vyl = 0;
     this.gLat = 0; this.gLong = 0;
     this.lean = 0; this.crashT = 0; this.beachT = 0; this.beached = false; this.slideT = 0; this.airT = 0; this.wheelie = 0; this.stoppie = 0;
-    this.kerbVibe = 0;
+    this.kerbVibe = 0; this.floorScrape = 0;
+    if (!keepDamage) this.plankWear = 0;
     this.throttleOut = 0;
     this.wheelSpinAngle = 0;
     for (const w of this.wheels) {
@@ -497,6 +498,37 @@ export class CarPhysics {
     pitchM += -downF * this.a + downR * this.b;
     rollM += 0.6 * (downFR - downFL);
 
+    // --- fondo e pattino (monoposto) ---
+    // L'altezza del fondo da terra scende con le sospensioni compresse (carico aerodinamico, frenate) e con il beccheggio;
+    // sui cordoli a salsicciotto e sui dossi il terreno sotto il centro della vettura è più alto che sotto le ruote.
+    // Dove tocca: scintille, il pattino (tavola sotto il fondo) si consuma e frena un po'. Oltre 1 mm consumato: squalifica.
+    let floorDrag = 0;
+    this.floorScrape = 0;
+    const PL = this.spec.plank;
+    if (PL && !A && !this.inPit) {
+      const W = this.wheels, L = this.a + this.b, k0 = m * G / (2 * L * this.springK);
+      const dF = (W[0].comp + W[1].comp) / 2 - k0 * this.b, dR = (W[2].comp + W[3].comp) / 2 - k0 * this.a;
+      const rg = w => w.pr.y + w.sf.h, gF = (rg(W[0]) + rg(W[1])) / 2, gR = (rg(W[2]) + rg(W[3])) / 2;
+      // terreno sotto il baricentro (al centro della vettura) rispetto alla retta tra i due assi
+      const sfC = this._sfC || (this._sfC = {}), prC = this.prCG;
+      let bumpC = 0;
+      if (prC && prC.y !== undefined) { this.track.surface(prC, sfC); if (sfC.type <= SURF.SAUSAGE) bumpC = Math.min(0.06, Math.max(0, prC.y + sfC.h - (gR + (gF - gR) * this.b / L))); }
+      const fl = this._floor || (this._floor = { pen: [0, 0, 0] });
+      const pts = [[this.a * 0.55, 0], [0, bumpC], [-this.b * 0.8, 0]];
+      for (let j = 0; j < 3; j++) {
+        const x = pts[j][0], t = (x + this.b) / L;
+        const clr = PL[1] + (PL[0] - PL[1]) * t - (dR + (dF - dR) * t) - pts[j][1];
+        const pen = -clr, rate = (pen - fl.pen[j]) / dt; fl.pen[j] = pen;
+        if (pen <= 0) continue;
+        const F = Math.min(2.5 * m * G, this.springK * 10 * pen + this.damperC * 3 * Math.max(0, rate));
+        sumFz += F; pitchM += x * F;
+        floorDrag += 0.25 * F;
+        this.floorScrape += F;
+        // usura del pattino (mm): cresce con la forza e la velocità di strisciamento
+        this.plankWear = (this.plankWear || 0) + F * speed * dt * 3e-7;
+      }
+    }
+
     // --- pneumatici ---
     let Fxb = 0, Fyb = 0, Mz = 0;
     // freni: si scaldano frenando, raffreddano con l'aria; oltre ~950 °C perdono efficacia
@@ -653,6 +685,7 @@ export class CarPhysics {
 
     // aerodinamica sul piano
     Fxb -= Math.sign(vxl) * drag;
+    if (floorDrag) Fxb -= Math.sign(vxl) * floorDrag;
     Fyb -= vyl * 0.5 * RHO * Math.abs(vyl) * 1.2; // resistenza laterale
 
     this.gLong = Fxb / m / G;

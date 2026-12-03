@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=302';
+import { CarPhysics } from './physics.js?v=303';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=302';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=302';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=302';
-import { PitStop } from './pit.js?v=302';
-import { PIT, TRACK } from './trackData.js?v=302';
+import { AIDriver } from './ai.js?v=303';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=303';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=303';
+import { PitStop } from './pit.js?v=303';
+import { PIT, TRACK } from './trackData.js?v=303';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=302';
+import { TEAMS } from './f1Teams.js?v=303';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -573,6 +573,7 @@ export class Race {
       return this.progress(b) - this.progress(a);
     });
     return this.cars.slice().sort((a, b) => {
+      if (!!a.dsq !== !!b.dsq) return a.dsq ? 1 : -1;       // squalificati in fondo
       if (a.finishT != null && b.finishT != null) return a.finishT - b.finishT;
       if (a.finishT != null) return -1;
       if (b.finishT != null) return 1;

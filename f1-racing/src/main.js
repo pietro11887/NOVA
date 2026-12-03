@@ -1,43 +1,43 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=302';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=302';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=302';
+import { Track, SURF } from './track.js?v=303';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=303';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=303';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=302';
-import { BakuScenery } from './sceneryBaku.js?v=302';
-import { SpaScenery } from './scenerySpa.js?v=302';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=302';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=302';
-import { SafetyCar } from './safetyCar.js?v=302';
-import { CarPhysics } from './physics.js?v=302';
+import { Scenery, ENV } from './scenery.js?v=303';
+import { BakuScenery } from './sceneryBaku.js?v=303';
+import { SpaScenery } from './scenerySpa.js?v=303';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=303';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=303';
+import { SafetyCar } from './safetyCar.js?v=303';
+import { CarPhysics } from './physics.js?v=303';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=302';
-import { WallMarks } from './wallMarks.js?v=302';
+import { BakuFx } from './bakuFx.js?v=303';
+import { WallMarks } from './wallMarks.js?v=303';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=302';
-import { Sound } from './audio.js?v=302';
+import { Analysis } from './analysis.js?v=303';
+import { Sound } from './audio.js?v=303';
 import { Particles, SkidMarks, Debris } from './effects.js?v=9b9e1894';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=302';
-import { RacingLine } from './racingLine.js?v=302';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=302';
-import { Traffic, LANES } from './traffic.js?v=302';
-import { CityTraffic } from './cityTraffic.js?v=302';
-import { CityLife, mergeStatic } from './cityLife.js?v=302';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=303';
+import { RacingLine } from './racingLine.js?v=303';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=303';
+import { Traffic, LANES } from './traffic.js?v=303';
+import { CityTraffic } from './cityTraffic.js?v=303';
+import { CityLife, mergeStatic } from './cityLife.js?v=303';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=302';
-import { PitCrew } from './pitCrew.js?v=302';
-import { buildGrassTufts } from './grassTufts.js?v=302';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=302';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=302';
-import { COMPOUNDS } from './physics.js?v=302';
-import { AIDriver } from './ai.js?v=302';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=302';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=302';
+import { PitLane, PitStop } from './pit.js?v=303';
+import { PitCrew } from './pitCrew.js?v=303';
+import { buildGrassTufts } from './grassTufts.js?v=303';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=303';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=303';
+import { COMPOUNDS } from './physics.js?v=303';
+import { AIDriver } from './ai.js?v=303';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=303';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=303';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -70,7 +70,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=302';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=303';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -296,7 +296,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=302'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=303'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -304,7 +304,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=302`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=303`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -472,7 +472,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v302 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v303 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -1588,17 +1588,19 @@ function updateEffects(dt) {
 // scie di scintille che restano indietro
 const fxDir = new THREE.Vector3();
 function sparks(p, dt) {
-  if (!IS_F1 || ARC() || p.speed < 48) return;
-  const rate = (p.speed - 48) / 25 * (0.35 + Math.min(2, p.kerbVibe) * 2.5) * (1 + Math.max(0, -p.pitch) * 40);
-  let n = rate * dt * 25 * (Math.random() < 0.35 ? 1 : 0.15) * (p === phys ? 1 : 0.5);
-  const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
+  if (ARC() || !(p.floorScrape > 0) || p.speed < 15) return;
+  // quante scintille: dalla forza con cui il pattino struscia sull'asfalto (fisica in physics.js)
+  const rate = Math.min(90, p.floorScrape / 250) * Math.min(1.5, p.speed / 60);
+  let n = rate * dt * (p === phys ? 1 : 0.5);
+  const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), F = p._floor;
+  const at = F ? (F.pen[0] >= F.pen[1] && F.pen[0] >= F.pen[2] ? p.a * 0.55 : F.pen[2] > F.pen[1] ? -p.b * 0.8 : 0) : 0;
   while (n > 0 && (n >= 1 || Math.random() < n)) {
     n -= 1;
-    const back = -0.4 - Math.random() * 1.6, lat = (Math.random() - 0.5) * 0.6;
+    const back = at - Math.random() * 0.9, lat = (Math.random() - 0.5) * 0.6;
     const x = p.x + cy * back - sy * lat, z = p.z + sy * back + cy * lat;
     const sp = 0.78 + Math.random() * 0.15, side = (Math.random() - 0.5) * 6;
     const hot = 2.6 + Math.random() * 1.4;
-    glow.emit(x, p.y - 0.28, z, { color: [hot, hot * 0.55, hot * 0.18], size: 0.05 + Math.random() * 0.05, life: 0.18 + Math.random() * 0.3, alpha: 1,
+    glow.emit(x, p.y - p.h + 0.04, z, { color: [hot, hot * 0.55, hot * 0.18], size: 0.05 + Math.random() * 0.05, life: 0.18 + Math.random() * 0.3, alpha: 1,
       vx: p.vx * sp - sy * side, vy: 0.3 + Math.random() * 2.2, vz: p.vz * sp + cy * side, grav: 9.8, drag: 0.6 });
   }
 }
@@ -2530,6 +2532,7 @@ function carStatusHtml() {
     ['Interno gomme °C', phys.wheels.map(w => Math.round(w.core ?? w.temp)).join(' ')],
     ['Pressione (psi)', phys.wheels.map(w => (23 * (w.press ?? 1)).toFixed(1)).join(' ')],
     ['Graining / blistering', phys.wheels.map(w => `${Math.round((w.grain || 0) * 100)}/${Math.round((w.blister || 0) * 100)}`).join(' ')],
+    ...(phys.spec.plank ? [['Pattino consumato', `${(phys.plankWear || 0).toFixed(2)} mm${(phys.plankWear || 0) > 1 ? ' · OLTRE IL LIMITE (1 mm)' : ' / 1 mm'}`]] : []),
     ['Usura gomme', phys.wheels.map(w => pc(w.wear)).join(' ')],
     ['Forature', d.punctured.some(Boolean) ? W.filter((_, i) => d.punctured[i]).join(' ') : 'nessuna'],
     ['Freni', Math.round(phys.brakeTemp) + ' °C'], ['Benzina', phys.fuel.toFixed(1) + ' kg'],
@@ -2766,6 +2769,7 @@ function standingsHtml(full) {
     const cp = c.cls ? (clsN[c.cls] = (clsN[c.cls] || 0) + 1) : 0;
     let t;
     if (c.retired) t = 'RITIRATO';
+    else if (c.dsq) t = 'SQUALIFICATO';
     else if (race.rally && c.finishT != null) t = i === 0 ? fmt(race.elapsed(c)) : '+' + fmtGap(race.elapsed(c) - race.elapsed(leader));
     else if (race.rally && c.waiting) t = `parte tra ${Math.max(0, Math.ceil(c.startT - race.t))} s`;
     else if (race.rally) t = 'in prova · ' + fmt(race.elapsed(c));
@@ -2778,7 +2782,7 @@ function standingsHtml(full) {
     const owe = (c.penalty || 0) - (c.penServed || 0);
     const pen = owe > 0 ? `<em class="pen">+${owe} s</em>` : '';
     const isFl = fl === c;
-    const pts = full ? (c.retired ? 0 : (POINTS[i] || 0) + (isFl && i < 10 ? 1 : 0)) : null;
+    const pts = full ? (c.retired || c.dsq ? 0 : (POINTS[i] || 0) + (isFl && i < 10 ? 1 : 0)) : null;
     return `<div class="r${c.isPlayer ? ' me' : ''}"><span class="p">${i + 1}</span><i style="background:${col}"></i><span>${c.cls ? `<b class="wc ${c.cls}">${c.cls === 'hyper' ? 'HY' : 'GT'} ${cp}°</b>` : ''}${c.name}${pen}</span><span>${t}</span><span class="bl${isFl ? ' fl' : ''}">${c.bestLap ? (isFl ? '⏱ ' : '') + fmt(c.bestLap) : ''}${race.pitLane ? ` · ${c.stops} ${c.stops === 1 ? 'sosta' : 'soste'}` : ''}</span>${full ? `<span class="pts">${pts ? pts + ' PT' : ''}</span>` : ''}</div>`;
   }).join('');
 }
@@ -2786,7 +2790,7 @@ function standingsHtml(full) {
 // podio: i primi tre sui gradini, la telecamera gira attorno al vincitore
 let podium = null;
 function showPodium() {
-  const st = race.standings().filter(c => !c.retired).slice(0, 3), fl = fastestLap();
+  const st = race.standings().filter(c => !c.retired && !c.dsq).slice(0, 3), fl = fastestLap();
   const step = (c, k) => {
     if (!c) return '<div class="pod"></div>';
     const col = '#' + c.color.toString(16).padStart(6, '0');
@@ -2819,7 +2823,19 @@ $('podNext').addEventListener('click', () => {
   showResults();
 });
 
+// verifiche tecniche dopo la gara: pattino consumato più di 1 mm = squalifica (come in F1)
+function scrutineer() {
+  if (!race || race.scrut) return;
+  race.scrut = true;
+  for (const c of race.cars) {
+    if (c.finishT == null || c.retired || !c.phys.spec.plank || !((c.phys.plankWear || 0) > 1)) continue;
+    c.dsq = true; c.dsqWhy = `PATTINO CONSUMATO ${c.phys.plankWear.toFixed(1)} MM`;
+    feed(`🚫 SQUALIFICATO ${c.isPlayer ? 'TU' : c.name} · ${c.dsqWhy}`, 'red');
+    if (c.isPlayer) sounds.radio(`Brutte notizie: squalificati alle verifiche. Il pattino è consumato di ${c.phys.plankWear.toFixed(1)} millimetri, il massimo è uno.`);
+  }
+}
 function showResults() {
+  scrutineer();
   champRecord();
   $('resChamp').classList.toggle('hidden', !race.champRec);
   $('resAgain').textContent = race && race.online ? 'SALA D\'ATTESA ›' : 'RIGIOCA';
@@ -4039,11 +4055,11 @@ function champRecord() {
   const st = race.standings(), fl = fastestLap(), order = [];
   st.forEach((c, i) => {
     const key = c.isPlayer ? 'TU' : c.name;
-    const p = c.retired ? 0 : (POINTS[i] || 0) + (fl === c && i < 10 ? 1 : 0);
+    const p = c.retired || c.dsq ? 0 : (POINTS[i] || 0) + (fl === c && i < 10 ? 1 : 0);
     champ.pts[key] = (champ.pts[key] || 0) + p;
-    if (i === 0 && !c.retired) champ.wins[key] = (champ.wins[key] || 0) + 1;
+    if (i === 0 && !c.retired && !c.dsq) champ.wins[key] = (champ.wins[key] || 0) + 1;
     champ.info[key] = { color: c.color, team: c.team ? c.team.name : null, teamColor: c.team ? c.team.colors[0] : null };
-    order.push({ n: key, p, r: !!c.retired });
+    order.push({ n: key, p, r: !!(c.retired || c.dsq) });
   });
   champ.results.push({ track: champ.cal[champ.round], order, fl: fl ? (fl.isPlayer ? 'TU' : fl.name) : null });
   champ.round++;
