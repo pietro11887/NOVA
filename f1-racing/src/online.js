@@ -6,7 +6,7 @@
 //   e manda la sua posizione 20 volte al secondo; le vetture degli altri si muovono interpolate
 //   con un piccolo ritardo, come nei giochi online.
 
-export const NET_VER = 2;
+export const NET_VER = 3;
 export const MAX_GUESTS = 3;
 const PREFIX = 'novagp-v1-';
 // server per far passare il collegamento quando i due telefoni non riescono a parlarsi direttamente
@@ -48,7 +48,7 @@ export function packCar(c) {
 // un collegamento con un altro dispositivo (per l'host: uno per ospite; per l'ospite: quello con l'host)
 let LID = 0;
 class Link {
-  constructor(conn) { this.conn = conn; this.id = ++LID; this.connected = false; this.lastRecv = 0; this.rtt = null; this.off = null; this.lastT = null; this.offT = null; this.info = null; }
+  constructor(conn) { this.conn = conn; this.id = ++LID; this.connected = false; this.lastRecv = 0; this.rtt = null; this.off = null; this.lastT = null; this.offT = null; this.info = null; this.sync = []; this.woff = null; }
   send(m) { if (this.connected) { try { this.conn.send(m); } catch (e) { /* niente */ } } }
   get lat() { return Math.min(0.4, (this.rtt || 120) / 2000); }
 }
@@ -203,7 +203,7 @@ export class Online {
       L.connected = true;
       L.lastRecv = performance.now();
       // segnale di presenza ogni secondo (anche in sala d'attesa e durante il via, quando non si guida)
-      L.ping = setInterval(() => L.send({ k: 'ping', s: performance.now() }), 1000);
+      L.ping = setInterval(() => L.send({ k: 'ping', s: performance.now() }), 500);
       this.status(this.role === 'host' ? 'Giocatore collegato' : 'Collegato!', 'ok');
       if (this.onMsg) this.onMsg({ k: 'open' }, L);
     };
@@ -212,13 +212,27 @@ export class Online {
       if (!alive()) return;
       L.lastRecv = performance.now();
       if (!m || typeof m !== 'object') return;
-      if (m.k === 'ping' && m.s != null) { L.send({ k: 'pong', s: m.s }); return; }
-      if (m.k === 'pong') { const rtt = performance.now() - m.s; if (rtt > 0 && rtt < 5000) L.rtt = L.rtt == null ? rtt : L.rtt * 0.8 + rtt * 0.2; return; }
+      if (m.k === 'ping' && m.s != null) { L.send({ k: 'pong', s: m.s, r: performance.now() }); return; }
+      if (m.k === 'pong') {
+        const now = performance.now(), rtt = now - m.s;
+        if (rtt > 0 && rtt < 5000) {
+          L.rtt = L.rtt == null ? rtt : L.rtt * 0.8 + rtt * 0.2;
+          // orologio dell'altro rispetto al nostro (come l'ora di internet, NTP): tra gli ultimi campioni
+          // si tiene quello con l'andata e ritorno più breve, il più preciso
+          if (m.r != null) {
+            L.sync.push({ rtt, off: m.r - (m.s + now) / 2 }); if (L.sync.length > 10) L.sync.shift();
+            let best = L.sync[0]; for (const q of L.sync) if (q.rtt < best.rtt) best = q;
+            L.woff = L.woff == null ? best.off : L.woff + (best.off - L.woff) * 0.3;
+          }
+        }
+        return;
+      }
       if (m.k === 'st' || m.k === 'bots') this.store(m, L);
       if (m.k === 'bots' && m.sc && this.onSc) this.onSc(m.sc, L);
       // host: la posizione di un ospite si gira agli altri, con l'orario già portato su quello dell'host
       if (this.role === 'host' && m.k === 'st' && L.off != null) {
         const f = { k: 'st', t: r3(m.t - L.off - L.lat), c: m.c, fw: 1 };
+        if (m.w != null && L.woff != null) f.w = Math.round(m.w - L.woff);
         for (const o of this.links) if (o !== L) o.send(f);
       }
       // host: gli urti tra due ospiti si girano a chi li ha subiti
@@ -266,8 +280,10 @@ export class Online {
       const slot = d[0];
       let b = this.buf.get(slot);
       if (!b) { b = []; this.buf.set(slot, b); }
-      if (b.length && m.t <= b[b.length - 1].t) continue;
-      b.push({ t: m.t, d, src: L });
+      // istante (orologio di questo dispositivo, ms) in cui il dato era vero
+      const tl = m.w != null && L.woff != null ? m.w - L.woff : null;
+      if (b.length && (tl != null && b[b.length - 1].tl != null ? tl <= b[b.length - 1].tl : m.t <= b[b.length - 1].t)) continue;
+      b.push({ t: m.t, tl, d, src: L });
       if (b.length > 40) b.shift();
     }
     // per l'orologio contano solo i dati arrivati direttamente da chi li ha mandati
@@ -287,11 +303,11 @@ export class Online {
     if (this.sendT > 0) return;
     // dal ponte: 14 al secondo; diretto: 30 al secondo
     this.sendT = this.allLinks().some(L => L.conn.isRelay) ? SEND_EVERY * 1.4 : SEND_EVERY * 2 / 3;
-    if (race.player) this.send({ k: 'st', t: r3(race.t), c: packCar(race.player) });
+    if (race.player) this.send({ k: 'st', t: r3(race.t), w: Math.round(performance.now()), c: packCar(race.player) });
     // i bot (tanti dati) 20 volte al secondo; la propria vettura più spesso con il collegamento diretto
     this.botT = (this.botT || 0) + 1;
     if (this.role === 'host' && (this.sendT > SEND_EVERY || this.botT % 3 !== 0)) {
-      const m = { k: 'bots', t: r3(race.t), cars: race.cars.filter(c => c.ai).map(packCar) };
+      const m = { k: 'bots', t: r3(race.t), w: Math.round(performance.now()), cars: race.cars.filter(c => c.ai).map(packCar) };
       if (this.scState) m.sc = this.scState();
       this.send(m);
     }
@@ -301,26 +317,43 @@ export class Online {
   // per il tempo di viaggio sulla rete
   apply(race) {
     const fdt = Math.max(0, Math.min(0.1, race.t - (this.lastApply ?? race.t))); this.lastApply = race.t;
+    // "adesso" in ms sull'orologio reale di questo dispositivo, che avanza liscio anche tra i passi di fisica
+    // dello stesso fotogramma (si aggancia piano piano a performance.now())
+    const pn = performance.now(), sim = race.t * 1000;
+    if (this.wd == null || Math.abs(pn - sim - this.wd) > 500) this.wd = pn - sim; else this.wd += (pn - sim - this.wd) * 0.05;
+    const nowW = sim + this.wd;
     for (const c of race.cars) {
       if (!c.remote) continue;
       const b = this.buf.get(c.slot);
       if (!b || !b.length) continue;
-      const src = b[b.length - 1].src;
-      if (!src || src.off == null) continue;
-      const tr = race.t + src.off + src.lat;
-      let a = b[0], z = b[b.length - 1], k = 0;
-      if (tr <= a.t) z = a;
-      else if (tr >= z.t) { a = z; k = Math.min(0.6, tr - z.t); }      // previsione fino a 0,6 s
-      else for (let i = 1; i < b.length; i++) if (b[i].t >= tr) { a = b[i - 1]; z = b[i]; k = (tr - a.t) / Math.max(1e-3, z.t - a.t); break; }
+      const last = b[b.length - 1], src = last.src;
+      // con l'orologio reale (versione nuova): tempi in secondi sull'orologio di questo dispositivo
+      const wall = last.tl != null;
+      if (!wall && (!src || src.off == null)) continue;
+      const T = e => (wall ? (e.tl ?? -1e12) / 1000 : e.t);
+      const tr = wall ? nowW / 1000 : race.t + src.off + src.lat;
+      let a = b[0], z = last, k = 0;
+      if (tr <= T(a)) z = a;
+      else if (tr >= T(z)) { a = z; k = Math.min(0.6, tr - T(z)); }      // previsione fino a 0,6 s
+      else for (let i = 1; i < b.length; i++) if (T(b[i]) >= tr) { a = b[i - 1]; z = b[i]; k = (tr - T(a)) / Math.max(1e-3, T(z) - T(a)); break; }
+      // accelerazione lungo la marcia (frenate, uscite di curva) dagli ultimi due dati
+      let acc = 0;
+      if (a === z && k > 0 && b.length > 1) {
+        const pv = b[b.length - 2], dtv = T(last) - T(pv);
+        if (dtv > 0.01 && dtv < 0.5) acc = Math.max(-55, Math.min(15, (last.d[9] - pv.d[9]) / dtv)) * 0.85;
+      }
       const A = a.d, Z = z.d, p = c.phys;
       const lerp = (i) => A[i] + (Z[i] - A[i]) * k;
       const lerpAng = (i) => { let d = Z[i] - A[i]; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return A[i] + d * k; };
       let tx, tz, tyaw;
       if (a === z && k > 0) {
         // previsione: si prosegue con la velocità dell'ultimo dato, curvando come stava curvando
-        const w = A[25] || 0, th = w * k, cw = Math.cos(th), sw = Math.sin(th);
-        const vx = A[7] * cw - A[8] * sw, vz = A[7] * sw + A[8] * cw;
-        tx = A[1] + (A[7] + vx) / 2 * k; tz = A[3] + (A[8] + vz) / 2 * k; tyaw = A[4] + w * k;
+        // (anche rallentando o accelerando come stava facendo: in staccata non tira dritto alla stessa velocità)
+        const w = A[25] || 0, sp0 = Math.hypot(A[7], A[8]);
+        const kk = acc < 0 && sp0 > 0.5 ? Math.min(k, sp0 / -acc) : k;          // non si torna indietro
+        const spM = Math.max(0, sp0 + acc * kk / 2), dir = Math.atan2(A[8], A[7]) + w * kk / 2;
+        if (sp0 > 0.5) { tx = A[1] + Math.cos(dir) * spM * kk; tz = A[3] + Math.sin(dir) * spM * kk; } else { tx = A[1] + A[7] * k; tz = A[3] + A[8] * k; }
+        tyaw = A[4] + w * kk;
         p.y = A[2];
       } else { tx = lerp(1); p.y = lerp(2); tz = lerp(3); tyaw = lerpAng(4); }
       // quando arriva un dato nuovo la posa salta un po': il salto si assorbe in pochi decimi di secondo
