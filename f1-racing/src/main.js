@@ -1,43 +1,43 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=303';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=303';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=303';
+import { Track, SURF } from './track.js?v=304';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=304';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=304';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=303';
-import { BakuScenery } from './sceneryBaku.js?v=303';
-import { SpaScenery } from './scenerySpa.js?v=303';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=303';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=303';
-import { SafetyCar } from './safetyCar.js?v=303';
-import { CarPhysics } from './physics.js?v=303';
+import { Scenery, ENV } from './scenery.js?v=304';
+import { BakuScenery } from './sceneryBaku.js?v=304';
+import { SpaScenery } from './scenerySpa.js?v=304';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=304';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=304';
+import { SafetyCar } from './safetyCar.js?v=304';
+import { CarPhysics } from './physics.js?v=304';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=303';
-import { WallMarks } from './wallMarks.js?v=303';
+import { BakuFx } from './bakuFx.js?v=304';
+import { WallMarks } from './wallMarks.js?v=304';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=303';
-import { Sound } from './audio.js?v=303';
+import { Analysis } from './analysis.js?v=304';
+import { Sound } from './audio.js?v=304';
 import { Particles, SkidMarks, Debris } from './effects.js?v=9b9e1894';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=303';
-import { RacingLine } from './racingLine.js?v=303';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=303';
-import { Traffic, LANES } from './traffic.js?v=303';
-import { CityTraffic } from './cityTraffic.js?v=303';
-import { CityLife, mergeStatic } from './cityLife.js?v=303';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=304';
+import { RacingLine } from './racingLine.js?v=304';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=304';
+import { Traffic, LANES } from './traffic.js?v=304';
+import { CityTraffic } from './cityTraffic.js?v=304';
+import { CityLife, mergeStatic } from './cityLife.js?v=304';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=303';
-import { PitCrew } from './pitCrew.js?v=303';
-import { buildGrassTufts } from './grassTufts.js?v=303';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=303';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=303';
-import { COMPOUNDS } from './physics.js?v=303';
-import { AIDriver } from './ai.js?v=303';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=303';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=303';
+import { PitLane, PitStop } from './pit.js?v=304';
+import { PitCrew } from './pitCrew.js?v=304';
+import { buildGrassTufts } from './grassTufts.js?v=304';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=304';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=304';
+import { COMPOUNDS } from './physics.js?v=304';
+import { AIDriver } from './ai.js?v=304';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=304';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=304';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -70,7 +70,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=303';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=304';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -296,7 +296,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=303'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=304'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -304,7 +304,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=303`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=304`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -472,7 +472,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v303 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v304 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -558,7 +558,7 @@ function build() {
   applyTune();      // le mie auto: potenza, peso, aderenza… cambiati nel garage
   phys.on('impact', onImpact);
   // MotoGP: caduta (si riparte da soli dopo qualche secondo, fermi a bordo pista)
-  phys.on('crash', e => { if (mode === 'menu') return; if (e && 'tumble' in e) { if (e.tumble) { showBanner('RIBALTAMENTO!', 'red', 2.2, true); camState.shake = 1; } else if (e.rescued) showBanner(e.beached ? 'INSABBIATO · I COMMISSARI TI RIMETTONO IN PISTA' : 'VETTURA RIMESSA IN PISTA', 'yellow', 2.6, true); return; } showBanner('CADUTA! SI RIPARTE…', 'red', 2.6, true); sounds.beep && sounds.beep(220, 0.3, 0.25); camState.shake = 1; });
+  phys.on('crash', e => { if (mode === 'menu') return; if (e && e.failure) { showBanner('MOTORE ROTTO · SURRISCALDATO', 'red', 3.2, true); sounds.radio('Il motore è andato, troppo caldo. Mi dispiace, fermati.'); return; } if (e && 'tumble' in e) { if (e.tumble) { showBanner('RIBALTAMENTO!', 'red', 2.2, true); camState.shake = 1; } else if (e.rescued) showBanner(e.beached ? 'INSABBIATO · I COMMISSARI TI RIMETTONO IN PISTA' : 'VETTURA RIMESSA IN PISTA', 'yellow', 2.6, true); return; } showBanner('CADUTA! SI RIPARTE…', 'red', 2.6, true); sounds.beep && sounds.beep(220, 0.3, 0.25); camState.shake = 1; });
   particles = new Particles(scene);
   // scintille e bagliori (si sommano alla luce: con gli effetti TV brillano)
   glow = new Particles(scene, HIQ ? 700 : 300, { additive: true });
@@ -681,6 +681,7 @@ function newLap(start) {
 function resetSession() {
   sessBest = [null, null, null]; secHold = null; rsec = null;
   debris.restore();
+  for (const m of [...dentedModels]) undent(m);
   particles.clear();
   if (glow) glow.clear();
   if (bakuFx) bakuFx.clear();
@@ -774,7 +775,7 @@ function startRaceGame(roster = null) {
     }
     if (kind === 'serviced') {
       setTyreColor(model, c.phys.compound);
-      if (pit.repaired && model) debris.restoreFor(model.root);
+      if (pit.repaired && model) { debris.restoreFor(model.root); undent(model); }
       if (c.isPlayer) { showBanner(`PIT STOP ${(pit.serviceTotal - (pit.penWait || 0)).toFixed(1)} s${pit.penWait ? ` + ${pit.penWait} s PENALITÀ` : ''} · ${COMPOUNDS[c.phys.compound].name}${pit.repaired ? ' · RIPARATA' : ''}`, 'green', 3, true); sounds.radio('Vai, vai, vai!'); pitUi(); }
       else feed(`${c.name} AI BOX: ${COMPOUNDS[c.phys.compound].name}`, 'yellow');
     }
@@ -1053,14 +1054,69 @@ function prepareStart() {
 }
 
 // ---------------------------------------------------------------- urti e danni
+// ---------------- ammaccature
+// Nel punto dell'urto la carrozzeria si piega verso l'interno: più forte il colpo, più profonda e larga l'ammaccatura
+// (con un po' di irregolarità, come la lamiera o il carbonio che si accartoccia). Le geometrie vengono copiate alla
+// prima ammaccatura (gli altri modelli che le condividono restano intatti) e tornano nuove quando la vettura è riparata.
+const dentedModels = new Set();
+const _dH = new THREE.Vector3(), _dP = new THREE.Vector3(), _dC = new THREE.Vector3(), _dM = new THREE.Matrix4();
+function dent(model, P, ev) {
+  if (!model || !model.root || !(ev.impact > 2.5) || ev.debris || ev.part === 'puncture') return;
+  const depth = Math.min(0.16, 0.0055 * ev.impact), R = Math.min(0.95, 0.3 + 0.022 * ev.impact);
+  const root = model.root; root.updateMatrixWorld(true);
+  // le ruote non si ammaccano
+  if (!model.dentMarked) { model.dentMarked = true; for (const w of model.wheels || []) w.pivot && w.pivot.traverse(o => { o.userData.noDent = true; }); }
+  // punto d'urto e direzione: verso il centro della vettura (un po' verso il basso)
+  let dx = P.x - ev.x, dz = P.z - ev.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  _dH.set(ev.x, P.y - 0.02, ev.z);
+  let any = false;
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.tyre || o.userData.noDent || !o.visible) return;
+    const g = o.geometry; if (!g || !g.attributes.position) return;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const sc = o.matrixWorld.getMaxScaleOnAxis();
+    _dC.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    if (_dC.distanceTo(_dH) > g.boundingSphere.radius * sc + R) return;
+    if (!o.userData.dentOrig) { o.userData.dentOrig = g; o.geometry = g.clone(); (model.dented || (model.dented = [])).push(o); }
+    const pos = o.geometry.attributes.position, a = pos.array, st = pos.itemSize || 3;
+    _dM.copy(o.matrixWorld).invert();
+    const h = _dH.clone().applyMatrix4(_dM);
+    _dP.set(ev.x + dx * depth, P.y - 0.02 - depth * 0.15, ev.z + dz * depth).applyMatrix4(_dM).sub(h);   // spostamento pieno (locale)
+    const Rl = R / sc, R2 = Rl * Rl; let moved = false;
+    for (let k = 0; k < pos.count; k++) {
+      const j = k * st, vx = a[j] - h.x, vy = a[j + 1] - h.y, vz = a[j + 2] - h.z, d2 = vx * vx + vy * vy + vz * vz;
+      if (d2 >= R2) continue;
+      const n = Math.sin(a[j] * 12.9898 + a[j + 1] * 78.233 + a[j + 2] * 37.719) * 43758.5453;
+      const f = (1 - d2 / R2) ** 2 * (0.7 + 0.6 * (n - Math.floor(n)));
+      a[j] += _dP.x * f; a[j + 1] += _dP.y * f; a[j + 2] += _dP.z * f; moved = true;
+    }
+    if (!moved) return;
+    pos.needsUpdate = true;
+    if (o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+    o.geometry.computeBoundingSphere();
+    any = true;
+  });
+  if (any) dentedModels.add(model);
+}
+// vettura riparata (box o nuova sessione): carrozzeria di nuovo liscia
+function undent(model) {
+  if (!model || !model.dented) return;
+  for (const o of model.dented) { const g = o.geometry; o.geometry = o.userData.dentOrig; delete o.userData.dentOrig; g.dispose(); }
+  model.dented = null; dentedModels.delete(model);
+}
 function onImpact(c, bot = null) {
   const v = c.impact;
   { const P = bot ? bot.phys : phys; if (P && c.part !== 'puncture') { P.lastEv = c; if (((c.g || 0) >= 30 || (P.damage.engine > 0.5 || P.damage.radiator > 0.6) && c.impact > 8) && !P.oilT) { P.oilT = 1; spillOil(P, 6 + Math.random() * 4, bot ? bot.name : 'LA TUA VETTURA'); } } }
+  if (c.part === 'mirror') {
+    if (!bot) { showBanner(`SPECCHIETTO ${c.side === 'L' ? 'SINISTRO' : 'DESTRO'} ROTTO`, 'yellow', 2.4); sounds.radio(`Hai perso lo specchietto ${c.side === 'L' ? 'sinistro' : 'destro'}: da quel lato non vedi chi arriva.`); }
+    return;
+  }
   if (c.part === 'puncture') {
     if (bot) feed(`FORATURA PER ${bot.name}`, 'yellow');
     else showBanner('FORATURA!', 'red', 2.5);
     return;
   }
+  { const M = bot ? bot.model : car, P = bot ? bot.phys : phys; if (M && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 220) dent(M, P, c); }
   if (wallMarks && c.wall) wallMarks.hit(c, bot ? bot.phys.vx : phys.vx, bot ? bot.phys.vz : phys.vz, bot ? bot.color : playerPaint());
   if (bot) {
     // urti degli avversari: scintille e suono attenuato dalla distanza
@@ -1621,6 +1677,17 @@ function brakeGlow() {
 }
 
 // regole in regime di safety car: chi sorpassa prende una penalità di tempo
+// radio: motore che scalda (in scia per troppo tempo, pance ammaccate)
+var engWarnT = -99;
+function engineWarn() {
+  if (!race || phys.damage.failure || simTime - engWarnT < 25 || phys.arcade) return;
+  if (phys.engTemp > 126) {
+    engWarnT = simTime;
+    const why = phys.hotAir > 0.25 ? 'Stai troppo in scia: esci dall\'aria calda o alza il piede in fondo ai rettilinei.' : (phys.damage.sideL || 0) + (phys.damage.sideR || 0) > 0.3 ? 'Le pance sono danneggiate, entra meno aria: risparmia il motore.' : 'Alza il piede prima delle frenate.';
+    sounds.radio(`Il motore è a ${Math.round(phys.engTemp)} gradi, sta scaldando troppo. ${why}`);
+    feed(`🌡 MOTORE ${Math.round(phys.engTemp)} °C`, 'yellow');
+  }
+}
 function scRules() {
   if (!sc.active || !race || race.player.finishT != null) { if (simTime > scBadgeUntil) scBadge(null); scPlayerIdx = -1; return; }
   if (simTime > scBadgeUntil) scBadge(sc.phase === 'restart' ? 'SC' : 'SC', sc.phase === 'out' ? 'sc' : 'scIn');
@@ -1966,6 +2033,9 @@ function renderMirrors(ck) {
     rearCam = new THREE.PerspectiveCamera(19, 4, 0.3, 600);
   }
   if (ck.mirrorMat.map !== mirrorRT.texture) { ck.mirrorMat.map = mirrorRT.texture; ck.mirrorMat.needsUpdate = true; }
+  // specchietto rotto: al suo posto il supporto spezzato (scuro); quello virtuale si oscura da quel lato
+  const dmg = phys.damage;
+  for (const m of ck.mirrors) { const sd = m.userData.side, broken = sd === 'L' ? dmg.mirrorL : sd === 'R' ? dmg.mirrorR : 0; m.material = broken ? brokenMirrorMat : ck.mirrorMat; }
   ck.mf = (ck.mf || 0) + 1;
   virtualMirror(ck);
   if (ck.mf % (perfSlow ? 3 : 2)) return;      // un fotogramma su 2 (su 3 se il dispositivo fa fatica)
@@ -1988,7 +2058,8 @@ function renderMirrors(ck) {
 }
 // specchietto virtuale in alto al centro (come in iRacing): con il campo visivo stretto quelli
 // veri restano fuori dallo schermo
-let vMirror = null;
+let vMirror = null, vMirrorBlack = null;
+const brokenMirrorMat = new THREE.MeshBasicMaterial({ color: 0x07080a });
 function virtualMirror(ck) {
   if (!vMirror) {
     const g = new THREE.PlaneGeometry(1, 0.22), uv = g.attributes.uv;
@@ -2001,6 +2072,11 @@ function virtualMirror(ck) {
     camera.add(vMirror);
   }
   vMirror.visible = settings.vMirror !== false;
+  // specchietto rotto: metà dello specchietto virtuale nera (il lato sinistro della vettura si vede a sinistra)
+  if (!vMirrorBlack) {
+    vMirrorBlack = [-1, 1].map(sx => { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.22), new THREE.MeshBasicMaterial({ color: 0x07080a, depthTest: false, depthWrite: false })); b.position.set(sx * 0.25, 0, 0.001); b.renderOrder = 1000; vMirror.add(b); return b; });
+  }
+  vMirrorBlack[0].visible = !!phys.damage.mirrorL; vMirrorBlack[1].visible = !!phys.damage.mirrorR;
   // in alto al centro, largo un terzo dello schermo
   const d = 0.5, hh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d, hw = hh * camera.aspect;
   const w = Math.min(hw * 0.62, hh * 2.2);
@@ -2481,6 +2557,7 @@ function updateHud(dt) {
   const parts = [
     ['ALI', Math.max(d.fwL, d.fwR, d.rw)], ['SOSPENSIONI', Math.max(...d.susp)], ['GOMME', Math.max(...d.puncture, d.punctured.some(Boolean) ? 1 : 0)],
     ['FONDO', d.floor], ['MOTORE', Math.max(d.engine, d.radiator * 0.8)], ['CAMBIO', d.gearbox],
+    ['PANCE', Math.max(d.sideL || 0, d.sideR || 0)], ['SPECCHIETTI', Math.max(d.mirrorL || 0, d.mirrorR || 0)],
   ];
   const key = parts.map(x => Math.round(x[1] * 20)).join();
   if (hudCache.dmgList !== key) {
@@ -2527,7 +2604,8 @@ function carStatusHtml() {
     ['Ala anteriore sx / dx', `${pc(d.fwL)} / ${pc(d.fwR)}`],
     ['Ala posteriore', pc(d.rw)], ['Fondo', pc(d.floor)],
     ['Sospensioni ' + W.join(' '), d.susp.map(pc).join(' ')],
-    ['Radiatore', pc(d.radiator)], ['Cambio', pc(d.gearbox)], ['Motore', pc(d.engine) + ` · ${Math.round(phys.engTemp)} °C`],
+    ['Radiatore', pc(d.radiator)], ['Pance sx / dx', `${pc(d.sideL || 0)} / ${pc(d.sideR || 0)}`], ['Specchietti sx / dx', `${d.mirrorL ? 'ROTTO' : 'ok'} / ${d.mirrorR ? 'ROTTO' : 'ok'}`],
+    ['Cambio', pc(d.gearbox)], ['Motore', pc(d.engine) + ` · ${Math.round(phys.engTemp)} °C${phys.hotAir > 0.2 ? ' · IN SCIA' : ''}`],
     ['Gomme °C', phys.wheels.map(w => Math.round(w.temp)).join(' ')],
     ['Interno gomme °C', phys.wheels.map(w => Math.round(w.core ?? w.temp)).join(' ')],
     ['Pressione (psi)', phys.wheels.map(w => (23 * (w.press ?? 1)).toFixed(1)).join(' ')],
@@ -2577,7 +2655,7 @@ function trialPit(h, sPrev) {
   const out = P.step(h);
   if (was && P.phase !== 'service') {
     setTyreColor(car, phys.compound);
-    if (P.repaired) debris.restore();
+    if (P.repaired) { debris.restore(); undent(car); }
     showBanner(`PIT STOP ${P.serviceTotal.toFixed(1)} s · ${COMPOUNDS[phys.compound].name}${P.repaired ? ' · RIPARATA' : ''}`, 'green', 3, true);
     sounds.radio('Vai, vai, vai!');
     pitUi();
@@ -5541,6 +5619,7 @@ function frame(now) {
       if (c.model.shadowOn !== near) { c.model.shadowOn = near; c.model.root.traverse(o => { if (o.isMesh) o.castShadow = near; }); }
     }
     if (sc && mode === 'race') { sc.update(dt); scRules(); }
+    if (mode === 'race') engineWarn();
     updateEffects(mode === 'race' ? dt : dt * 0.5);
     updateGhost();
     racingLine.update(phys.prCG.i, phys.speed, mode === 'menu' || FREE() ? 'off' : settings.line);

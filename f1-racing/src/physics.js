@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=303';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=303';
-import { SURF, SURF_PROPS } from './track.js?v=303';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=304';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=304';
+import { SURF, SURF_PROPS } from './track.js?v=304';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -242,7 +242,7 @@ export class CarPhysics {
       if (!keepDamage) { w.temp = 82; w.core = 80; w.wear = 0; w.flat = 0; w.dirt = 0; w.grain = 0; w.blister = 0; }   // gomme già scaldate dalle termocoperte
     }
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; this.peakG = 0; this.medicalOut = false; }
-    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
+    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
     this.projectAll();
     this.settle();
   }
@@ -277,7 +277,7 @@ export class CarPhysics {
   // riparazione ai box: tutto tranne il motore (che non si cambia in gara)
   repair() {
     const d = this.damage;
-    d.fwL = d.fwR = d.rw = d.floor = d.radiator = d.gearbox = 0;
+    d.fwL = d.fwR = d.rw = d.floor = d.radiator = d.gearbox = d.sideL = d.sideR = d.mirrorL = d.mirrorR = 0;
     d.susp = [0, 0, 0, 0];
   }
 
@@ -287,7 +287,7 @@ export class CarPhysics {
     let t = 0;
     if (d.fwL + d.fwR > 0.05) t += 3.5;                 // muso / ala anteriore nuova
     if (d.rw > 0.05) t += 4;
-    t += Math.max(...d.susp) * 7 + d.floor * 4 + d.radiator * 4 + d.gearbox * 5;
+    t += Math.max(...d.susp) * 7 + d.floor * 4 + d.radiator * 4 + d.gearbox * 5 + ((d.sideL || 0) + (d.sideR || 0)) * 2 + ((d.mirrorL || 0) + (d.mirrorR || 0)) * 0.8;
     return Math.min(12, t);
   }
 
@@ -417,9 +417,17 @@ export class CarPhysics {
     if (this.shiftTimer > 0) torque *= 0.1;
     // temperatura motore: sale col carico, il radiatore danneggiato raffredda meno
     const heat = 6 * throttle * (this.rpm / ((IS_R26 && this.spec === SPEC) || this.spec.gears ? this.maxRpm - 1000 : 12000)) * (this.spec.engHeat ?? 1);
-    const cool = (this.engTemp - 60) * (0.02 + 0.0012 * speed) * (1 - 0.75 * dmg.radiator * dfx);
-    this.engTemp += (heat - cool) * dt;
+    // (dietro un'altra vettura l'aria che entra nei radiatori è già calda e lenta: in scia il motore scalda;
+    //  le pance laterali ammaccate chiudono le prese d'aria del loro lato)
+    const sideOpen = 1 - 0.4 * ((dmg.sideL || 0) + (dmg.sideR || 0)) * dfx;
+    const cool = (this.engTemp - 60) * (0.02 + 0.0012 * speed) * (1 - 0.75 * dmg.radiator * dfx) * sideOpen * (1 - 0.45 * (this.hotAir || 0));
+    this.engTemp = Math.min(155, this.engTemp + (heat - cool) * dt);
     if (this.engTemp > 128 && dfx && !A) dmg.engine = Math.min(1, dmg.engine + (this.engTemp - 128) * 0.0006 * dt);
+    // oltre ~135 °C il motore può rompersi (guasto: si ferma e perde olio)
+    if (this.engTemp > 135 && dfx && !A && !dmg.failure && this.damageMode === 'sim' && Math.random() < (this.engTemp - 135) * 0.004 * dt) {
+      dmg.failure = 'engine';
+      for (const fn of this.listeners.crash) fn({ failure: 'engine', overheat: true });
+    }
     let driveForce = torque * ratio * 0.92 / this.R;
     if (this.gear === -1) driveForce = Math.max(driveForce, -2500);
     if (Math.abs(vxl) < 0.5 && throttle < 0.05) driveForce = 0;
@@ -429,14 +437,14 @@ export class CarPhysics {
     // carico solo andando avanti (prima contava anche all'indietro); la resistenza dell'aria in tutti e due i versi
     const qd = 0.5 * RHO * vxl * vxl, q = vxl > -5 ? qd : 0;
     const fwD = (dmg.fwL + dmg.fwR) / 2 * dfx;
-    const floorL = 1 - 0.3 * dmg.floor * dfx;
+    const floorL = 1 - 0.12 * dmg.floor * dfx, floorLR = 1 - 0.4 * dmg.floor * dfx;   // fondo rotto: si perde soprattutto il carico dietro (diffusore)
     // ala anteriore asimmetrica: il lato rotto perde carico e la vettura tira da una parte
     // ventola (Red Bull X2010): risucchia la vettura a terra con la stessa forza a ogni velocità (anche da ferma)
     const fan = this.fanDown || 0;
     const fBase = q * this.ClA * this.aeroBalance * this.downMul * this.downMulF * floorL * 0.5 + fan * 0.45 * 0.5;
     const downFL = fBase * (1 - 0.7 * dmg.fwL * dfx), downFR = fBase * (1 - 0.7 * dmg.fwR * dfx);
     let downF = downFL + downFR;
-    let downR = q * this.ClA * (1 - this.aeroBalance) * (1 - 0.7 * dmg.rw * dfx) * this.downMul * floorL + fan * 0.55;
+    let downR = q * this.ClA * (1 - this.aeroBalance) * (1 - 0.7 * dmg.rw * dfx) * this.downMul * floorLR + fan * 0.55;
     // all'indietro (dopo un testacoda) l'aria entra sotto il fondo dal diffusore e solleva la vettura, soprattutto
     // dietro: più carico ha la vettura andando avanti, più si solleva (F1, prototipi: come la Mercedes a Le Mans '99)
     if (vxl < -15 && !this.spec.moto) {
@@ -526,6 +534,8 @@ export class CarPhysics {
         this.floorScrape += F;
         // usura del pattino (mm): cresce con la forza e la velocità di strisciamento
         this.plankWear = (this.plankWear || 0) + F * speed * dt * 3e-7;
+        // botte violente (cordoli a salsicciotto presi forte, dossi in velocità): il fondo si crepa
+        if (F > 1.6 * m * G && speed > 30 && dfx) dmg.floor = Math.min(1, dmg.floor + (F / (m * G) - 1.6) * speed * dt * 0.004 * this.dmgScale);
       }
     }
 
@@ -1072,8 +1082,8 @@ export class CarPhysics {
       case 'nose': add('fwL', amt * 1.25); add('fwR', amt * 1.25); break;
       case 'wFL': susp(0, amt * 1.1); add('fwL', amt * 0.5); this.maybePuncture(0, impact, 0.04); break;
       case 'wFR': susp(1, amt * 1.1); add('fwR', amt * 0.5); this.maybePuncture(1, impact, 0.04); break;
-      case 'sideL': susp(0, amt * 0.4); susp(2, amt * 0.4); add('floor', amt * 0.8); add('radiator', amt * 1.2); break;
-      case 'sideR': susp(1, amt * 0.4); susp(3, amt * 0.4); add('floor', amt * 0.8); add('radiator', amt * 1.2); break;
+      case 'sideL': susp(0, amt * 0.4); susp(2, amt * 0.4); add('floor', amt * 0.8); add('radiator', amt * 0.8); add('sideL', amt * 1.6); this.breakMirror('L', impact); break;
+      case 'sideR': susp(1, amt * 0.4); susp(3, amt * 0.4); add('floor', amt * 0.8); add('radiator', amt * 0.8); add('sideR', amt * 1.6); this.breakMirror('R', impact); break;
       case 'wRL': susp(2, amt * 1.1); this.maybePuncture(2, impact, 0.04); break;
       case 'wRR': susp(3, amt * 1.1); this.maybePuncture(3, impact, 0.04); break;
       case 'rw': add('rw', amt * 1.5); add('engine', amt * 0.3); add('floor', amt * 0.5); add('gearbox', amt * 1.0); break;
@@ -1092,13 +1102,23 @@ export class CarPhysics {
       case 'fwR': add('fwR', (impact - 4.6) / 14); break;
       case 'nose': add('fwL', (impact - 4.6) / 16); add('fwR', (impact - 4.6) / 16); break;
       case 'rw': add('rw', (impact - 4.5) / 13); add('floor', (impact - 4.5) / 18); add('gearbox', (impact - 6) / 20); break;
-      case 'sideL': case 'sideR': add('floor', (impact - 4.5) / 16); add('radiator', (impact - 4.5) / 12); break;
+      case 'sideL': case 'sideR': add('floor', (impact - 4.5) / 16); add('radiator', (impact - 4.5) / 18); add(part, (impact - 4.5) / 10); this.breakMirror(part === 'sideL' ? 'L' : 'R', impact); break;
       case 'wFL': case 'wFR': case 'wRL': case 'wRR': {
         const i = { wFL: 0, wFR: 1, wRL: 2, wRR: 3 }[part];
         susp(i, (impact - 5) / 18);
         this.maybePuncture(i, impact, 0.04);
         break;
       }
+    }
+  }
+
+  // specchietti: sottili e sporgenti, si staccano con un colpo laterale (da quel lato non si vede più dietro)
+  breakMirror(side, impact) {
+    const d = this.damage, k = 'mirror' + side;
+    if (this.damageMode !== 'sim' || d[k] || impact < 5) return;
+    if (Math.random() < Math.min(0.85, (impact - 5) / 10)) {
+      d[k] = 1;
+      for (const fn of this.listeners.impact) fn({ impact: 0, part: 'mirror', side, x: this.x, y: this.y, z: this.z, nx: 0, nz: 0, scrape: 0 });
     }
   }
 

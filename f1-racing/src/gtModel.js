@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=303';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=303';
+import { GEOM, CAR_SCALE } from './carModel.js?v=304';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=304';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=303';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=304';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -926,6 +926,7 @@ export function attachInterior(model) {
     const d = tpl.eye.clone().sub(mesh.position).normalize();
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
     mesh.position.addScaledVector(d, 0.006);
+    mesh.userData.side = M.c[2] < -0.1 ? 'L' : M.c[2] > 0.1 ? 'R' : 'C';
     group.add(mesh); mirrors.push(mesh);
     if (M.frame) {
       const f = new THREE.Mesh(new THREE.BoxGeometry(M.w + 0.025, M.h + 0.02, 0.02), frameMat);

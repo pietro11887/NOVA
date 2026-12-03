@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=303';
+import { CarPhysics } from './physics.js?v=304';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=303';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=303';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=303';
-import { PitStop } from './pit.js?v=303';
-import { PIT, TRACK } from './trackData.js?v=303';
+import { AIDriver } from './ai.js?v=304';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=304';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=304';
+import { PitStop } from './pit.js?v=304';
+import { PIT, TRACK } from './trackData.js?v=304';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=303';
+import { TEAMS } from './f1Teams.js?v=304';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -254,6 +254,8 @@ export class Race {
       const dk = bestDirty < 30 ? 1 - bestDirty / 30 : 0;
       p.downMul = 1 - dirty * dk * 0.7;
       p.downMulF = 1 - dirty * dk * 0.6;
+      // aria calda dei radiatori di chi sta davanti: entro ~40 m il motore raffredda meno
+      p.hotAir = bestDirty < 40 ? 1 - bestDirty / 40 : 0;
       c.tow = tow;
     }
   }
