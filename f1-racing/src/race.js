@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=306';
+import { CarPhysics, bounceE } from './physics.js?v=307';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=306';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=306';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=306';
-import { PitStop } from './pit.js?v=306';
-import { PIT, TRACK } from './trackData.js?v=306';
+import { AIDriver } from './ai.js?v=307';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=307';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=307';
+import { PitStop } from './pit.js?v=307';
+import { PIT, TRACK } from './trackData.js?v=307';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=306';
+import { TEAMS } from './f1Teams.js?v=307';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -452,6 +452,9 @@ export class Race {
       if (A.crashT > 0 || B.crashT > 0) continue;
       const dx = B.x - A.x, dz = B.z - A.z;
       if (dx * dx + dz * dz > 81 || Math.abs(A.y - B.y) > 2) continue;
+      // due tratti di pista vicini ma separati da un muro (Baku, Monaco, curve a gomito): vetture lontane lungo
+      // il circuito non si possono toccare, anche se in linea d'aria sono a pochi metri
+      { const Lt = this.track.length; let ds = Math.abs(A.prCG.s - B.prCG.s); ds = Math.min(ds, Lt - ds); if (ds > 25) continue; }
       // contatto tra le forme vere delle due vetture (contorni presi dal modello 3D): asse di separazione,
       // compenetrazione e punto di contatto esatto (prima: tre cerchi per vettura)
       const PA = worldShape(A, 0), PB = worldShape(B, 1);
@@ -479,7 +482,7 @@ export class Race {
       // (moto: il contatto spinge di lato più che far girare: la moto è leggera e corta)
       const IzA = A.Iz * IZ_K / soft * (A.spec && A.spec.moto ? 8 : 1), IzB = B.Iz * IZ_K / soft * (B.spec && B.spec.moto ? 8 : 1);
       const ran = rax * nz - raz * nx, rbn = rbx * nz - rbz * nx;
-      const e = impact < 3 ? 0.05 : 0.15;
+      const e = Math.min(0.75, bounceE(impact, (vbx - vax) * -nz + (vbz - vaz) * nx) * 1.05);        // tra due vetture: carrozzerie e gomme, si rimbalza via (vedi physics.js)
       const j = -(1 + e) * vn / (1 / A.mass + 1 / B.mass + ran * ran / IzA + rbn * rbn / IzB);
       A.vx -= j * nx / A.mass; A.vz -= j * nz / A.mass; A.yawRate -= j * ran / IzA;
       B.vx += j * nx / B.mass; B.vz += j * nz / B.mass; B.yawRate += j * rbn / IzB;

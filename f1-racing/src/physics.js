@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=306';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=306';
-import { SURF, SURF_PROPS } from './track.js?v=306';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=307';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=307';
+import { SURF, SURF_PROPS } from './track.js?v=307';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -115,6 +115,16 @@ function rubberK(R, w) {
   if (dl < 1.2) return 1 + 0.04 * R.level;
   if (dl > 2.6) return 1 - 0.12 * R.marbles * Math.min(1, (dl - 2.6) / 1.5) * (R.curv ? R.curv[w.pr.i] : 1);
   return 1;
+}
+// rimbalzo negli urti (coefficiente di restituzione), dai crash test: nei colpi lenti e di striscio
+// carrozzeria, gomme e sospensioni restituiscono gran parte dell'energia (0,4–0,5: si rimbalza via);
+// nei colpi forti la scocca si schiaccia e la assorbe (circa 0,1). vn = velocità contro il muro (m/s)
+// vt = velocità lungo il muro: negli urti di striscio la scocca si schiaccia molto meno che in un frontale
+// (l'energia va soprattutto nello strisciare), quindi si rimbalza di più
+export function bounceE(vn, vt = 0) {
+  if (vn < 0.25) return 0;                         // appoggiati al muro: niente tremolii
+  const glance = Math.min(1, Math.abs(vt) / Math.max(1, 3 * vn));   // 1 = urto di striscio (angolo < ~20°)
+  return (0.1 + 0.4 * Math.exp(-vn / 6)) * (1 + 0.6 * glance);
 }
 const hullOf = sp => sp._hull || (sp._hull = sp.hull.map(([x, y, part]) => [x * CAR_SCALE, y * CAR_SCALE, part]));
 // quaternioni [x, y, z, w] per la vettura che vola o si ribalta (coordinate del modello: x avanti, y su, z di lato)
@@ -1036,6 +1046,7 @@ export class CarPhysics {
     // velocità del punto di contatto
     const vn = (this.vx - this.yawRate * rz) * nx + (this.vz + this.yawRate * rx) * nz;
     if (vn >= 0) return;
+    const vt0 = (this.vx - this.yawRate * rz) * -nz + (this.vz + this.yawRate * rx) * nx;
     const impact = -vn;
     // inerzia d'imbardata coerente con le dimensioni della vettura; nelle strisciate
     // leggere pneumatici e sospensioni assorbono gran parte della rotazione
@@ -1048,7 +1059,9 @@ export class CarPhysics {
     // tipo di barriera: gomme/TecPro dove c'è una via di fuga (assorbono), muro di cemento nei cittadini (duro),
     // altrimenti guard-rail (metallo liscio: si scivola lungo)
     const barrier = softWall ? 'tecpro' : this.track.street ? 'muro' : 'guardrail';
-    const e = softWall ? 0.04 : barrier === 'muro' ? (impact < 4 ? 0.08 : 0.22) : (impact < 4 ? 0.06 : 0.12);
+    // (le TecPro si schiacciano e trattengono; il guard-rail si flette un po'; le gomme della vettura che toccano per prime rimbalzano di più)
+    const tyreHit = /^w[FR][LR]$/.test(part);
+    const e = Math.min(0.75, bounceE(impact, vt0) * (softWall ? 0.35 : barrier === 'guardrail' ? 0.85 : 1) * (tyreHit ? 1.25 : 1));
     const j = -(1 + e) * vn / (1 / this.mass + rn * rn / Iz);
     this.vx += j * nx / this.mass; this.vz += j * nz / this.mass;
     this.yawRate += j * rn / Iz;
