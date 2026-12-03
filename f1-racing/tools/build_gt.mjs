@@ -122,6 +122,11 @@ const CFG = {
   evoque: { wb: 2.66, tyre: /^Tire$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.8, 0.45], error: [0.001, 0.004] },
   duster: { wb: 2.67, tyre: /^wheel_rubber$/, rim: /^NESSUNO$/, disc: /^NESSUNO$/, paint: /^varnish$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.8, 0.45], error: [0.001, 0.004] },
   enzo: { wb: 2.65, tyre: /mm_tyre$/, rim: /mm_wheel$/, disc: /mm_rotor$/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.8, 0.45], error: [0.001, 0.004] },
+  // SRT Tomahawk X Vision GT (sohyalebret, CC BY 4.0): ruote già separate; i pannelli dell'aerodinamica attiva restano pezzi
+  // a sé (nodi AERO_<pannello>_n) per aprirsi in frenata; via gli interni minuti (pedali, interruttori, display)
+  tomahawk: { wb: 2.9, tyre: /^EXT_WHEEL$/, rim: /^OuterRIM$|^RIM$/, disc: /^Disc1?$/, paint: /^Carpaint$/,
+    drop: /^Pedal_metal$|^Switch_|^STEER_|^DEGIT_|^FUEL$|^colorfullSwitch2$|^Colorfullswitch$|^Caliperlogo/, livery: /^PAINT$/, ratio: [0.35, 0.12], error: [0.001, 0.004],
+    aero: [[/^10[267]_T_/, 'FL'], [/^11[1267]_T_/, 'RL'], [/^(94|96|123)_T_/, 'SP'], [/^1(19|21)_T_/, 'SD']] },
   mcf1: { wb: 2.718, tyre: /^tire(_side)?$/, rim: /^material_48$|^rimbolt$/, disc: /^brakedisk$/, paint: /^McLaren_F1_1993/, drop: /^floor$|^material$/, livery: /^PAINT$/, ratio: [0.35, 0.12], error: [0.002, 0.008] },
   // giro 6 delle stradali
   z432: { wb: 2.305, tyre: /mm_tyre/, rim: /mm_wheel/, disc: /mm_rotor/, paint: /^NESSUNO$/, drop: /^NESSUNO$/, livery: /^PAINT$/, ratio: [0.8, 0.45], error: [0.001, 0.004] },
@@ -359,6 +364,8 @@ if (CFG.wheelNodes) {
 }
 // materiali vecchi (specular/glossiness): il gioco (three.js) li vuole metallic/roughness
 if (root.listExtensionsUsed().some(e => e.extensionName === 'KHR_materials_pbrSpecularGlossiness')) await doc.transform(metalRough());
+// pannelli mobili (aerodinamica attiva): nodi con un nome che il gioco riconosce (AERO_<pannello>_<n>)
+if (CFG.aero) { let k = 0; for (const n of root.listNodes()) { if (!n.getMesh()) continue; for (const [re, key] of CFG.aero) if (re.test(n.getName() || '')) { n.setName(`AERO_${key}_${k++}`); break; } } console.log('pannelli aero', k); }
 await doc.transform(flatten());
 // colori corretti prima di unire i materiali uguali (Yaris: gomme grigie come le cromature, si unirebbero)
 // materiali segnati trasparenti per sbaglio (carrozzeria della 2CV): pieni

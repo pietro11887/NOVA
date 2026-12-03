@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=308';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=308';
+import { GEOM, CAR_SCALE } from './carModel.js?v=309';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=309';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=308';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=309';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -288,6 +288,14 @@ function prepare(scene, lowPoly, kind = 'gt') {
     const mat = matFor(o.material);
     const w = (o.name || '').match(/WHEEL_(LF|RF|LR|RR)_(RIM|TIRE|DISC)/) || (o.parent && (o.parent.name || '').match(/WHEEL_(LF|RF|LR|RR)_(RIM|TIRE|DISC)/));
     if (w) { wheels[WHEEL_IDX[w[1]]].push({ g, mat, kind: w[2] }); return; }
+    // aerodinamica attiva (SRT Tomahawk): pannelli mobili, uno per lato, che si aprono in frenata
+    const ae = (o.name || '').match(/^AERO_([A-Z]+)_/) || (o.parent && (o.parent.name || '').match(/^AERO_([A-Z]+)_/));
+    if (ae) {
+      g.computeBoundingBox(); const cz = (g.boundingBox.min.z + g.boundingBox.max.z) / 2;
+      const key = ae[1] === 'SP' ? 'SP' : ae[1] + (cz < 0 ? 'L' : 'R');
+      (parts.aero || (parts.aero = {}))[key] = [...((parts.aero || {})[key] || []), { g, mat }];
+      return;
+    }
     // carrozzeria: i triangoli vanno nelle parti staccabili in base alla posizione
     if (g.index) g = g.toNonIndexed();
     const P = g.attributes.position, n = P.count;
@@ -691,6 +699,19 @@ export function createGT(opts = {}) {
   const rearWing = new THREE.Group(); body.add(rearWing);
   for (const p of tpl.parts.rw) mk(p.g, p.mat, rearWing);
   rearWing.userData.flap = null;
+  // aerodinamica attiva: ogni pannello gira su un perno nel suo bordo anteriore. Flap e spoiler alzano il bordo
+  // di dietro (freno aerodinamico e più carico), i pannelli laterali si aprono verso l'esterno. Comandati da phys.aeroOpen.
+  const aero = [];
+  if (tpl.parts.aero) for (const [key, list] of Object.entries(tpl.parts.aero)) {
+    const b = new THREE.Box3(); for (const p of list) { p.g.computeBoundingBox(); b.union(p.g.boundingBox); }
+    const side = key.endsWith('L') ? -1 : key.endsWith('R') ? 1 : 0, kind = key.slice(0, 2);
+    const pv = new THREE.Vector3(b.max.x, kind === 'SD' ? (b.min.y + b.max.y) / 2 : b.max.y, kind === 'SD' ? (side < 0 ? b.min.z : b.max.z) : (b.min.z + b.max.z) / 2);
+    const pivot = new THREE.Group(); pivot.position.copy(pv); body.add(pivot);
+    const inner = new THREE.Group(); inner.position.copy(pv).negate(); pivot.add(inner);
+    for (const p of list) mk(p.g, p.mat, inner);
+    const max = { FL: 0.45, RL: 0.55, SP: 0.62, SD: 0.38 }[kind] || 0.4;
+    aero.push({ pivot, kind, side, max, cur: 0 });
+  }
   // fari a scomparsa: perno dietro i fari; rotation.z = 0 alzati, negativo = chiusi nel cofano
   let popup = null;
   if (tpl.parts.pop && tpl.parts.pop.length && tpl.popPivot) {
@@ -752,7 +773,7 @@ export function createGT(opts = {}) {
     body.add(drv); helmet.push(drv.children[drv.children.length - 1]);
   }
   if (ghost) root.traverse(o => { o.renderOrder = 2; });
-  return { root, body, wheels, frontWing, fwHalves, rearWing, helmet, materials: { paint: myPaint, stripe, sidewall }, scale: CAR_SCALE, gt: true, popup, kind: tpl.kind, variant: tpl.variant || null, yr: tpl.yr };
+  return { root, body, wheels, frontWing, fwHalves, rearWing, helmet, materials: { paint: myPaint, stripe, sidewall }, scale: CAR_SCALE, gt: true, popup, aero: aero.length ? aero : null, kind: tpl.kind, variant: tpl.variant || null, yr: tpl.yr };
 }
 
 // ---------------------------------------------------------------- abitacolo GT (visuale interna)

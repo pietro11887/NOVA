@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=308';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=308';
-import { SURF, SURF_PROPS } from './track.js?v=308';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=309';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=309';
+import { SURF, SURF_PROPS } from './track.js?v=309';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -463,7 +463,15 @@ export class CarPhysics {
     }
     // (i cavalli in più dei bot forti servono ad accelerare, non a superare la tua velocità massima:
     //  la resistenza cresce con loro, così in fondo al rettilineo si arriva alla stessa velocità)
-    const drag = qd * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD) * this.dragMul * Math.max(1, this.powerScale);
+    // aerodinamica attiva (SRT Tomahawk): in frenata flap, spoiler e pannelli laterali si alzano: tanto più carico
+    // (si frena più forte, gomme schiacciate a terra) e tanta resistenza (fanno da paracadute); in rettilineo si chiudono
+    const AA = this.spec.activeAero;
+    if (AA) {
+      const want = brake > 0.15 && vxl > 12 ? Math.min(1, brake * 1.5) : 0, cur = this.aeroOpen || 0;
+      this.aeroOpen = cur + (want - cur) * Math.min(1, dt * (want > cur ? 9 : 4));
+      downF *= 1 + AA.down * 0.8 * this.aeroOpen; downR *= 1 + AA.down * 1.2 * this.aeroOpen;
+    }
+    const drag = qd * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD + (AA ? AA.drag * this.aeroOpen : 0)) * this.dragMul * Math.max(1, this.powerScale);
     // moto: oltre ~1 g di spinta la ruota davanti si alza (l'anti-impennata taglia la coppia)
     this.wheelie = 0;
     if (this.spec.moto && driveForce > 0) {
@@ -491,10 +499,14 @@ export class CarPhysics {
     if (this.hazards) this.hazards(this);
     let sumFz = 0, pitchM = 0, rollM = 0;
     let vibe = 0;
+    // quanto sale o scende la strada sotto la vettura in questo passo (pendenza × velocità): il filtro qui sotto
+    // la segue subito, se no in discesa veloce il terreno "visto" restava indietro (18 cm a 400 km/h sul 7%)
+    const pc = this.prCG, gDy = pc && pc.slope ? pc.slope * (this.vx * pc.tx + this.vz * pc.tz) * dt : 0;
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
       const raw = w.pr.y + w.sf.h + (w.debrisH || 0);
       // il pneumatico "filtra" le asperità più piccole (le nervature del cordolo)
+      w.ground += gDy;
       w.ground += (raw - w.ground) * Math.min(1, dt * 45);
       w.onKerb = w.sf.type === SURF.KERB || w.sf.type === SURF.SAUSAGE;
       if (w.onKerb) vibe += Math.min(1, speed / 25) * (w.sf.type === SURF.SAUSAGE ? 1.8 : 1);
@@ -782,7 +794,8 @@ export class CarPhysics {
     // sopraelevate di Daytona) nessun angolo della vettura scende più di 9 cm sotto l'altezza normale
     let minY = Math.min(this.wheels[0].ground, this.wheels[1].ground, this.wheels[2].ground, this.wheels[3].ground) + 0.02;
     for (const w of this.wheels) minY = Math.max(minY, w.ground + this.h + 0.013 - 0.09 - w.x * this.pitch + w.y * this.roll);
-    if (this.y < minY) { this.y = minY; if (this.vy < 0) this.vy = 0; }
+    // (fermandosi sul fine corsa la vettura va su e giù con la strada: in discesa la strada scende, non è un muro)
+    if (this.y < minY) { this.y = minY; const gv = pc && pc.slope ? pc.slope * (this.vx * pc.tx + this.vz * pc.tz) : 0; if (this.vy < gv) this.vy = gv; }
 
     this.collide(dt);
     // insabbiati nella ghiaia: dopo qualche secondo fermi i commissari rimettono la vettura in pista

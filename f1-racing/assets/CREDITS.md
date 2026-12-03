@@ -356,3 +356,9 @@ Tutti di [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC 
 - **2026 Cadillac MAC-26** (`f1_cadillac_*`) — https://sketchfab.com/3d-models/2026-cadillac-mac-26-95bcd37aa7c649779efc33b90b6c023e · CC Attribution
 - **2025 Alpine A525** (`f1_alpine_*`, la 2026 non è ancora disponibile) — di abuhossain844, https://sketchfab.com/3d-models/2025-alpine-a525-5f029644bc2d4eaebbec88712ea46dfa · CC Attribution; tolti anche meccanici, ombrello, portatile e telecamera
 - **Visa Cash App RB VCARB 01** (`f1_rb_*`, livrea 2024; le 2025 e 2026 non sono disponibili) — di bachlamanh406, https://sketchfab.com/3d-models/visa-cash-app-red-bull-racing-vcarb01-b9fd0d3d26e349cebfceed712b577f97 · CC Attribution; cerchi separati (`tools/split_wheels.mjs`), triangoli ridotti (`tools/simplify_uv.mjs`), girata nel verso del gioco
+
+## SRT Tomahawk X Vision Gran Turismo
+**Dodge SRT Tomahawk** — autore: [sohyalebret](https://sketchfab.com/sohyalebret) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonte: https://sketchfab.com/3d-models/dodge-srt-tomahawk-8d3947bd24cb4f4d867437d00c1d0cf3
+File `gt_tomahawk_hi.glb` e `gt_tomahawk_mid.glb` = versioni modificate (`tools/build_gt.mjs`): in scala vera dal passo, ruote separate,
+interni minuti tolti, poligoni e texture ridotti; i pannelli dell'aerodinamica attiva restano pezzi separati per aprirsi in frenata.

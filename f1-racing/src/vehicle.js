@@ -16,7 +16,7 @@ const ROAD_NEW = ['panda', 'punto', 'golf', 'clio', 'fiesta', 'corsa', 'e46', 'd
   'tucson15', 'q7', 'countryman', 'tt', 'hondae', 'xclass', 'fiestan', 'kona', 'nv200', 'sprinter19', 'forester', 'a6c8', 'a4b5', 'aclass', 'c4lounge', 'x3', 'fox', 'tonale', 'renegade', 'gla', 'cayenne', 'rav4', 's60r', 'e500', 'expert',
   'veloster', 'v40n', 'x2', 'modely', 'stelvio', 'imiev', 'ml250', 'rapid', 'fit09', 'carens', 'smax', 'primera', 'c32', 'sonata', 'galant', 'hilux05', 'impala08', 'stinger', 'gladiator', 'lx570', 'z350', 'f150', 'verano', 'explorer16', 'magnum',
   'x4', 'x5', 'cls250', 'model3n', 'z4', 'a4c', 'b740', 'wrv', 'swift04', 's4b5', 'rapide', 'escalade', 'e150', 'qporte', 'dbx', 'jagmk2', 's2', 'alpinab3', 'audiv8', 'p911_64', 'rabbit', 'comanche', 'fj40', 'etype', 'sec560',
-  'silvia', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010', 'tman', 'tmerc', 'tscan'];
+  'silvia', 'tomahawk', 'yarisr1', 'i20r1', 'pumar1', 'fiorino', 'x2010', 'tman', 'tmerc', 'tscan'];
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
   trackId = (s && s.track) || '';
@@ -878,6 +878,11 @@ export const ROAD_DB = {
   sec560: { label: 'MERCEDES 560 SEC', year: 1986, short: '560 SEC', engine: 'V8 5,5 L · 4 marce automatico', hp: 300, kg: 1760, vmax: 250,
     mass: 1835, torque: 455, rpm: 5200, idle: 750, gears: [9.43, 6.18, 3.69, 2.56], wheelR: 0.34, wb: 2.85, tw: 0.78, len: 4.93, wid: 1.95, cg: 0.5, CdA: 0.68, mu: 1.02, brake: 23000, drive: 'rwd', lsd: 0.3, paint: 0x5e4f5a, snd: ['eng-v8', 0.7] },
   // --- Nissan Silvia S13 ---
+  // --- SRT Tomahawk X Vision Gran Turismo (concept del 2015 per il videogioco, mai costruita) ---
+  // V10 7,0 L + motori elettrici + aria compressa; dati dichiarati da SRT: 2.590 CV, 752 kg; pannelli aerodinamici attivi
+  tomahawk: { label: 'SRT TOMAHAWK X VISION GT', year: 2035, short: 'TOMAHAWK X', engine: 'V10 7,0 L ibrido + aria compressa · 7 marce · integrale · aerodinamica attiva', hp: 2590, kg: 752, vmax: 560,
+    mass: 830, torque: 2200, rpm: 9200, idle: 1200, gears: [9.6, 6.7, 5.05, 3.98, 3.22, 2.64, 2.2], wheelR: 0.34, wb: 2.9, tw: 0.9, len: 4.9, wid: 2.18, cg: 0.3, CdA: 0.95, ClA: 5.2, mu: 1.75, brake: 42000, drive: 'awd', paint: null, fixed: true,
+    activeAero: { down: 0.6, drag: 1.2 }, susp: { springK: 250000, damperC: 12500, arbK: [180000, 90000] }, snd: ['eng-v8', 0.45] },
   silvia: { label: 'NISSAN SILVIA S13', year: 1990, short: 'SILVIA S13', engine: '4 cilindri turbo 1,8 L CA18DET · 5 marce', hp: 172, kg: 1170, vmax: 225,
     mass: 1245, torque: 226, rpm: 6800, idle: 900, gears: [13.42, 7.68, 5.3, 4.04, 3.4], wheelR: 0.31, wb: 2.475, tw: 0.73, len: 4.47, wid: 1.88, cg: 0.48, CdA: 0.63, mu: 1.0, brake: 15500, drive: 'rwd', lsd: 0.5, paint: null, snd: ['eng-gt', 1.2] },
 };
@@ -904,6 +909,7 @@ function roadSpec(d) {
     circles: [[Math.min(a, L2 - hw), hw], [0, hw], [-Math.min(a, L2 - hw), hw]],
     ai: { hazard: [9, 3, 0.0008], follow: 16, pit: 12 },
     ...(d.lineMu ? { lineMu: d.lineMu } : {}),
+    ...(d.activeAero ? { activeAero: d.activeAero } : {}),
     dirtyAir: 0.02,
     // pick-up, 4x4 e SUV alti: nel fango e sullo sterrato tengono di più e affondano meno
     offroad: /pick-up|4x4|fuoristrada/i.test(d.engine || '') || (d.drive === 'awd' && d.cg >= 0.58) || d.cg >= 0.68,
