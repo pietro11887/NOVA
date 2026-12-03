@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=310';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=310';
+import { GEOM, CAR_SCALE } from './carModel.js?v=311';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=311';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=310';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=311';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -221,6 +221,44 @@ function tuneMaterial(src) {
 }
 
 // classifica un triangolo (coordinate del gioco) nelle parti staccabili
+// ali mobili: pezzi connessi delle geometrie (vertici uguali entro 0,2 mm); restituisce, per ogni geometria, l'indice
+// del flap di ogni triangolo (-1 = parte fissa), o null se l'ala non ha flap separati
+function flapSelect(geos, front) {
+  const key = new Map(), par = [];
+  const id = (x, y, z) => { const k = Math.round(x * 5000) + ',' + Math.round(y * 5000) + ',' + Math.round(z * 5000); let i = key.get(k); if (i == null) { i = par.length; par.push(i); key.set(k, i); } return i; };
+  const find = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+  const tv = geos.map(g => { const P = g.attributes.position, n = P.count / 3 | 0, a = new Int32Array(n);
+    for (let t = 0; t < n; t++) { const v = t * 3, i0 = id(P.getX(v), P.getY(v), P.getZ(v)), i1 = id(P.getX(v + 1), P.getY(v + 1), P.getZ(v + 1)), i2 = id(P.getX(v + 2), P.getY(v + 2), P.getZ(v + 2)); par[find(i1)] = find(i0); par[find(i2)] = find(i0); a[t] = i0; } return a; });
+  const comps = new Map();
+  geos.forEach((g, gi) => { const P = g.attributes.position; tv[gi].forEach((vi, t) => { const r = find(vi); let C = comps.get(r); if (!C) comps.set(r, C = { n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); C.n++;
+    for (let q = 0; q < 3; q++) { const v = t * 3 + q, p = [P.getX(v), P.getY(v), P.getZ(v)]; for (let k = 0; k < 3; k++) { C.lo[k] = Math.min(C.lo[k], p[k]); C.hi[k] = Math.max(C.hi[k], p[k]); } } }); });
+  // (gioco: x avanti, y su, z di lato)
+  const L = [...comps.entries()].map(([r, C]) => ({ r, ...C, span: C.hi[2] - C.lo[2], h: C.hi[1] - C.lo[1], ch: C.hi[0] - C.lo[0], cx: (C.lo[0] + C.hi[0]) / 2 }));
+  const thin = L.filter(C => C.h < 0.22 && C.ch < 0.45), maxSpan = Math.max(0, ...thin.map(C => C.span));
+  const el = thin.filter(C => C.span >= 0.75 * maxSpan && maxSpan > 0.3);
+  if (el.length < 2) return null;
+  const main = el.reduce((a, b) => (b.cx > a.cx ? b : a));
+  const flaps = el.filter(C => C !== main && C.cx < main.cx && C.span >= (front ? 1.0 : 0.9) && C.n >= 20);
+  if (!flaps.length) return null;
+  const idx = new Map(flaps.map((C, k) => [C.r, k]));
+  return { ids: tv.map(a => Int16Array.from(a, vi => idx.has(find(vi)) ? idx.get(find(vi)) : -1)) };
+}
+// divide una geometria (triangoli separati) per indice di gruppo di ogni triangolo
+function splitByIds(g, ids) {
+  const by = {};
+  ids.forEach((k, t) => { (by[k] || (by[k] = [])).push(t * 3); });
+  const out = {};
+  for (const [k, list] of Object.entries(by)) {
+    const geo = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(g.attributes)) {
+      const isz = attr.itemSize, arr = new attr.array.constructor(list.length * 3 * isz);
+      list.forEach((v, t) => { for (let q = 0; q < 3; q++) for (let c = 0; c < isz; c++) arr[(t * 3 + q) * isz + c] = attr.array[(v + q) * isz + c]; });
+      geo.setAttribute(name, new THREE.BufferAttribute(arr, isz, attr.normalized));
+    }
+    out[k] = geo;
+  }
+  return out;
+}
 // divide una geometria (triangoli separati) in due: quelli col centro che soddisfa la condizione e gli altri
 function splitGeo(g, pred) {
   const src = g.index ? g.toNonIndexed() : g, P = src.attributes.position, n = P.count, A = [], B = [];
@@ -706,44 +744,51 @@ export function createGT(opts = {}) {
   const mk = (g, m, parent) => { const mesh = new THREE.Mesh(g, M(m)); mesh.castShadow = !ghost; mesh.receiveShadow = !ghost; parent.add(mesh); return mesh; };
   for (const p of tpl.parts.body) mk(p.g, p.mat, body);
   // splitter (due metà con le alette laterali) e alettone: gruppi staccabili
-  // F1 2026: i flap delle ali (il profilo più alto dell'alettone, quelli sopra l'ala anteriore) si appiattiscono
-  // in rettilineo. Si staccano dal resto per triangoli e girano sul loro bordo d'uscita (dietro).
+  // F1 2026: ali mobili. Nei modelli 3D ogni elemento dell'ala è un pezzo a sé: si cercano i pezzi "connessi" e,
+  // tra quelli sottili e larghi quanto l'ala, il più avanti è il profilo principale (fermo), quelli dietro sono i flap
+  // che si appiattiscono in rettilineo girando sul loro bordo d'uscita. Se il modello ha l'ala tutta in un pezzo
+  // (alcune squadre) l'ala resta ferma: meglio che muovere i pezzi sbagliati.
   const xFlaps = [];
-  const flapSplit = (list, parent, keep) => {
-    const box = new THREE.Box3(); for (const p of list) { p.g.computeBoundingBox(); box.union(p.g.boundingBox); }
-    const inn = [], out = [];
-    for (const p of list) { const [a, b] = splitGeo(p.g, (x, y, z, nx, ny, nz) => keep(x, y, z, box, nz)); if (a) inn.push({ g: a, mat: p.mat }); if (b) out.push({ g: b, mat: p.mat }); }
-    for (const p of out) mk(p.g, p.mat, parent);
-    if (!inn.length) return;
-    const fb = new THREE.Box3(); for (const p of inn) { p.g.computeBoundingBox(); fb.union(p.g.boundingBox); }
-    const pv = new THREE.Vector3(fb.min.x, (fb.min.y + fb.max.y) / 2, (fb.min.z + fb.max.z) / 2);
-    const pivot = new THREE.Group(); pivot.position.copy(pv); parent.add(pivot);
-    const inner = new THREE.Group(); inner.position.copy(pv).negate(); pivot.add(inner);
-    for (const p of inn) mk(p.g, p.mat, inner);
-    return pivot;
+  const placeWing = (groups, front) => {
+    // groups: [{ list, parent }] (davanti due metà; dietro una sola) — i pezzi si cercano su tutte insieme
+    const sel = tpl._xsel || (tpl._xsel = new Map()), key = front ? 'fw' : 'rw';
+    if (!sel.has(key)) sel.set(key, flapSelect(groups.flatMap(g => g.list.map(p => p.g)), front));
+    const S = sel.get(key);
+    let gi = 0;
+    for (const { list, parent } of groups) {
+      const fl = {};
+      for (const p of list) {
+        const ids = S && S.ids[gi++];
+        if (!ids) { mk(p.g, p.mat, parent); continue; }
+        const parts = splitByIds(p.g, ids);
+        for (const [k, g] of Object.entries(parts)) { if (k === '-1') mk(g, p.mat, parent); else (fl[k] || (fl[k] = [])).push({ g, mat: p.mat }); }
+      }
+      for (const list2 of Object.values(fl)) {
+        const fb = new THREE.Box3(); for (const q of list2) { q.g.computeBoundingBox(); fb.union(q.g.boundingBox); }
+        // perno sul bordo d'uscita, all'altezza del bordo d'uscita
+        let ys = 0, yn = 0; for (const q of list2) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getX(i) < fb.min.x + 0.025) { ys += P.getY(i); yn++; } }
+        const pv = new THREE.Vector3(fb.min.x, yn ? ys / yn : fb.max.y, (fb.min.z + fb.max.z) / 2);
+        const pivot = new THREE.Group(); pivot.position.copy(pv); parent.add(pivot);
+        const inner = new THREE.Group(); inner.position.copy(pv).negate(); pivot.add(inner);
+        for (const q of list2) mk(q.g, q.mat, inner);
+        xFlaps.push({ pivot, max: front ? 0.22 : 0.38, cur: 0 });
+      }
+    }
   };
-  const flapSplitF = (list, parent) => flapSplit(list, parent, (x, y, z, b, nz) => y > b.min.y + 0.45 * (b.max.y - b.min.y) && Math.abs(z) > 0.25 && Math.abs(z) < 0.68 && Math.abs(nz) < 0.6);
   const frontWing = new THREE.Group(); body.add(frontWing);
-  const fwHalves = ['L', 'R'].map(sd => {
-    const half = new THREE.Group();
-    if (tpl.kind === 'f1') {
-      // (ala anteriore: i due elementi più alti, dalla metà verso l'esterno, si appiattiscono anche loro)
-      const ff = flapSplitF(tpl.parts['fw' + sd], half);
-      if (ff) xFlaps.push({ pivot: ff, max: 0.3, cur: 0 });
-    } else for (const p of tpl.parts['fw' + sd]) mk(p.g, p.mat, half);
-    const end = new THREE.Group();
+  const fwHalves = ['L', 'R'].map(sd => { const half = new THREE.Group(); frontWing.add(half); return half; });
+  if (tpl.kind === 'f1') placeWing(['L', 'R'].map((sd, i) => ({ list: tpl.parts['fw' + sd], parent: fwHalves[i] })), true);
+  else ['L', 'R'].forEach((sd, i) => { for (const p of tpl.parts['fw' + sd]) mk(p.g, p.mat, fwHalves[i]); });
+  ['L', 'R'].forEach((sd, i) => {
+    const half = fwHalves[i], end = new THREE.Group();
     for (const p of tpl.parts['fw' + sd + 'e']) mk(p.g, p.mat, end);
     half.add(end);
     half.userData.endplate = end;
-    frontWing.add(half);
-    return half;
   });
   const rearWing = new THREE.Group(); body.add(rearWing);
   rearWing.userData.flap = null;
-  if (tpl.kind === 'f1') {
-    const rf = flapSplit(tpl.parts.rw, rearWing, (x, y, z, b, nz) => y > b.max.y - 0.14 && Math.abs(z) < 0.55 && Math.abs(nz) < 0.6);   // (non le paratie: verticali)
-    if (rf) xFlaps.push({ pivot: rf, max: 0.42, cur: 0 });
-  } else for (const p of tpl.parts.rw) mk(p.g, p.mat, rearWing);
+  if (tpl.kind === 'f1') placeWing([{ list: tpl.parts.rw, parent: rearWing }], false);
+  else for (const p of tpl.parts.rw) mk(p.g, p.mat, rearWing);
   // aerodinamica attiva: ogni pannello gira su un perno nel suo bordo anteriore. Flap e spoiler alzano il bordo
   // di dietro (freno aerodinamico e più carico), i pannelli laterali si aprono verso l'esterno. Comandati da phys.aeroOpen.
   const aero = [];
