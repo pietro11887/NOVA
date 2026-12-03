@@ -1,12 +1,12 @@
-import { CarPhysics } from './physics.js?v=304';
+import { CarPhysics } from './physics.js?v=305';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=304';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=304';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=304';
-import { PitStop } from './pit.js?v=304';
-import { PIT, TRACK } from './trackData.js?v=304';
+import { AIDriver } from './ai.js?v=305';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=305';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=305';
+import { PitStop } from './pit.js?v=305';
+import { PIT, TRACK } from './trackData.js?v=305';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=304';
+import { TEAMS } from './f1Teams.js?v=305';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -363,7 +363,7 @@ export class Race {
     const lapNow = c.crossings + 1, left = this.laps - c.crossings;
     if (!c.isPlayer && !c.retired && !c.pitRequest && c.finishT == null && left >= 1) {
       const d = c.phys.damage;
-      const flat = d.punctured.some(Boolean);
+      const flat = d.punctured.some(Boolean) || d.puncture.some(x => x > 0.12);   // anche foratura lenta: la squadra vede la pressione scendere
       // si rientra per i danni solo se mancano abbastanza giri per recuperare il tempo perso
       const hurt = flat || (left >= 3 && (d.fwL + d.fwR > 0.8 || d.rw > 0.5 || Math.max(...d.susp) > 0.5));
       const planned = left >= 2 && c.plan.length && lapNow >= c.plan[0];

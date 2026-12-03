@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Particles } from './effects.js?v=9b9e1894';
+import { Particles } from './effects.js?v=020b63e3';
 
 // Effetti di Baku (si possono poi portare sulle altre piste):
 // - segni neri di frenata nelle staccate forti e detriti di gomma fuori traiettoria (crescono durante la gara)

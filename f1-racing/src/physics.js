@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=304';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=304';
-import { SURF, SURF_PROPS } from './track.js?v=304';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=305';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=305';
+import { SURF, SURF_PROPS } from './track.js?v=305';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -242,7 +242,7 @@ export class CarPhysics {
       if (!keepDamage) { w.temp = 82; w.core = 80; w.wear = 0; w.flat = 0; w.dirt = 0; w.grain = 0; w.blister = 0; }   // gomme già scaldate dalle termocoperte
     }
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; this.peakG = 0; this.medicalOut = false; }
-    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], failure: null };
+    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], leak: [0, 0, 0, 0], failure: null };
     this.projectAll();
     this.settle();
   }
@@ -271,7 +271,7 @@ export class CarPhysics {
     this.compound = compound;
     for (const w of this.wheels) { w.wear = 0; w.flat = 0; w.temp = 78; w.core = 76; w.dirt = 0; w.grain = 0; w.blister = 0; }
     const d = this.damage;
-    d.puncture = [0, 0, 0, 0]; d.punctured = [false, false, false, false];
+    d.puncture = [0, 0, 0, 0]; d.punctured = [false, false, false, false]; d.leak = [0, 0, 0, 0];
   }
 
   // riparazione ai box: tutto tranne il motore (che non si cambia in gara)
@@ -462,6 +462,18 @@ export class CarPhysics {
     }
     // la gomma forata si sgonfia in pochi secondi
     for (let k = 0; k < 4; k++) if (dmg.punctured[k] && dmg.puncture[k] < 1) dmg.puncture[k] = Math.min(1, dmg.puncture[k] + dt / 4);
+    // foratura lenta (taglio da un pezzo di carbonio): la gomma si sgonfia piano piano, più in fretta andando forte;
+    // a metà pressione la carcassa cede e diventa una foratura vera
+    if (dmg.leak) for (let k = 0; k < 4; k++) {
+      if (!dmg.leak[k] || dmg.punctured[k]) continue;
+      const was = dmg.puncture[k];
+      dmg.puncture[k] = Math.min(0.55, was + dmg.leak[k] * dt * (0.4 + speed / 50));
+      if (was < 0.12 && dmg.puncture[k] >= 0.12) for (const fn of this.listeners.impact) fn({ impact: 0, part: 'slowleak', wheel: k, x: this.x, y: this.y, z: this.z, nx: 0, nz: 0, scrape: 0 });
+      if (dmg.puncture[k] >= 0.55) {
+        dmg.punctured[k] = true;
+        for (const fn of this.listeners.impact) fn({ impact: 0, part: 'puncture', wheel: k, x: this.x, y: this.y, z: this.z, nx: 0, nz: 0, scrape: 0 });
+      }
+    }
 
     // --- sospensioni: altezza del terreno sotto ogni ruota ---
     this.projectAll();
@@ -1120,6 +1132,14 @@ export class CarPhysics {
       d[k] = 1;
       for (const fn of this.listeners.impact) fn({ impact: 0, part: 'mirror', side, x: this.x, y: this.y, z: this.z, nx: 0, nz: 0, scrape: 0 });
     }
+  }
+
+  // un pezzo tagliente taglia la gomma: si sgonfia in 30 s – 2 minuti e mezzo (a 200 km/h circa)
+  cutTyre(i) {
+    const d = this.damage;
+    if (this.damageMode !== 'sim' || d.punctured[i] || (d.leak && d.leak[i])) return;
+    if (!d.leak) d.leak = [0, 0, 0, 0];
+    d.leak[i] = 0.55 / (30 + Math.random() * 120) / 1.5;
   }
 
   maybePuncture(i, impact, p) {

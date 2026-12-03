@@ -232,6 +232,8 @@ export class Debris {
           it.rest = false;
           // carbonio tagliente: a velocità alta può forare
           if (it.sharp && p.speed > 18) p.maybePuncture(i, 6 + p.speed * 0.08, 0.1);
+          // più spesso resta solo un taglio: foratura lenta che si scopre dopo qualche curva
+          else if (it.sharp && p.speed > 10 && p.cutTyre && Math.random() < 0.3 + Math.min(0.25, p.speed / 300)) p.cutTyre(i);
           // una ruota piena è un ostacolo vero: colpo alla sospensione
           if (!it.sharp && p.speed > 12) p.damage.susp[i] = Math.min(1, p.damage.susp[i] + (p.speed - 12) / 400 * p.dmgScale);
         }
