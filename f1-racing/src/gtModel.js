@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=309';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=309';
+import { GEOM, CAR_SCALE } from './carModel.js?v=310';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=310';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=309';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=310';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -221,6 +221,27 @@ function tuneMaterial(src) {
 }
 
 // classifica un triangolo (coordinate del gioco) nelle parti staccabili
+// divide una geometria (triangoli separati) in due: quelli col centro che soddisfa la condizione e gli altri
+function splitGeo(g, pred) {
+  const src = g.index ? g.toNonIndexed() : g, P = src.attributes.position, n = P.count, A = [], B = [];
+  for (let v = 0; v < n; v += 3) {
+    const cx = (P.getX(v) + P.getX(v + 1) + P.getX(v + 2)) / 3, cy = (P.getY(v) + P.getY(v + 1) + P.getY(v + 2)) / 3, cz = (P.getZ(v) + P.getZ(v + 1) + P.getZ(v + 2)) / 3;
+    const ux = P.getX(v + 1) - P.getX(v), uy = P.getY(v + 1) - P.getY(v), uz = P.getZ(v + 1) - P.getZ(v), wx = P.getX(v + 2) - P.getX(v), wy = P.getY(v + 2) - P.getY(v), wz = P.getZ(v + 2) - P.getZ(v);
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, nl = Math.hypot(nx, ny, nz) || 1;
+    (pred(cx, cy, cz, nx / nl, ny / nl, nz / nl) ? A : B).push(v);
+  }
+  const make = list => {
+    if (!list.length) return null;
+    const out = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(src.attributes)) {
+      const isz = attr.itemSize, arr = new attr.array.constructor(list.length * 3 * isz);
+      list.forEach((v, t) => { for (let q = 0; q < 3; q++) for (let c = 0; c < isz; c++) arr[(t * 3 + q) * isz + c] = attr.array[(v + q) * isz + c]; });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, isz, attr.normalized));
+    }
+    return out;
+  };
+  return [make(A), make(B)];
+}
 function partOf(cx, cy, cz, kind) {
   if (kind === 'kart' || kind === 'nascar' || kind === 'indy' || kind === 'hyper' || ROAD_K.includes(kind)) return 'body';
   if (kind === 'f1') {
@@ -685,10 +706,31 @@ export function createGT(opts = {}) {
   const mk = (g, m, parent) => { const mesh = new THREE.Mesh(g, M(m)); mesh.castShadow = !ghost; mesh.receiveShadow = !ghost; parent.add(mesh); return mesh; };
   for (const p of tpl.parts.body) mk(p.g, p.mat, body);
   // splitter (due metà con le alette laterali) e alettone: gruppi staccabili
+  // F1 2026: i flap delle ali (il profilo più alto dell'alettone, quelli sopra l'ala anteriore) si appiattiscono
+  // in rettilineo. Si staccano dal resto per triangoli e girano sul loro bordo d'uscita (dietro).
+  const xFlaps = [];
+  const flapSplit = (list, parent, keep) => {
+    const box = new THREE.Box3(); for (const p of list) { p.g.computeBoundingBox(); box.union(p.g.boundingBox); }
+    const inn = [], out = [];
+    for (const p of list) { const [a, b] = splitGeo(p.g, (x, y, z, nx, ny, nz) => keep(x, y, z, box, nz)); if (a) inn.push({ g: a, mat: p.mat }); if (b) out.push({ g: b, mat: p.mat }); }
+    for (const p of out) mk(p.g, p.mat, parent);
+    if (!inn.length) return;
+    const fb = new THREE.Box3(); for (const p of inn) { p.g.computeBoundingBox(); fb.union(p.g.boundingBox); }
+    const pv = new THREE.Vector3(fb.min.x, (fb.min.y + fb.max.y) / 2, (fb.min.z + fb.max.z) / 2);
+    const pivot = new THREE.Group(); pivot.position.copy(pv); parent.add(pivot);
+    const inner = new THREE.Group(); inner.position.copy(pv).negate(); pivot.add(inner);
+    for (const p of inn) mk(p.g, p.mat, inner);
+    return pivot;
+  };
+  const flapSplitF = (list, parent) => flapSplit(list, parent, (x, y, z, b, nz) => y > b.min.y + 0.45 * (b.max.y - b.min.y) && Math.abs(z) > 0.25 && Math.abs(z) < 0.68 && Math.abs(nz) < 0.6);
   const frontWing = new THREE.Group(); body.add(frontWing);
   const fwHalves = ['L', 'R'].map(sd => {
     const half = new THREE.Group();
-    for (const p of tpl.parts['fw' + sd]) mk(p.g, p.mat, half);
+    if (tpl.kind === 'f1') {
+      // (ala anteriore: i due elementi più alti, dalla metà verso l'esterno, si appiattiscono anche loro)
+      const ff = flapSplitF(tpl.parts['fw' + sd], half);
+      if (ff) xFlaps.push({ pivot: ff, max: 0.3, cur: 0 });
+    } else for (const p of tpl.parts['fw' + sd]) mk(p.g, p.mat, half);
     const end = new THREE.Group();
     for (const p of tpl.parts['fw' + sd + 'e']) mk(p.g, p.mat, end);
     half.add(end);
@@ -697,8 +739,11 @@ export function createGT(opts = {}) {
     return half;
   });
   const rearWing = new THREE.Group(); body.add(rearWing);
-  for (const p of tpl.parts.rw) mk(p.g, p.mat, rearWing);
   rearWing.userData.flap = null;
+  if (tpl.kind === 'f1') {
+    const rf = flapSplit(tpl.parts.rw, rearWing, (x, y, z, b, nz) => y > b.max.y - 0.14 && Math.abs(z) < 0.55 && Math.abs(nz) < 0.6);   // (non le paratie: verticali)
+    if (rf) xFlaps.push({ pivot: rf, max: 0.42, cur: 0 });
+  } else for (const p of tpl.parts.rw) mk(p.g, p.mat, rearWing);
   // aerodinamica attiva: ogni pannello gira su un perno nel suo bordo anteriore. Flap e spoiler alzano il bordo
   // di dietro (freno aerodinamico e più carico), i pannelli laterali si aprono verso l'esterno. Comandati da phys.aeroOpen.
   const aero = [];
@@ -773,7 +818,7 @@ export function createGT(opts = {}) {
     body.add(drv); helmet.push(drv.children[drv.children.length - 1]);
   }
   if (ghost) root.traverse(o => { o.renderOrder = 2; });
-  return { root, body, wheels, frontWing, fwHalves, rearWing, helmet, materials: { paint: myPaint, stripe, sidewall }, scale: CAR_SCALE, gt: true, popup, aero: aero.length ? aero : null, kind: tpl.kind, variant: tpl.variant || null, yr: tpl.yr };
+  return { root, body, wheels, frontWing, fwHalves, rearWing, helmet, materials: { paint: myPaint, stripe, sidewall }, scale: CAR_SCALE, gt: true, popup, aero: aero.length ? aero : null, xFlaps: xFlaps.length ? xFlaps : null, kind: tpl.kind, variant: tpl.variant || null, yr: tpl.yr };
 }
 
 // ---------------------------------------------------------------- abitacolo GT (visuale interna)

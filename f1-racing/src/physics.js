@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=309';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=309';
-import { SURF, SURF_PROPS } from './track.js?v=309';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=310';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=310';
+import { SURF, SURF_PROPS } from './track.js?v=310';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -108,6 +108,19 @@ function waterK(p, w, speed) {
   w.inPuddle = 0;
   return g;
 }
+// zone delle ali mobili (F1 2026): rettilinei lunghi almeno 300 m (raggio oltre 700 m), con ancora 120 m di dritto davanti
+function xZones(track) {
+  if (track._xz !== undefined) return track._xz;
+  const S = track.samples, n = track.count, st = track.step, ok = new Uint8Array(n);
+  if (!S || !n) return (track._xz = null);
+  for (let i = 0; i < n; i++) ok[i] = Math.abs(S[i].curv || 0) < 1 / 700 ? 1 : 0;
+  const fw = new Float32Array(n), bw = new Float32Array(n);
+  for (let r = 0; r < 2; r++) for (let j = n - 1; j >= 0; j--) fw[j] = ok[j] ? (fw[(j + 1) % n] || 0) + 1 : 0;
+  for (let r = 0; r < 2; r++) for (let j = 0; j < n; j++) bw[j] = ok[j] ? (bw[(j - 1 + n) % n] || 0) + 1 : 0;
+  const Z = new Uint8Array(n);
+  for (let i = 0; i < n; i++) Z[i] = ok[i] && fw[i] * st >= 120 && (fw[i] + bw[i] - 1) * st >= 300 ? 1 : 0;
+  return (track._xz = Z);
+}
 function rubberK(R, w) {
   if (!R || !w.pr || w.sf.type > SURF.SAUSAGE) return 1;
   const off = R.off[w.pr.i]; if (off === undefined) return 1;
@@ -168,6 +181,7 @@ export class CarPhysics {
     // macchine speciali d'epoca: giri e rapporti del loro motore (vehicle.js)
     if (CLASSIC && main) { this.gears = CLASSIC.gears.slice(); this.maxRpm = CLASSIC.rpm; this.idleRpm = CLASSIC.idle; }
     if (spec.gears) { this.gears = spec.gears.slice(); this.maxRpm = spec.rpm; this.idleRpm = spec.idle; }   // kart
+    if (spec.topGear) this.gears[this.gears.length - 1] = spec.topGear;   // (F1 2026: ottava più lunga, con le ali aperte si va oltre)
     this.rpmK = this.maxRpm / 12500;   // soglie di cambiata e curva di coppia in proporzione ai giri massimi
     this.peakTorque = C.torque;
     this.powerScale = 1;
@@ -471,7 +485,18 @@ export class CarPhysics {
       this.aeroOpen = cur + (want - cur) * Math.min(1, dt * (want > cur ? 9 : 4));
       downF *= 1 + AA.down * 0.8 * this.aeroOpen; downR *= 1 + AA.down * 1.2 * this.aeroOpen;
     }
-    const drag = qd * (this.CdA - 0.2 * dmg.rw * dfx + 0.1 * fwD + (AA ? AA.drag * this.aeroOpen : 0)) * this.dragMul * Math.max(1, this.powerScale);
+    // F1 2026: ali mobili. Nei rettilinei (zone della pista) i flap di ala anteriore e posteriore si appiattiscono
+    // ("modalità rettilineo"): meno resistenza e meno carico; appena si frena, si alza il piede o si sterza tornano
+    // inclinati ("modalità curva"). Tutti, sempre: non serve essere in scia come col vecchio DRS
+    const XA = this.spec.xMode;
+    if (XA) {
+      const Z = xZones(this.track), i = this.prCG.i;
+      const want = Z && Z[i] && brake < 0.05 && throttle > 0.85 && Math.abs(this.steer) < 0.05 && vxl > 28 && !this.inPit && !(dmg.rw > 0.5) ? 1 : 0;
+      const cur = this.xMode || 0;
+      this.xMode = cur + (want - cur) * Math.min(1, dt * (want > cur ? 5 : 14));
+      downF *= 1 - XA.downF * this.xMode; downR *= 1 - XA.downR * this.xMode;
+    }
+    const drag = qd * (this.CdA * (XA ? 1 - XA.drag * this.xMode : 1) - 0.2 * dmg.rw * dfx + 0.1 * fwD + (AA ? AA.drag * this.aeroOpen : 0)) * this.dragMul * Math.max(1, this.powerScale);
     // moto: oltre ~1 g di spinta la ruota davanti si alza (l'anti-impennata taglia la coppia)
     this.wheelie = 0;
     if (this.spec.moto && driveForce > 0) {

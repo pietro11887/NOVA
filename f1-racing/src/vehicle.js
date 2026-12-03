@@ -921,6 +921,8 @@ for (const k of ROAD_NEW) SPECS[k] = roadSpec(ROAD_DB[k]);
 for (const k of ['f40', 'uno', 'mul', 'yar', 'mx5', ...ROAD_NEW]) if (SPECS[k]) SPECS[k].road = true;
 // monoposto a ruote scoperte: le ruote si possono toccare tra vetture (ruota contro ruota → decollo)
 for (const k of ['f1', 'indy', 'kart', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11']) if (SPECS[k]) SPECS[k].open = true;
+// F1 2026: ali mobili (modalità rettilineo / curva): quanto carico (davanti, dietro) e resistenza si perdono ad ali aperte
+if (SPECS.f1) { SPECS.f1.xMode = { downF: 0.3, downR: 0.4, drag: 0.14 }; SPECS.f1.topGear = 4.36; }
 // pattino sotto il fondo delle monoposto: altezza da terra a vettura ferma (m) davanti e dietro (assetto picchiato)
 for (const k of ['f1', 'indy', 'r26', 'mp45', 'f2002', 'f2004', 'rb8', 'w11']) if (SPECS[k]) SPECS[k].plank = k === 'indy' ? [0.045, 0.065] : [0.036, 0.06];
 export const SPEC = SPECS[cls];
