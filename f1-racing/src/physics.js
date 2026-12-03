@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=301';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=301';
-import { SURF, SURF_PROPS } from './track.js?v=301';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=302';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=302';
+import { SURF, SURF_PROPS } from './track.js?v=302';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -76,6 +76,37 @@ function oilK(p, w) {
     if (u * u + v * v < 1) { w.onOil = true; return o.cover ? 0.8 : 0.45; }
   }
   return 1;
+}
+// pioggia: sulla traiettoria le gomme spazzano via l'acqua e si asciuga prima del resto della pista;
+// nelle pozzanghere, oltre una certa velocità, la gomma galleggia sul velo d'acqua (acquaplaning) e non tiene più:
+// le scanalature delle gomme da bagnato scaricano più acqua e reggono fino a velocità molto più alte
+const AQUA_V = { slick: 24, I: 40, W: 55 };   // m/s: ~85, ~145, ~200 km/h nel centro di una pozzanghera profonda
+function waterK(p, w, speed) {
+  const R = p.track.rubber; let wet = WX.wet;
+  if (R && R.dry > 0 && w.pr && w.sf.type <= SURF.SAUSAGE) {
+    const off = R.off[w.pr.i];
+    if (off !== undefined) { const dl = Math.abs(w.pr.d - off); wet *= 1 - R.dry * (dl < 1.3 ? 1 : dl < 2.6 ? (2.6 - dl) / 1.3 : 0); }
+  }
+  w.wetL = wet; w.aqua = 0;
+  let g = wetGrip(p.compound, speed, wet);
+  const P = p.track.puddles;
+  if (P && P.length && w.sf.type <= SURF.SAUSAGE) {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), wx = p.x + c * w.x - s * w.y, wz = p.z + s * w.x + c * w.y;
+    for (const o of P) {
+      const dx = wx - o.x, dz = wz - o.z;
+      if (dx * dx + dz * dz > o.r2) continue;
+      const co = Math.cos(o.yaw), so = Math.sin(o.yaw), u = (dx * co + dz * so) / o.rx, v = (-dx * so + dz * co) / o.rz, q = u * u + v * v;
+      if (q >= 1) continue;
+      const e = (1 - q) * o.depth;                                       // acqua più alta al centro
+      const v0 = (AQUA_V[p.compound === 'I' || p.compound === 'W' ? p.compound : 'slick']) * (1.35 - 0.35 * e);
+      const a = Math.min(1, Math.max(0, (speed - v0) / 10)) * (0.55 + 0.45 * e);
+      w.aqua = a; w.inPuddle = e;
+      g *= (1 - 0.08 * e) * (1 - 0.88 * a);
+      return g;
+    }
+  }
+  w.inPuddle = 0;
+  return g;
 }
 function rubberK(R, w) {
   if (!R || !w.pr || w.sf.type > SURF.SAUSAGE) return 1;
@@ -492,7 +523,7 @@ export class CarPhysics {
       const load = w.fz;
       if (A) { w.temp = 95; w.flat = 0; }   // arcade: gomme sempre in temperatura, niente spiattellamenti
       const loadSens = Math.max(0.62, 1 - 0.07 * (load / (m * G * 0.25) - 1));
-      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (w.sf.type === SURF.GRAVEL && !this.spec.offroad ? 0.3 + 0.7 * Math.min(1, speed / 8.3) : 1) * oilK(this, w) * rubberK(this.track.rubber, w) * (1 - (w.debrisGrip || 0)) * (w.dirt > 0 && (w.sf.type <= SURF.SAUSAGE || w.sf.type === SURF.WET) ? 1 - DIRT_GRIP * w.dirt * (A ? 0.5 : 1) : 1) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
+      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (w.sf.type === SURF.GRAVEL && !this.spec.offroad ? 0.3 + 0.7 * Math.min(1, speed / 8.3) : 1) * oilK(this, w) * rubberK(this.track.rubber, w) * (1 - (w.debrisGrip || 0)) * (w.dirt > 0 && (w.sf.type <= SURF.SAUSAGE || w.sf.type === SURF.WET) ? 1 - DIRT_GRIP * w.dirt * (A ? 0.5 : 1) : 1) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? waterK(this, w, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
       const Fmax = mu * load;
 
       // Ogni ruota ha la sua velocità di rotazione (w.spin = velocità della superficie del battistrada, m/s):
@@ -560,7 +591,7 @@ export class CarPhysics {
       w.lock = Math.abs(vlong) > 1.5 && (u1 === 0 || kap < -0.45);
       w.spinning = !front && kap > 0.2 && Math.abs(vlong) < 90;
       // resistenza al rotolamento (e ghiaia) direttamente sulla vettura
-      let roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? (this.spec.offroad ? 0.01 : 0.022) * load * Math.abs(vlong) : 0);
+      let roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? (this.spec.offroad ? 0.01 : 0.022) * load * Math.abs(vlong) : 0) + (w.inPuddle ? 0.012 * w.inPuddle * load * Math.min(30, Math.abs(vlong)) / 10 : 0);
       // ghiaia: le vetture basse ci affondano con il fondo (frena sempre, non solo in velocità)
       if (w.sf.type === SURF.GRAVEL && !this.spec.offroad && (this.spec.cg || this.h) < 0.5) roll += 0.1 * load;
       if (w.sf.type === SURF.MUD) {

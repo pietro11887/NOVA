@@ -1,7 +1,7 @@
-import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=301';
-import { LINE_GRIP } from './wx.js?v=d0b88a44';
-import { CAR } from './physics.js?v=301';
-import { SPEC, IS_F1 } from './vehicle.js?v=301';
+import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=302';
+import { LINE_GRIP, WX, WET, wetGrip, bestCompound } from './wx.js?v=d0b88a44';
+import { CAR } from './physics.js?v=302';
+import { SPEC, IS_F1 } from './vehicle.js?v=302';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 
 // Pilota automatico. La "forza" (1-140: oltre 110 solo ancora più aderenza) cambia davvero il ritmo:
@@ -69,8 +69,12 @@ export class AIDriver {
     // arcade: tu hai più aderenza e gli aiuti; i bot forti hanno anche qualche cavallo in più
     if (arc) this.skill.power *= 1 + ARCADE.aiPower * Math.pow(Math.max(0, Math.min(1, t)), 1.6);
     const tc = Math.max(0, Math.min(1, t));
-    const mu = LINE_GRIP * (this.spec.lineMu || 1) * this.skill.mu * this.skill.grip * (arc ? ARCADE.aiGrip + (ARCADE.aiGripTop - ARCADE.aiGrip) * Math.pow(tc, 1.3) : 1);
-    const brk = Math.min(0.97, this.skill.brake * (arc ? ARCADE.brake : 1)) * LINE_GRIP;
+    // pioggia: quando la traiettoria si asciuga anche i bot vanno più forte (frenano dopo, più veloci in curva)
+    const dry = WET ? (this.line.track.rubber && this.line.track.rubber.dry) || 0 : 0;
+    this.dryAt = dry;
+    const cmp = this.phys.compound || bestCompound(), LG = WET ? wetGrip(cmp, 0, WX.wet * (1 - dry)) / LINE_GRIP : 1;
+    const mu = LG * LINE_GRIP * (this.spec.lineMu || 1) * this.skill.mu * this.skill.grip * (arc ? ARCADE.aiGrip + (ARCADE.aiGripTop - ARCADE.aiGrip) * Math.pow(tc, 1.3) : 1);
+    const brk = Math.min(0.97, this.skill.brake * (arc ? ARCADE.brake : 1)) * LINE_GRIP * LG;
     this.mu = mu; this.brk = brk; this.lineVer = this.line.version;
     // F1: nelle curve veloci il carico aerodinamico permette di più (Eau Rouge in pieno)
     this.hs = IS_F1 ? 0.35 : 0;
@@ -135,6 +139,7 @@ export class AIDriver {
     const p = this.phys, tr = this.line.track, n = tr.count, L = tr.length;
     const i = p.prCG.i;
     this.t += dt;
+    if (WET && tr.rubber && Math.abs((tr.rubber.dry || 0) - (this.dryAt || 0)) > 0.08) this.setStrength(this.strength);
     const v = p.speed;
     const hwI = tr.samples[i].hw;
     const lim = hwI - 1.2;

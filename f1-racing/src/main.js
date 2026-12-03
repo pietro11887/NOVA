@@ -1,43 +1,43 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=301';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=301';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=301';
+import { Track, SURF } from './track.js?v=302';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=302';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=302';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=301';
-import { BakuScenery } from './sceneryBaku.js?v=301';
-import { SpaScenery } from './scenerySpa.js?v=301';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=301';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=301';
-import { SafetyCar } from './safetyCar.js?v=301';
-import { CarPhysics } from './physics.js?v=301';
+import { Scenery, ENV } from './scenery.js?v=302';
+import { BakuScenery } from './sceneryBaku.js?v=302';
+import { SpaScenery } from './scenerySpa.js?v=302';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=302';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=302';
+import { SafetyCar } from './safetyCar.js?v=302';
+import { CarPhysics } from './physics.js?v=302';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=301';
-import { WallMarks } from './wallMarks.js?v=301';
+import { BakuFx } from './bakuFx.js?v=302';
+import { WallMarks } from './wallMarks.js?v=302';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=301';
-import { Sound } from './audio.js?v=301';
+import { Analysis } from './analysis.js?v=302';
+import { Sound } from './audio.js?v=302';
 import { Particles, SkidMarks, Debris } from './effects.js?v=9b9e1894';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=301';
-import { RacingLine } from './racingLine.js?v=301';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=301';
-import { Traffic, LANES } from './traffic.js?v=301';
-import { CityTraffic } from './cityTraffic.js?v=301';
-import { CityLife, mergeStatic } from './cityLife.js?v=301';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=302';
+import { RacingLine } from './racingLine.js?v=302';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=302';
+import { Traffic, LANES } from './traffic.js?v=302';
+import { CityTraffic } from './cityTraffic.js?v=302';
+import { CityLife, mergeStatic } from './cityLife.js?v=302';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=301';
-import { PitCrew } from './pitCrew.js?v=301';
-import { buildGrassTufts } from './grassTufts.js?v=301';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=301';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=301';
-import { COMPOUNDS } from './physics.js?v=301';
-import { AIDriver } from './ai.js?v=301';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=301';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=301';
+import { PitLane, PitStop } from './pit.js?v=302';
+import { PitCrew } from './pitCrew.js?v=302';
+import { buildGrassTufts } from './grassTufts.js?v=302';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=302';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=302';
+import { COMPOUNDS } from './physics.js?v=302';
+import { AIDriver } from './ai.js?v=302';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=302';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=302';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -70,7 +70,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=301';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=302';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -296,7 +296,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=301'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=302'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -304,7 +304,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=301`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=302`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -472,7 +472,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v301 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v302 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -544,6 +544,8 @@ function build() {
   // gommatura e marbles (fisica in physics.js): traiettoria e quanto è curva la pista in ogni punto
   track.rubber = { level: 0.25, marbles: 0, off: racingLine.off, curv: Float32Array.from(track.samples, s => Math.min(1, Math.abs(s.curv || 0) * 150)), m: 0, key: null };
   if (!TRACK.model && !TRACK.town && !TRACK.highway) { marblesMesh = buildMarbles(track, racingLine); if (marblesMesh) scene.add(marblesMesh); }
+  // pioggia: pozzanghere (acquaplaning) e traiettoria che si asciuga
+  if (WET && !TRACK.town && !TRACK.highway) { buildPuddles(track); dryMesh = buildDryLine(track); if (dryMesh) scene.add(dryMesh); }
   // traiettoria gommata (le piste da modello 3D ce l'hanno già)
   if (!TRACK.model && !TRACK.highway && !TRACK.town) scene.add(racingLine.buildRubber());
   // ultra: erba vera (ciuffi di fili d'erba in 3D) sul prato ai bordi della pista
@@ -1574,6 +1576,7 @@ function updateEffects(dt) {
     }
     spray.update(dt);
   }
+  sprayFog(dt);
   // sporco sulle carrozzerie: cresce con i km (di più sul bagnato e quando si va sull'erba o sulla ghiaia)
   dirtTick(phys, car, dt);
   if (race) for (const c of race.cars) if (!c.isPlayer && c.model && !c.gone) dirtTick(c.phys, c.model, dt);
@@ -3196,9 +3199,85 @@ function rubberTick(h) {
   R.m += v * h;
   const laps = R.m / track.length;               // giri fatti in tutto (tutte le vetture)
   R.level = Math.min(1, 0.25 + laps / 80);
+  // sotto la pioggia le gomme spazzano via l'acqua: la traiettoria si asciuga (molto con poca pioggia, poco col diluvio)
+  if (WET) { R.dry = (WX.wet > 0.7 ? 0.32 : 0.78) * (1 - Math.exp(-laps / 30)); if (dryMesh) dryMesh.material.opacity = R.dry * 0.85; }
   R.marbles = Math.min(1, laps / 120);
   if (marblesMesh) marblesMesh.material.opacity = Math.min(0.85, R.marbles * 1.1);
   if (oilSpills.length || race) { R.oilAcc = (R.oilAcc || 0) + h; if (R.oilAcc > 0.5) { R.oilAcc = 0; oilTick(); } }
+}
+// spruzzi: chi segue da vicino una vettura veloce sotto la pioggia non vede quasi niente (nebbia d'acqua davanti)
+var fogBase = null, sprayVis = 0;
+function sprayFog(dt) {
+  if (!WET || !scene.fog || !scene.fog.isFog) return;
+  if (!fogBase || fogBase.f !== scene.fog) fogBase = { f: scene.fog, near: scene.fog.near, far: scene.fog.far };
+  let dens = 0;
+  if (race && (mode === 'race' || mode === 'countdown') && !phys.inPit) {
+    const c = Math.cos(phys.yaw), sn = Math.sin(phys.yaw);
+    for (const o of race.cars) {
+      if (o.isPlayer || o.gone || o.phys.inPit) continue;
+      const q = o.phys, dx = q.x - phys.x, dz = q.z - phys.z, fw = dx * c + dz * sn, lt = -dx * sn + dz * c;
+      if (fw < 2 || fw > 75) continue;
+      const k = Math.min(1, Math.max(0, (q.speed - 15) / 45)) * WX.wet * (1 - fw / 75) * Math.exp(-(lt / 2.6) * (lt / 2.6));
+      dens += k;
+    }
+  }
+  dens = Math.min(1, dens);
+  sprayVis += (dens - sprayVis) * Math.min(1, dt * (dens > sprayVis ? 4 : 1.5));
+  const f = scene.fog, v = sprayVis;
+  f.near = fogBase.near * (1 - 0.9 * v) ; f.far = fogBase.far * (1 - 0.86 * v);
+}
+// pozzanghere: dove la pista è più bassa (l'acqua si raccoglie lì) e qualcuna a caso, di solito vicino ai bordi.
+// Restano ferme per tutta la sessione; più grandi e profonde col diluvio. Fisica in physics.js (waterK).
+var dryMesh = null;
+function buildPuddles(track) {
+  const S = track.samples, n = track.count; let seed = 0;
+  for (const ch of String(TRACK.id || TRACK.name || 'x')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const heavy = WX.wet > 0.7, want = heavy ? 11 : 6, spots = [];
+  // punti bassi: più bassi di tutto quello che c'è 60 m prima e dopo
+  const W = Math.max(3, Math.round(60 / track.step));
+  for (let i = 0; i < n; i += 2) {
+    let low = true; for (let k = -W; k <= W && low; k += 2) if (k && S[(i + k + n) % n].y < S[i].y - 0.02) low = false;
+    if (low) spots.push(i);
+  }
+  spots.sort(() => rnd() - 0.5);
+  const pick = spots.slice(0, Math.ceil(want / 2));
+  while (pick.length < want) pick.push(Math.floor(rnd() * n));
+  const P = track.puddles = [], sf = {};
+  const mat = new THREE.MeshStandardMaterial({ color: 0x6d7884, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+  for (const i of pick) {
+    if (P.some(o => Math.abs(o.i - i) < 40 / track.step)) continue;
+    const s = S[i], b = S[(i + 1) % n], yaw = Math.atan2(b.z - s.z, b.x - s.x);
+    const rx = (heavy ? 7 : 4.5) + rnd() * (heavy ? 9 : 5), rz = (heavy ? 1.8 : 1.2) + rnd() * (heavy ? 2.6 : 1.4);
+    // vicino a un bordo (lì scola l'acqua) o, ogni tanto, in mezzo alla pista
+    const side = rnd() < 0.5 ? -1 : 1, d = rnd() < 0.3 ? (rnd() - 0.5) * s.hw : side * Math.max(0, s.hw - rz * 0.8 - rnd() * 1.5);
+    const o = { i, x: s.x + s.nx * d, z: s.z + s.nz * d, yaw, rx, rz, r2: rx * rx, depth: (heavy ? 0.75 : 0.5) + rnd() * 0.25 };
+    const y = s.y + track.surface({ i, i0: i, f: 0, d, s: s.s }, sf).h + 0.02;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 30), mat);
+    m.rotation.set(-Math.PI / 2, 0, -yaw); m.scale.set(rx, rz, 1); m.position.set(o.x, y, o.z); m.renderOrder = 3;
+    scene.add(m); P.push(o);
+  }
+}
+// traiettoria che si asciuga: una striscia d'asfalto opaco (non lucido) sulla linea ideale, sempre più marcata
+function buildDryLine(track) {
+  if (!racingLine || !track.rubber) return null;
+  const S = track.samples, n = track.count, R = track.rubber, pos = [], col = [], idx = [], sf = {};
+  const lat = [-1.7, -0.9, 0.9, 1.7], al = [0, 1, 1, 0];
+  for (let k = 0; k <= n; k++) {
+    const i = k % n, s = S[i], off = R.off[i] || 0;
+    for (let j = 0; j < 4; j++) {
+      const d = Math.max(-s.hw, Math.min(s.hw, off + lat[j]));
+      pos.push(s.x + s.nx * d, s.y + track.surface({ i, i0: i, f: 0, d, s: s.s }, sf).h + 0.012, s.z + s.nz * d);
+      col.push(1, 1, 1, al[j]);
+    }
+    if (k < n) { const o = k * 4; for (let j = 0; j < 3; j++) idx.push(o + j, o + j + 1, o + j + 4, o + j + 1, o + j + 5, o + j + 4); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x707276, roughness: 1, metalness: 0, transparent: true, opacity: 0, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.frustumCulled = false;
+  return m;
 }
 function buildMarbles(track, line) {
   const S = track.samples, n = track.count, R = track.rubber;
