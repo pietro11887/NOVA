@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=296';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=296';
-import { SURF, SURF_PROPS } from './track.js?v=296';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=297';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=297';
+import { SURF, SURF_PROPS } from './track.js?v=297';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -174,7 +174,7 @@ export class CarPhysics {
     this.hint = index;
     this.speed = 0; this.vxl = 0; this.vyl = 0;
     this.gLat = 0; this.gLong = 0;
-    this.lean = 0; this.crashT = 0; this.slideT = 0; this.airT = 0; this.wheelie = 0; this.stoppie = 0;
+    this.lean = 0; this.crashT = 0; this.beachT = 0; this.beached = false; this.slideT = 0; this.airT = 0; this.wheelie = 0; this.stoppie = 0;
     this.kerbVibe = 0;
     this.throttleOut = 0;
     this.wheelSpinAngle = 0;
@@ -465,7 +465,7 @@ export class CarPhysics {
       const load = w.fz;
       if (A) { w.temp = 95; w.flat = 0; }   // arcade: gomme sempre in temperatura, niente spiattellamenti
       const loadSens = Math.max(0.62, 1 - 0.07 * (load / (m * G * 0.25) - 1));
-      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (1 - (w.debrisGrip || 0)) * (w.dirt > 0 && (w.sf.type <= SURF.SAUSAGE || w.sf.type === SURF.WET) ? 1 - DIRT_GRIP * w.dirt * (A ? 0.5 : 1) : 1) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
+      const mu = this.mu * this.gripScale * (front ? 1 : this.rearGrip) * (A ? ARCADE.grip * (front ? 1 : ARCADE.rear) : 1) * props.grip * offK * rtK * (w.sf.type === SURF.GRAVEL && !this.spec.offroad ? 0.3 + 0.7 * Math.min(1, speed / 8.3) : 1) * (1 - (w.debrisGrip || 0)) * (w.dirt > 0 && (w.sf.type <= SURF.SAUSAGE || w.sf.type === SURF.WET) ? 1 - DIRT_GRIP * w.dirt * (A ? 0.5 : 1) : 1) * loadSens * (1 - 0.35 * dmg.susp[i] * dfx) * (1 - 0.7 * dmg.puncture[i] * dfx) * tyreGrip(w, COMPOUNDS[this.compound]) * (wetOn ? wetGrip(this.compound, speed) * (w.sf.type >= 2 ? 1 - 0.25 * WX.wet : w.sf.type === 1 ? 1 - 0.18 * WX.wet : 1) : 1);
       const Fmax = mu * load;
 
       // Ogni ruota ha la sua velocità di rotazione (w.spin = velocità della superficie del battistrada, m/s):
@@ -533,7 +533,9 @@ export class CarPhysics {
       w.lock = Math.abs(vlong) > 1.5 && (u1 === 0 || kap < -0.45);
       w.spinning = !front && kap > 0.2 && Math.abs(vlong) < 90;
       // resistenza al rotolamento (e ghiaia) direttamente sulla vettura
-      let roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? 0.01 * load * Math.abs(vlong) : 0);
+      let roll = (props.roll * (offK > 1 ? 0.35 : 1) + 0.08 * dmg.puncture[i] * dfx) * load + (w.sf.type === SURF.GRAVEL ? (this.spec.offroad ? 0.01 : 0.022) * load * Math.abs(vlong) : 0);
+      // ghiaia: le vetture basse ci affondano con il fondo (frena sempre, non solo in velocità)
+      if (w.sf.type === SURF.GRAVEL && !this.spec.offroad && (this.spec.cg || this.h) < 0.5) roll += 0.1 * load;
       if (w.sf.type === SURF.MUD) {
         // fango: le ruote affondano e il fango tira di più quanto più si va forte; le auto basse ci strisciano con la pancia;
         // nelle pozzanghere si affonda di più. I fuoristrada (ruote grandi, assetto alto) ne soffrono molto meno.
@@ -648,6 +650,16 @@ export class CarPhysics {
     if (this.y < minY) { this.y = minY; if (this.vy < 0) this.vy = 0; }
 
     this.collide(dt);
+    // insabbiati nella ghiaia: dopo qualche secondo fermi i commissari rimettono la vettura in pista
+    if (!this.spec.offroad && !this.spec.moto) {
+      const ng = this.wheels.reduce((n, w) => n + (w.sf.type === SURF.GRAVEL && w.fz > 0 ? 1 : 0), 0);
+      if (ng >= 3 && speed < 4.2) this.beachT = (this.beachT || 0) + dt; else this.beachT = Math.max(0, (this.beachT || 0) - dt * 2);
+      this.beached = this.beachT > 1.5;
+      if (this.beachT > 5.5) {
+        this.reset(this.prCG.i, 0, true);
+        for (const fn of this.listeners.crash) fn({ tumble: false, rescued: true, beached: true });
+      }
+    }
     this.wheelSpinAngle += 0; // gestito dalla grafica
     if (this.spec.moto) this.motoStep(dt);
   }
@@ -907,7 +919,10 @@ export class CarPhysics {
     // barriere morbide (TecPro, gomme): assorbono l'urto, si rimbalza poco e la vettura si rovina meno
     const smp = this.track.samples[hit.i];
     const softWall = hit.soft != null ? hit.soft : hit.side > 0 ? !!(smp.gravelL || smp.escL) : !!(smp.gravelR || smp.escR);
-    const e = softWall ? 0.04 : impact < 4 ? 0.06 : 0.18;
+    // tipo di barriera: gomme/TecPro dove c'è una via di fuga (assorbono), muro di cemento nei cittadini (duro),
+    // altrimenti guard-rail (metallo liscio: si scivola lungo)
+    const barrier = softWall ? 'tecpro' : this.track.street ? 'muro' : 'guardrail';
+    const e = softWall ? 0.04 : barrier === 'muro' ? (impact < 4 ? 0.08 : 0.22) : (impact < 4 ? 0.06 : 0.12);
     const j = -(1 + e) * vn / (1 / this.mass + rn * rn / Iz);
     this.vx += j * nx / this.mass; this.vz += j * nz / this.mass;
     this.yawRate += j * rn / Iz;
@@ -916,7 +931,7 @@ export class CarPhysics {
     const vt = (this.vx - this.yawRate * rz) * tx + (this.vz + this.yawRate * rx) * tz;
     const rt = rx * tz - rz * tx;
     let jt = -vt / (1 / this.mass + rt * rt / Iz);
-    const maxJt = 0.3 * j;
+    const maxJt = (barrier === 'guardrail' ? 0.12 : barrier === 'tecpro' ? 0.35 : 0.3) * j;
     jt = Math.max(-maxJt, Math.min(maxJt, jt));
     this.vx += jt * tx / this.mass; this.vz += jt * tz / this.mass;
     this.yawRate += jt * rt / Iz;
@@ -927,8 +942,8 @@ export class CarPhysics {
       const Jlong = j * (nx * cy + nz * sy);
       if (Math.abs(nx * cy + nz * sy) > 0.6) this.pitchRate += Math.max(-1.5, Math.min(1.5, -Jlong * hc / this.Ipitch * 0.15));
     }
-    const ev = { impact, part, x: px, z: pz, y: hit.y, nx, nz, scrape: Math.abs(vt), wall: true, soft: softWall, i: hit.i, side: hit.side };
-    this.applyDamage(part, softWall ? impact * 0.55 : impact);
+    const ev = { impact, part, x: px, z: pz, y: hit.y, nx, nz, scrape: Math.abs(vt), wall: true, soft: softWall, barrier, i: hit.i, side: hit.side };
+    this.applyDamage(part, impact * (softWall ? 0.55 : barrier === 'muro' ? 1.15 : 0.9));
     for (const fn of this.listeners.impact) fn(ev);
   }
 
