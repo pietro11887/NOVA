@@ -4,7 +4,7 @@
 // rossa = ha passato il picco e scivola. In più: direzione di marcia contro direzione del muso (deriva),
 // i punti degli urti, la telemetria di ogni gomma e il grafico del grip usato nel tempo.
 import * as THREE from 'three';
-import { P, W, CAR, LOCK, SPIN, TC, AIR } from './blackbox.js?v=69f98e78';
+import { P, W, CAR, LOCK, SPIN, TC, AIR, OIL } from './blackbox.js?v=09652fbc';
 
 const SURF_NAME = ['ASFALTO', 'CORDOLO', 'DISSUASORE', 'ERBA', 'GHIAIA', 'TERRA', 'FANGO', 'BAGNATO', 'GHIACCIO', 'NEVE'];
 const WHEEL_NAME = ['ANT. SIN.', 'ANT. DES.', 'POST. SIN.', 'POST. DES.'];
@@ -177,6 +177,7 @@ export class Analysis {
   wheelState(q) {
     const d = this.S.data, fl = d[q + 8], fmax = d[q + 6], use = fmax > 0 ? Math.hypot(d[q + 4], d[q + 5]) / fmax : 0, sg = d[q + 9];
     const st = fl & AIR ? 'IN ARIA' : fl & LOCK ? 'BLOCCATA' : fl & SPIN ? 'PATTINA' : sg > PEAK ? 'SCIVOLA' : use > 0.85 ? 'AL LIMITE' : 'ADERENTE';
+    if (fl & OIL) return { use, st: st + ' · OLIO', c: col.slide, tc: !!(fl & TC) };
     const c = fl & AIR ? col.air : (fl & (LOCK | SPIN)) || sg > PEAK ? col.slide : use > 0.85 ? col.lim : col.ok;
     return { use, st, c, tc: !!(fl & TC) };
   }
@@ -231,7 +232,7 @@ export class Analysis {
     const deg = r => (r * 180 / Math.PI).toFixed(1) + '°';
     const hex = c => '#' + c.toString(16).padStart(6, '0');
     const bar = (v, c) => `<span class="anaBar"><i style="width:${Math.min(100, Math.max(0, v * 100))}%;background:${c}"></i></span>`;
-    const SHORT = { 'ADERENTE': 'OK', 'AL LIMITE': 'LIMITE', 'SCIVOLA': 'SCIVOLA', 'BLOCCATA': 'BLOCC.', 'PATTINA': 'PATTINA', 'IN ARIA': 'ARIA' };
+    const SHORT = { 'ADERENTE · OLIO': 'OLIO', 'AL LIMITE · OLIO': 'OLIO', 'SCIVOLA · OLIO': 'OLIO', 'ADERENTE': 'OK', 'AL LIMITE': 'LIMITE', 'SCIVOLA': 'SCIVOLA', 'BLOCCATA': 'BLOCC.', 'PATTINA': 'PATTINA', 'IN ARIA': 'ARIA' };
     // mini vettura vista dall'alto: le quattro gomme colorate (tocca una gomma per i suoi dati)
     const wb = i => { const q = o + P + i * W, s = this.wheelState(q), dirt = d[q + 11];
       return `<button data-a="w${i}" class="acW${this.selW === i ? ' sel' : ''}" style="border-color:${hex(s.c)};color:${hex(s.c)}"><b>${Math.round(s.use * 100)}%</b><small>${SHORT[s.st] || s.st}${dirt > 0.03 ? ' 🟫' : ''}</small></button>`; };
