@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { GEOM } from './carModel.js?v=318';
-import { PIT } from './trackData.js?v=318';
-import { SPECS } from './vehicle.js?v=318';
+import { GEOM } from './carModel.js?v=319';
+import { PIT } from './trackData.js?v=319';
+import { SPECS } from './vehicle.js?v=319';
 
 // Safety car come nel regolamento sportivo FIA di F1 (2026, articolo B5.13):
 // - "SAFETY CAR DEPLOYED": esce dalla corsia box con le luci arancioni accese, DOVUNQUE sia il leader.
@@ -105,7 +105,8 @@ export class SafetyCar {
   queued(ord) {
     if (this.wave.size) return false;
     let prev = 0;
-    for (const c of [...ord].sort((a, b) => this.behind(a) - this.behind(b))) { const r = this.behind(c); if (r - prev > 10 * CAR_LEN * 2.2) return false; prev = r; }
+    // gruppo compatto: nessuno staccato di più di ~10 lunghezze da chi lo precede (un po' di margine nelle curve lente)
+    for (const c of [...ord].sort((a, b) => this.behind(a) - this.behind(b))) { const r = this.behind(c); if (r - prev > 10 * CAR_LEN * 1.4) return false; prev = r; }
     return true;
   }
 
@@ -156,13 +157,18 @@ export class SafetyCar {
       this.D += this.v * dt;
       if (this.phase === 'out') {
         // pista pulita e tutti in fila: prima si sdoppiano i doppiati, poi rientra alla fine del giro dopo
+        // non rientra subito: almeno due giri dietro la safety car, poi il gruppo deve essere compatto (tutti
+        // attaccati, nessuno sparpagliato) per un po'; così chi era staccato recupera davvero il distacco
         const clean = this.t > 20 && this.debrisScore() < 0.5;
-        if (clean && !this.lapped && this.queued(ord)) {
+        const laps = lead.crossings - this.startLap;
+        this.packT = this.queued(ord) ? (this.packT || 0) + dt : 0;
+        const ready = laps >= 2 && this.packT > 8;
+        if (clean && !this.lapped && ready) {
           const lapped = ord.filter(c => this.dist(lead) - this.dist(c) > L * 0.5);
           if (lapped.length && !this.lastLap) {
             this.lapped = new Set(lapped); this.lappedLap = lead.crossings; for (const c of lapped) c._scr = this.behind(c);
             if (this.onEvent) this.onEvent('lapped', this.lapped);
-          } else this.goIn(lead);
+          } else if (laps >= 3) this.goIn(lead);
         } else if (this.lapped && (lead.crossings > this.lappedLap || !this.lapped.size && lead.crossings > this.lappedLap - 1 && this.t > 90)) this.goIn(lead);
       }
       // in questo giro entra in corsia box (all'imbocco sparisce)
@@ -245,7 +251,7 @@ export class SafetyCar {
   deploy(lead) {
     const L = this.L();
     this.phase = 'out'; this.t = 0; this.cleanT = 0; this.lastLap = false; this.lapped = null;
-    this.startLap = lead.crossings;
+    this.startLap = lead.crossings; this.packT = 0;
     const ld = this.dist(lead), ex = ((PIT.exit + 10) % L + L) % L;
     // la posizione dell'uscita box davanti al leader (entro un giro): se il leader è appena passato, la safety car
     // si trova davanti a vetture che non sono il leader
