@@ -1,12 +1,12 @@
-import { CarPhysics, bounceE } from './physics.js?v=319';
+import { CarPhysics, bounceE } from './physics.js?v=320';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=319';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=319';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=319';
-import { PitStop } from './pit.js?v=319';
-import { PIT, TRACK } from './trackData.js?v=319';
+import { AIDriver } from './ai.js?v=320';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=320';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=320';
+import { PitStop } from './pit.js?v=320';
+import { PIT, TRACK } from './trackData.js?v=320';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=319';
+import { TEAMS } from './f1Teams.js?v=320';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -383,7 +383,7 @@ export class Race {
     // Con il box chiamato (come in F1 25) basta passare dall'imbocco: la vettura entra da sola.
     // Senza chiamata al box non basta allargare: bisogna proprio infilarsi nella corsia (uscire dal bordo pista verso i box)
     if (c.isPlayer && crossing && dSide > hwHere * 0.45) c.pitArm = true;
-    if (c.pitArm && (ss < PIT.entry - 5 || ss > PIT.entry + 60 || dSide < hwHere * 0.2)) c.pitArm = false;
+    if (c.pitArm && (ss < PIT.entry - 5 || ss > PIT.armTo || dSide < hwHere * 0.2)) c.pitArm = false;
     const intoLane = c.pitArm && dSide > hwHere + 1.6;
     if (c.isPlayer && !c.retired && c.finishT == null && ((crossing && c.boxCall && dSide > -hwHere * 0.6) || intoLane)) {
       c.pitArm = false;

@@ -686,6 +686,13 @@ export function buildTrack(points) {
   samples.forEach(s => { s.wallRVis = s.wallR; s.wallLVis = s.wallL; s.pitWall = false; });
   const pit = def.pitPath ? pitFromPath(def.pitPath, samples, length, step, count, street) : buildPitPath(samples, length, step, count);
   const side = PIT.side;
+  // fin dove si riconosce l'ingresso ai box del giocatore: finché la corsia non si è staccata dal bordo pista
+  // (ad Abu Dhabi si allontana piano, per quasi cento metri; prima si smetteva dopo 60 m e si finiva nel muretto)
+  PIT.armTo = PIT.entry + 60;
+  for (const p of pit.pts) {
+    const t = samples[Math.floor((((p.ss % length) + length) % length) / step) % count];
+    if (side * ((p.x - t.x) * t.nx + (p.z - t.z) * t.nz) > t.hw + 2) { PIT.armTo = Math.max(PIT.armTo, p.ss + 25); break; }
+  }
   samples.forEach(s => {
     // (città e autostrada: la corsia box c'è solo per il gioco ed è nascosta, niente muretto né rete)
     if (def.city || def.highway || def.rally) return;
