@@ -362,3 +362,9 @@ Tutti di [Dave Love](https://sketchfab.com/Tyler_Dave) (Sketchfab), licenza [CC 
 Fonte: https://sketchfab.com/3d-models/dodge-srt-tomahawk-8d3947bd24cb4f4d867437d00c1d0cf3
 File `gt_tomahawk_hi.glb` e `gt_tomahawk_mid.glb` = versioni modificate (`tools/build_gt.mjs`): in scala vera dal passo, ruote separate,
 interni minuti tolti, poligoni e texture ridotti; i pannelli dell'aerodinamica attiva restano pezzi separati per aprirsi in frenata.
+
+## Safety car (F1)
+**Mercedes Amg Gt Bs Safety Car** — autore: [DR1KING100K](https://sketchfab.com/DR1KING100K) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Fonte: https://sketchfab.com/3d-models/mercedes-amg-gt-bs-safety-car-8fda6fc1fc4741b78890d3b548b2d990
+File `gt_amgsc_hi.glb` e `gt_amgsc_mid.glb` = versioni modificate: materiali e colori rifatti dal nome dei pezzi (il file non ha
+texture: `tools/prep_amgsc.mjs`), abitacolo tolto, ruote separate, poligoni ridotti (`tools/build_gt.mjs`).

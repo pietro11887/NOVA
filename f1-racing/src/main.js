@@ -1,43 +1,43 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=316';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=316';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=316';
+import { Track, SURF } from './track.js?v=317';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=317';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=317';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=316';
-import { BakuScenery } from './sceneryBaku.js?v=316';
-import { SpaScenery } from './scenerySpa.js?v=316';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=316';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=316';
-import { SafetyCar } from './safetyCar.js?v=316';
-import { CarPhysics } from './physics.js?v=316';
+import { Scenery, ENV } from './scenery.js?v=317';
+import { BakuScenery } from './sceneryBaku.js?v=317';
+import { SpaScenery } from './scenerySpa.js?v=317';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=317';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=317';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=317';
+import { CarPhysics } from './physics.js?v=317';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=316';
-import { WallMarks } from './wallMarks.js?v=316';
+import { BakuFx } from './bakuFx.js?v=317';
+import { WallMarks } from './wallMarks.js?v=317';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=316';
-import { Sound } from './audio.js?v=316';
+import { Analysis } from './analysis.js?v=317';
+import { Sound } from './audio.js?v=317';
 import { Particles, SkidMarks, Debris } from './effects.js?v=020b63e3';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=316';
-import { RacingLine } from './racingLine.js?v=316';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=316';
-import { Traffic, LANES } from './traffic.js?v=316';
-import { CityTraffic } from './cityTraffic.js?v=316';
-import { CityLife, mergeStatic } from './cityLife.js?v=316';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=317';
+import { RacingLine } from './racingLine.js?v=317';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=317';
+import { Traffic, LANES } from './traffic.js?v=317';
+import { CityTraffic } from './cityTraffic.js?v=317';
+import { CityLife, mergeStatic } from './cityLife.js?v=317';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=316';
-import { PitCrew } from './pitCrew.js?v=316';
-import { buildGrassTufts } from './grassTufts.js?v=316';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=316';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=316';
-import { COMPOUNDS } from './physics.js?v=316';
-import { AIDriver } from './ai.js?v=316';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=316';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=316';
+import { PitLane, PitStop } from './pit.js?v=317';
+import { PitCrew } from './pitCrew.js?v=317';
+import { buildGrassTufts } from './grassTufts.js?v=317';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=317';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=317';
+import { COMPOUNDS } from './physics.js?v=317';
+import { AIDriver } from './ai.js?v=317';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=317';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=317';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -70,7 +70,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=316';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=317';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -296,7 +296,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=316'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=317'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -304,7 +304,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=316`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=317`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -472,7 +472,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v316 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v317 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -799,9 +799,10 @@ function startRaceGame(roster = null) {
     else if (kind === 'retired') { lastFeed = -99; feed(`${c.name} SI RITIRA · ${c.retireWhy}`, 'red'); }
   };
   spawnRaceModels();
-  // safety car (vettura gialla con barra luci)
+  // safety car: la Mercedes-AMG GT Black Series vera (vettura ufficiale FIA), appena il modello è caricato
   const scModel = gtReady() ? makeCar({ primary: 0x16171b, accent: 0xf4f4f4, lod: 'mid', safety: true }) : createCar({ primary: 0xf4f4f4, accent: 0x16171b });
   sc = new SafetyCar({ race, track, line: racingLine, debris, scene, model: scModel });
+  { const mySc = sc; loadKind('amgsc').then(() => { if (sc === mySc) sc.setModel(makeCar({ kind: 'amgsc', lod: 'mid' })); }).catch(e => console.warn('safety car vera non disponibile', e)); }
   if (TRACK.stage) sc.disabled = true;          // (nei rally non c'è la safety car)
   // online: la safety car la decide e la guida l'host, gli ospiti la vedono arrivare dai suoi dati
   if (race.online && net && net.role === 'guest') sc.netState = { ph: 'off', D: 0, v: 0, fresh: false };
@@ -914,9 +915,14 @@ function gtTeams() {
 }
 function startRaceRest() {
   sc.onEvent = kind => {
-    if (kind === 'out') { feed('SAFETY CAR IN PISTA: RIMANETE IN FILA', 'yellow'); sounds.radio('Safety car, safety car. Rallenta e resta in fila, niente sorpassi.'); }
-    if (kind === 'in') { feed('SAFETY CAR RIENTRA IN QUESTO GIRO', 'yellow'); sounds.radio('La safety car rientra in questo giro. Scalda le gomme.'); }
-    if (kind === 'green') { feed('BANDIERA VERDE: SI TORNA A CORRERE', 'green'); scBadge('GO', 'green', 3); sounds.radio('Bandiera verde! Vai, vai, vai!'); sounds.cheerUp(0.5); }
+    // messaggi ufficiali della direzione gara (come in F1: in inglese, con la spiegazione)
+    if (kind === 'out') { scDelta = { t0: race.t, ref: 0, pen: false, done: false, warnT: -9 }; feed('🟨 SAFETY CAR DEPLOYED · RALLENTA, RISPETTA IL DELTA, NIENTE SORPASSI', 'yellow'); showBanner('SAFETY CAR', 'yellow', 3, true); sounds.radio('Safety car, safety car. Rispetta il delta e mettiti in fila, niente sorpassi. I box sono aperti.'); }
+    if (kind === 'wave') { const me = sc.wave && sc.wave.has(race.player); feed(`🟩 SAFETY CAR: LUCE VERDE · ${me ? 'DEVI SUPERARLA' : 'LE VETTURE DIETRO DI LEI LA SUPERANO'}`, 'green'); if (me) sounds.radio('La safety car è uscita davanti a te ma non sei il leader: luce verde, superala e rimettiti in coda.'); }
+    if (kind === 'lapped') { const me = sc.lapped && sc.lapped.has(race.player); feed('LAPPED CARS MAY NOW OVERTAKE · I DOPPIATI SI SDOPPIANO', 'yellow'); if (me) sounds.radio('Sei doppiato: puoi superare tutta la fila e la safety car, poi rimettiti in coda.'); else sounds.radio('I doppiati passano: resta sulla traiettoria e lasciali sfilare.'); }
+    if (kind === 'in') { feed('SAFETY CAR IN THIS LAP · LUCI SPENTE, IL LEADER DETTA IL RITMO', 'yellow'); sounds.radio(race.player === sc.order()[0] ? 'Safety car in questo giro: detti tu il ritmo. Niente scatti, si sorpassa solo dopo la linea.' : 'La safety car rientra in questo giro. Scalda le gomme, si sorpassa solo dopo la linea del traguardo.'); }
+    if (kind === 'inLast') { feed('ULTIMO GIRO SOTTO SAFETY CAR · SI ARRIVA IN FILA', 'yellow'); sounds.radio('La gara finisce dietro la safety car: niente sorpassi fino al traguardo.'); }
+    if (kind === 'green') { feed('🟩 TRACK CLEAR · BANDIERA VERDE', 'green'); scBadge('GO', 'green', 3); sounds.radio('Bandiera verde! Vai, vai, vai!'); sounds.cheerUp(0.5); }
+    if (kind === 'chequered') { scBadge(null); }
   };
   scPlayerIdx = -1;
   setTyreColor(car, phys.compound);
@@ -1703,12 +1709,32 @@ function engineWarn() {
     feed(`🌡 MOTORE ${Math.round(phys.engTemp)} °C`, 'yellow');
   }
 }
+// delta della safety car (tempo minimo FIA): finché non sei in fila devi andare più piano del riferimento
+var scDelta = null;
+function scDeltaTick(h) {
+  const D = scDelta, p = race.player;
+  if (!D || D.done || !sc.active || p.pit || p.finishT != null) return;
+  const i = phys.prCG.i, vRef = sc.deltaV(i);
+  D.ref += Math.max(0, phys.speed) * h / vRef;              // tempo minimo per la strada fatta
+  D.val = (race.t - D.t0) - D.ref;                           // > 0: più lento del minimo (bene)
+  // in fila (a meno di 10 lunghezze da chi ti precede o dalla safety car): il delta non conta più
+  const ord = sc.order(), k = ord.indexOf(p), prevD = k > 0 ? sc.dist(ord[k - 1]) : sc.D;
+  if (prevD - sc.dist(p) < 10 * CAR_LEN * 2 && !sc.mayPass(p)) { D.done = true; return; }
+  if (D.val < -0.6 && !D.pen && race.t - D.t0 > 3) { D.pen = true; penalize(5, 'DELTA DELLA SAFETY CAR NON RISPETTATO'); }
+  else if (D.val < 0 && simTime - D.warnT > 3) { D.warnT = simTime; feed('DELTA NEGATIVO: RALLENTA', 'red'); }
+}
 function scRules() {
   if (!sc.active || !race || race.player.finishT != null) { if (simTime > scBadgeUntil) scBadge(null); scPlayerIdx = -1; return; }
-  if (simTime > scBadgeUntil) scBadge(sc.phase === 'restart' ? 'SC' : 'SC', sc.phase === 'out' ? 'sc' : 'scIn');
   const p = race.player;
+  // riquadro: SC (arancione: in pista; verde: devi superarla; "IN": rientra) e il delta finché serve
+  if (simTime > scBadgeUntil) {
+    const D = scDelta && !scDelta.done && scDelta.val != null ? scDelta.val : null;
+    scBadge(sc.mayPass(p) ? 'SC ▲' : D != null ? `SC ${D >= 0 ? '+' : ''}${D.toFixed(1)}` : sc.phase === 'out' ? 'SC' : 'SC IN', sc.mayPass(p) ? 'green' : sc.phase === 'out' ? (D != null && D < 0 ? 'pen' : 'sc') : 'scIn');
+  }
   if (p.pit) { scPlayerIdx = -1; return; }
   const ord = sc.order(), idx = ord.indexOf(p);
+  // chi ha la luce verde (o è doppiato e si sdoppia) può superare; anche chi entra ai box
+  if (sc.mayPass(p) || phys.inPit) { scPlayerIdx = idx; return; }
   if (scPlayerIdx >= 0 && idx >= 0 && idx < scPlayerIdx && simTime - scPassT > 2) {
     const passed = ord[idx + 1];
     if (passed && passed.phys.speed > 12 && stew && !stew.give) {
@@ -2234,7 +2260,7 @@ function startSavedReplay(packed) {
     const model = m.teamId ? makeCar({ team: teamById(m.teamId), lod: m.isPlayer ? 'hi' : 'mid' }) : makeCar(m.isPlayer ? {} : { primary: m.color, accent: m.accent, lod: 'mid' });
     scene.add(model.root); return model;
   });
-  const scM = makeCar({ primary: 0x16171b, accent: 0xf4f4f4, lod: 'mid', safety: true }); scM.root.visible = false; scene.add(scM.root);
+  const scM = hasKind('amgsc') ? makeCar({ kind: 'amgsc', lod: 'mid' }) : makeCar({ primary: 0x16171b, accent: 0xf4f4f4, lod: 'mid', safety: true }); scM.root.visible = false; scene.add(scM.root);
   made.push(scM);
   car.root.visible = false;
   startReplay(new Replay(packed), made.slice(0, -1), scM, true);
@@ -5650,7 +5676,7 @@ function frame(now) {
       const near = attract ? Math.abs(c.phys.x - camera.position.x) + Math.abs(c.phys.z - camera.position.z) < 90 : Math.abs(c.phys.x - phys.x) + Math.abs(c.phys.z - phys.z) < 70;
       if (c.model.shadowOn !== near) { c.model.shadowOn = near; c.model.root.traverse(o => { if (o.isMesh) o.castShadow = near; }); }
     }
-    if (sc && mode === 'race') { sc.update(dt); scRules(); }
+    if (sc && mode === 'race') { sc.update(dt); scDeltaTick(dt); scRules(); }
     if (mode === 'race') engineWarn();
     updateEffects(mode === 'race' ? dt : dt * 0.5);
     updateGhost();

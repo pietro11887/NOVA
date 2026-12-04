@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=316';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=316';
-import { SURF, SURF_PROPS } from './track.js?v=316';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=317';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=317';
+import { SURF, SURF_PROPS } from './track.js?v=317';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
