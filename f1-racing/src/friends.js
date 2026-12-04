@@ -39,7 +39,7 @@ export class Friends {
       let m;
       try {
         m = new Mqtt(url, ROOT + this.id + '/in', (msg, topic) => this.recv(msg, topic), st => {
-          if (st === 'ready') { this.ms.push(m); for (const f of this.list) m.subscribe(ROOT + f.id + '/p'); this.beat(); if (!this.reclaimed && userName()) { this.reclaimed = true; this.claim(userName()).catch(() => {}); } }
+          if (st === 'ready') { this.ms.push(m); for (const k of get('novaf1.recUnpub', [])) m.publish(ROOT + this.id + '/r/' + k, { del: 1 }, true); for (const f of this.list) m.subscribe(ROOT + f.id + '/p'); this.beat(); if (!this.reclaimed && userName()) { this.reclaimed = true; this.claim(userName()).catch(() => {}); } }
           else if (st === 'close' || st === 'error') this.ms = this.ms.filter(x => x !== m);
         });
       } catch (e) { /* server non raggiungibile */ }
@@ -102,7 +102,7 @@ export class Friends {
   }
   get connected() { return this.ms.length > 0; }
   // ---- record degli amici (con il fantasma del giro) per pista e categoria
-  pubRecord(key, rec) { this.pub(ROOT + this.id + '/r/' + key, rec, true); }
+  pubRecord(key, rec) { put('novaf1.recUnpub', get('novaf1.recUnpub', []).filter(k => k !== key)); this.pub(ROOT + this.id + '/r/' + key, rec, true); }
   watchRecords(key) {
     if (this.recKey !== key) { this.recKey = key; this.recs = new Map(); }
     for (const f of this.list) for (const m of this.ms) m.subscribe(ROOT + f.id + '/r/' + key);
