@@ -1,11 +1,11 @@
 import { PUBLIC } from './edition.js?v=f01fe25a';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildPitComplex } from './pitComplex.js?v=321';
-import { Scenery, ENV } from './scenery.js?v=321';
-import { PIT, TRACK } from './trackData.js?v=321';
+import { buildPitComplex } from './pitComplex.js?v=322';
+import { Scenery, ENV } from './scenery.js?v=322';
+import { PIT, TRACK } from './trackData.js?v=322';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=321';
+import { buildTrees } from './trees.js?v=322';
 
 // Circuit de Spa-Francorchamps ricostruito da dati pubblici (OpenStreetMap + modello del terreno EU-DEM):
 // colline vere delle Ardenne, boschi di abeti dove ci sono davvero, prati, strade e case del posto
@@ -147,7 +147,7 @@ export class SpaScenery extends Scenery {
       }
     };
     for (const sm of this.track.samples) lower(sm.x, sm.z, Math.max(sm.wallL, sm.wallR) + stepXZ * 1.6, sm.y - 0.35);
-    for (const p of this.track.pit.pts) lower(p.x, p.z, PIT.halfW + 2 + stepXZ * 1.6, p.y - 0.35);
+    for (const p of this.track.pit.pts) lower(p.x, p.z, PIT.halfW + 2 + stepXZ * 1.6, (p.gy ?? p.y) - 0.35);   // (galleria: il terreno resta in superficie, la trincea la apre il buco)
     const idx = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const a = j * (nx + 1) + i, b2 = a + 1, c2 = a + nx + 1, d = c2 + 1;

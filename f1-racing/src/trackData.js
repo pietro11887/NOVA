@@ -166,6 +166,37 @@ selectTrack(NOVA);
 
 const smooth01 = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
+// Corsie box che passano SOTTO la pista (Abu Dhabi: l'uscita dei box scende in galleria e sbuca dall'altra
+// parte della curva 2). La corsia scende con due rampe, corre coperta sotto la pista e le vie di fuga
+// (fin dove ci sono i muri) e risale. In PIT.tunnel: { a, r0, r1, b } indici dei punti della corsia
+// (inizio discesa, inizio e fine del tratto coperto, fine risalita) e la profondità.
+const PIT_TUNNELS = new Set(['yasmarina']);
+function pitTunnel(pts) {
+  const n = pts.length, sg = PIT.side;
+  // incrocio: dove la corsia passa dal lato dei box all'altro lato della pista (dopo le piazzole)
+  let c = -1;
+  for (let j = Math.floor(n * 0.4); j < n - 1; j++) if (pts[j].d * sg > 0 && pts[j + 1].d * sg <= 0) { c = j; break; }
+  if (c < 0) return;
+  // tratto coperto: sotto la carreggiata e i cordoli (più qualche metro); fuori la trincea è aperta
+  const inside = p => Math.abs(p.d) < p.tr.hw + 5;
+  let r0 = c, r1 = c;
+  while (r0 > 0 && inside(pts[r0 - 1])) r0--;
+  while (r1 < n - 1 && inside(pts[r1 + 1])) r1++;
+  const D = 7, F = 4, R = 62;               // profondità (m), margine in piano, rampa (circa 11%)
+  const a = Math.max(0, r0 - F - R), b = Math.min(n - 1, r1 + F + R);
+  for (let j = a; j <= b; j++) {
+    const k = j < r0 - F ? smooth01((j - a) / R) : j > r1 + F ? smooth01((b - j) / R) : 1;
+    pts[j].gy = pts[j].y; pts[j].y -= D * k; pts[j].cov = j >= r0 && j <= r1;
+    // trincea aperta di fianco alla pista: il muro della pista corre sul suo bordo (non ci si finisce dentro)
+    const t = pts[j].tr, lim = Math.abs(pts[j].d) - PIT.halfW - 1.2;
+    if (!pts[j].cov && k > 0.05 && lim >= t.hw + 3) {
+      if (pts[j].d > 0) { t.wallL = Math.min(t.wallL, lim); t.wallLVis = Math.min(t.wallLVis ?? t.wallL, lim); }
+      else { t.wallR = Math.min(t.wallR, lim); t.wallRVis = Math.min(t.wallRVis ?? t.wallR, lim); }
+    }
+  }
+  PIT.tunnel = { a, r0, r1, b, depth: D };
+}
+
 // scostamento laterale "di progetto" della corsia (d<0 = destra)
 export function pitLaneD(ss) {
   if (ss < PIT.entry + 55) return -ROAD_HALF_WIDTH + (PIT.laneD + ROAD_HALF_WIDTH) * smooth01((ss - PIT.entry) / 55);
@@ -797,6 +828,7 @@ function pitFromPath(path, samples, length, step, count, street = false) {
       pts[i].x += tr.nx * (nd - pts[i].d); pts[i].z += tr.nz * (nd - pts[i].d); pts[i].d = nd;
     }
   }
+  if (PIT_TUNNELS.has(TRACK && TRACK.id)) pitTunnel(pts);
   for (const p of pts) delete p.tr;
   pts.forEach((p, i) => {
     const a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)];
@@ -816,5 +848,7 @@ function pitFromPath(path, samples, length, step, count, street = false) {
   const mid = (PIT.limitFrom + PIT.limitTo) / 2;
   PIT.boxFrom = mid - (nBox - 1) * gap / 2;
   PIT.boxGap = gap;
+  // con la galleria le piazzole stanno tutte prima della discesa
+  if (PIT.tunnel) PIT.boxFrom = Math.max(PIT.limitFrom + 20, Math.min(PIT.boxFrom, pts[Math.max(0, PIT.tunnel.a - 25)].ss - (nBox - 1) * gap));
   return { pts, length: len };
 }

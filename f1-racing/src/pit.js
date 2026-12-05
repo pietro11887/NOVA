@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PIT, TRACK } from './trackData.js?v=321';
+import { PIT, TRACK } from './trackData.js?v=322';
 
 // Corsia box: percorso parallelo al rettilineo, limitatore a 80 km/h, piazzole e pit stop.
 // In corsia la vettura è "guidata" lungo il percorso (come fanno molti giochi di F1),
@@ -126,8 +126,103 @@ export class PitLane {
     sign('PIT', PIT.entry - 70, sd * (hwAt(PIT.entry - 70) + 2.5), '#1b3a8a', '#fff', true);
     if (!TRACK.pitPath) sign('PIT', PIT.entry + 38, sd * (hwAt(PIT.entry + 38) + 2.2), '#1b3a8a', '#fff', true);   // sull'isola tra pista e corsia
     sign(String(Math.round(PIT.speed * 3.6)), PIT.limitFrom, sd * 3.8, '#fff', '#d8231f');
+    if (PIT.tunnel) this.buildTunnel(g);
     scene.add(g);
     this.group = g;
+  }
+
+  // galleria dell'uscita box (Abu Dhabi): trincea con le pareti di cemento, tratto coperto sotto la pista
+  // con le luci al soffitto, testate di cemento agli imbocchi
+  buildTunnel(g) {
+    const T = PIT.tunnel, P = this.pts, W = PIT.halfW + 0.7;
+    const conc = new THREE.MeshStandardMaterial({ color: 0xbdb6aa, roughness: 0.9, side: THREE.DoubleSide });
+    const ceil = new THREE.MeshStandardMaterial({ color: 0x6c6862, roughness: 0.95, side: THREE.DoubleSide });
+    const lamp = new THREE.MeshBasicMaterial({ color: 0xfff1cf });
+    const top = j => P[j].cov ? P[j].gy - 1.0 : P[j].gy + 0.9;
+    const quads = (rows, mat) => {
+      const v = [], id = [];
+      rows.forEach(r => v.push(...r[0], ...r[1]));
+      for (let k = 0; k + 1 < rows.length; k++) { const a = k * 2; id.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(id); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.userData.tunnel = true; g.add(m);
+    };
+    const at = (j, d, y) => { const p = P[j]; return [p.x + p.nx * d, y, p.z + p.nz * d]; };
+    // pareti laterali (in trincea fino a 90 cm sopra il terreno, sotto la pista fino al soffitto)
+    for (const sd of [1, -1]) {
+      const rows = [];
+      for (let j = T.a; j <= T.b; j++) rows.push([at(j, sd * W, P[j].y - 0.3), at(j, sd * W, top(j))]);
+      quads(rows, conc);
+      // bordo superiore del parapetto (spessore)
+      const cap = [];
+      for (let j = T.a; j <= T.b; j++) if (!P[j].cov) cap.push([at(j, sd * W, top(j)), at(j, sd * (W + 0.35), top(j))]);
+      if (cap.length > 1) quads(cap.slice(0, T.r0 - T.a), conc), quads(cap.slice(T.r0 - T.a), conc);
+    }
+    // soffitto sotto la pista e testate agli imbocchi
+    const r0 = Math.max(T.a, T.r0 - 1), r1 = Math.min(T.b, T.r1 + 1), roof = [];
+    for (let j = r0; j <= r1; j++) roof.push([at(j, -W, P[j].gy - 1.0), at(j, W, P[j].gy - 1.0)]);
+    quads(roof, ceil);
+    for (const j of [r0, r1]) quads([[at(j, -W - 0.35, P[j].gy - 1.0), at(j, -W - 0.35, P[j].gy + 0.9)], [at(j, W + 0.35, P[j].gy - 1.0), at(j, W + 0.35, P[j].gy + 0.9)]], conc);
+    // luci al soffitto
+    const lg = new THREE.BoxGeometry(1.4, 0.08, 0.3), L = [];
+    for (let j = r0 + 2; j <= r1 - 1; j += 5) for (const d of [-1.4, 1.4]) L.push(at(j, d, P[j].gy - 1.06).concat(Math.atan2(P[j].tz, P[j].tx)));
+    if (L.length) {
+      const im = new THREE.InstancedMesh(lg, lamp, L.length), o = new THREE.Object3D();
+      L.forEach(([x, y, z, r], k) => { o.position.set(x, y, z); o.rotation.set(0, -r, 0); o.updateMatrix(); im.setMatrixAt(k, o.matrix); });
+      im.userData.tunnel = true; g.add(im);
+    }
+    // maschera del buco nel terreno sopra la trincea aperta: per ogni cella, la quota della corsia
+    // (si scarta solo ciò che sta sopra la corsia: prato, sabbia, vie di fuga; la corsia e le auto restano)
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let j = T.a; j <= T.b; j++) { const p = P[j]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    const res = 0.5, pad = W + 1.5; x0 -= pad; z0 -= pad; x1 += pad; z1 += pad;
+    const nx = Math.ceil((x1 - x0) / res), nz = Math.ceil((z1 - z0) / res), data = new Uint8Array(nx * nz * 4);
+    const R = W + 0.3, rc = Math.ceil(R / res);
+    for (let j = T.a; j <= T.b; j++) {
+      const p = P[j];
+      if (p.cov || p.y > p.gy - 0.12) continue;
+      const cx = Math.round((p.x - x0) / res), cz = Math.round((p.z - z0) / res);
+      for (let a = -rc; a <= rc; a++) for (let b = -rc; b <= rc; b++) {
+        if ((a * a + b * b) * res * res > R * R) continue;
+        const ix = cx + a, iz = cz + b; if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+        const k = (iz * nx + ix) * 4, q = Math.max(1, Math.min(255, Math.round((p.y + 15) * 10)));
+        if (!data[k + 1] || q < data[k]) { data[k] = q; data[k + 1] = 255; }
+      }
+    }
+    // (quota della corsia in decimetri da -15 m nel rosso, buco nel verde: funziona su ogni scheda grafica)
+    const tex = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
+    this.hole = { tex, box: new THREE.Vector4(x0, z0, nx * res, nz * res) };
+  }
+
+  // apre il buco della trincea nei materiali del terreno e delle vie di fuga (gruppi dati)
+  applyHole(groups) {
+    const H = this.hole; if (!H) return;
+    const done = new Set();
+    for (const grp of groups) if (grp) grp.traverse(o => {
+      if (!o.isMesh || o.userData.tunnel) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m || done.has(m) || m.isShaderMaterial || m.userData.noHole) continue;
+        done.add(m);
+        const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
+        m.onBeforeCompile = (sh, r) => {
+          if (prev) prev.call(m, sh, r);
+          sh.uniforms.uHole = { value: H.tex }; sh.uniforms.uHoleBox = { value: H.box };
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHoleW;')
+            .replace('#include <project_vertex>', `#include <project_vertex>
+            { vec4 hw = vec4(transformed, 1.0);
+              #ifdef USE_INSTANCING
+              hw = instanceMatrix * hw;
+              #endif
+              vHoleW = (modelMatrix * hw).xyz; }`);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHoleW; uniform sampler2D uHole; uniform vec4 uHoleBox;')
+            .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+            { vec2 hu = (vHoleW.xz - uHoleBox.xy) / uHoleBox.zw;
+              if (hu.x > 0.0 && hu.y > 0.0 && hu.x < 1.0 && hu.y < 1.0) { vec4 hm = texture2D(uHole, hu); if (hm.g > 0.5 && vHoleW.y > hm.r * 25.5 - 15.0 + 0.2) discard; } }`);
+        };
+        m.customProgramCacheKey = () => key() + '|hole';
+        m.needsUpdate = true;
+      }
+    });
   }
 }
 
@@ -226,7 +321,7 @@ export class PitStop {
     phys.x = a.x; phys.z = a.z; phys.y = a.y + phys.h;
     phys.yaw = yaw; phys.yawRate = 0;
     phys.vx = Math.cos(yaw) * this.v; phys.vz = Math.sin(yaw) * this.v; phys.vy = 0;
-    phys.pitch = 0; phys.roll = 0; phys.pitchRate = 0; phys.rollRate = 0; phys.steer = 0;
+    phys.pitch = Math.atan2(b.y - a0.y, Math.hypot(b.x - a0.x, b.z - a0.z) || 1); phys.roll = 0; phys.pitchRate = 0; phys.rollRate = 0; phys.steer = 0;
     phys.speed = this.v; phys.vxl = this.v; phys.vyl = 0;
     phys.gear = this.v < 12 ? 1 : 2;
     phys.rpm = 4200 + this.v * 260;
