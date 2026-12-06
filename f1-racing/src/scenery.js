@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=327';
+import { buildPitComplex } from './pitComplex.js?v=328';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=327';
-import { sponsorAt } from './trackData.js?v=327';
+import * as tex from './textures.js?v=328';
+import { sponsorAt } from './trackData.js?v=328';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=327';
-import { hasProp, propClone, propInstances, propBox } from './props.js?v=1fcf0755';
+import { buildTrees } from './trees.js?v=328';
+import { hasProp, propClone, propInstances, propBox } from './props.js?v=c21c90b5';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -531,7 +531,44 @@ export class Scenery {
     return this._sm;
   }
 
+  // tribuna vera (modello 3D): moduli da 31 m affiancati, gradoni con i seggiolini e il pubblico in piedi sui posti
+  makeStandModel(length) {
+    const g = new THREE.Group(), n = Math.max(1, Math.round(length / 30.9)), sz = length / (n * 30.9), D = 12.74, H = 12.6;
+    const seats = propClone('stand').userData.seats || [];
+    const fr = mulberryS(length * 97 + (this.fanSeed = (this.fanSeed || 0) + 1));
+    g.userData.people = []; g.userData.fans = []; g.userData.banners = []; g.userData.flags = [];
+    for (let k = 0; k < n; k++) {
+      const m = propClone('stand');
+      m.rotation.y = Math.PI / 2; m.scale.set(1, 1, sz);
+      const cx = -length / 2 + (k + 0.5) * length / n;
+      m.position.set(cx, 0, -D / 2 - 0.4);
+      g.add(m);
+      // posto del modello (x verso il fondo, z lungo) -> gruppo (x lungo, z verso la pista)
+      // file di posti (ogni gradone: profondità e quota dei seggiolini), pubblico lungo tutta la fila
+      // tutti i gradoni: dalle file note (seggiolini bianchi) la pendenza e il passo, poi una fila per gradone
+      const known = [...new Map(seats.map(([sx, sy]) => [Math.round(sx * 2), [sx, sy]])).values()].sort((a, b) => a[0] - b[0]);
+      let rows = known;
+      if (known.length >= 2) {
+        const [x0, y0] = known[0], [x1, y1] = known[known.length - 1], slope = (y1 - y0) / ((x1 - x0) || 1);
+        let step = Infinity; for (let q = 1; q < known.length; q++) step = Math.min(step, Math.abs(known[q][0] - known[q - 1][0]) || Infinity);
+        if (!isFinite(step) || step < 0.6) step = 0.85;
+        rows = []; for (let xx = Math.min(x0, x1); xx <= D / 2 - 0.8 && y0 + (xx - x0) * slope < H - 1.2; xx += step) rows.push([xx, y0 + (xx - x0) * slope]);   // (fino all'ultimo gradone in alto)
+      }
+      for (const [sx, sy] of rows) for (let zz = -14.8; zz <= 14.8; zz += 0.62) {
+        if (Math.abs(zz) < 0.9 || Math.abs(Math.abs(zz) - 9.9) < 0.9) continue;     // (le scale tra i settori)
+        const p = new THREE.Vector3(cx + zz * sz, sy, -D / 2 - 0.4 + sx);
+        if (fr() < 0.82) g.userData.people.push(p);
+        if (fr() < 0.03) g.userData.fans.push(p.clone().add(new THREE.Vector3(0, 1.3, 0)));
+      }
+    }
+    for (let x = -length / 2 + 6; x < length / 2 - 6; x += 13 + fr() * 10) if (fr() < 0.75) g.userData.banners.push(new THREE.Vector3(x, 2.4, 0.3));
+    for (let x = -length / 2 + 3; x <= length / 2 - 2; x += Math.max(8, length / 6)) g.userData.flags.push(new THREE.Vector3(x, H + 0.6, -D - 0.2));
+    g.userData.radius = Math.max(length, D) * 0.7;
+    return g;
+  }
+
   makeStand(length, rows) {
+    if (hasProp('stand') && hasProp('man')) return this.makeStandModel(length);
     const M = this.standMats();
     const g = new THREE.Group();
     const crowdT = M.crowdT.clone(); crowdT.needsUpdate = true;
@@ -600,6 +637,32 @@ export class Scenery {
     this.standPos = stands.map(g => g.position.clone());   // per il rumore del pubblico
     this.flags(pts);
     this.fanFlags(stands, this.fanNations);
+    this.standPeople(stands);
+  }
+
+  // pubblico in tribuna (tribune vere): una persona per posto, girata verso la pista, che salta ed esulta
+  standPeople(stands) {
+    const P = [], r = mulberryS(stands.length * 53 + 9);
+    for (const g of stands) {
+      if (!g.visible || !g.userData.people) continue;
+      g.updateMatrixWorld(true);
+      for (const p of g.userData.people) { const w = p.clone().applyMatrix4(g.matrixWorld); P.push([w.x, w.y, w.z, r(), g.rotation.y]); }
+    }
+    if (!P.length) return;
+    const uT = { value: 0 };
+    const jump = m => {
+      m.onBeforeCompile = sh => {
+        sh.uniforms.uT = uT;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            float ph = fract(sin(instanceMatrix[3][0] * 12.9 + instanceMatrix[3][2] * 78.2) * 43758.5);
+            transformed.y += max(0.0, sin(uT * (5.0 + ph * 3.0) + ph * 40.0)) * 0.14 * step(0.7, ph);`);
+      };
+      m.customProgramCacheKey = () => 'standfans';
+      return m;
+    };
+    this.animated.push(t => { uT.value = t; });
+    this.peopleModels(P, [0xe8463a, 0xf08a2a, 0xf6d24a, 0x2f6fd6, 0xffffff, 0x1f1f1f, 0xd94b8c, 0x3aa35a, 0xff7b1c, 0xc0262c, 0x6a2cd8, 0x0b3a7a], jump, 2);
   }
 
   // bandiere sventolate dai tifosi sulle tribune (di tanti paesi, come in un Gran Premio vero) e striscioni
@@ -668,7 +731,7 @@ export class Scenery {
     const booth = new THREE.BoxGeometry(2.2, 2.3, 2), roof = new THREE.BoxGeometry(2.6, 0.18, 2.4);
     const body = new THREE.CapsuleGeometry(0.24, 0.85, 3, 8), head = new THREE.SphereGeometry(0.15, 10, 8);
     const tripod = new THREE.CylinderGeometry(0.03, 0.09, 1.5, 5), cam = new THREE.BoxGeometry(0.35, 0.3, 0.75), lens = new THREE.CylinderGeometry(0.11, 0.11, 0.3, 10);
-    const model = hasProp('cabin') && hasProp('man'), booths = [], people = [];
+    const model = hasProp('cabin') && hasProp('man'), booths = [], people = [], cams = [];
     for (let i = Math.round(spacing / 2); i < n; i += spacing) {
       const side = Math.abs(S[i].curv) > 0.004 ? (S[i].curv > 0 ? 1 : -1) : (r() < 0.5 ? 1 : -1);    // all'esterno delle curve
       const f = this.frame(i, side, 3.4);   // (un metro più indietro: sulle piste vere lo spazio libero si misura dal muro)
@@ -690,8 +753,9 @@ export class Scenery {
         this.batch.add(head, this.colored, mat4(x, f.y + 1.45, z, f.ry), 0xd9a47c);
       }
       }
-      // telecamera TV su treppiede, ogni tanto
-      if (r() < 0.4) {
+      // telecamera TV su treppiede, ogni tanto (modello 3D vero se c'è)
+      if (r() < 0.4 && hasProp('tvcam')) { [x, z] = L(3.4, 0.2); cams.push(mat4(x, f.y, z, f.ry + 0.6 + Math.PI)); }
+      else if (r() < 0.4) {
         [x, z] = L(3.4, 0.2);
         this.batch.add(tripod, this.colored, mat4(x, f.y + 0.75, z, f.ry), 0x2a2a2a);
         this.batch.add(cam, this.colored, mat4(x, f.y + 1.65, z, f.ry + 0.6), 0x1b1d22);
@@ -700,6 +764,7 @@ export class Scenery {
       }
       this.occupied.push([f.x, f.z, 4]);
     }
+    if (cams.length) this.group.add(propInstances('tvcam', cams));
     if (model && booths.length) {
       this.group.add(propInstances('cabin', booths));
       // commissari: il modello della persona con tuta (maglia e pantaloni) arancione
@@ -902,11 +967,20 @@ export class Scenery {
     const S = this.track.samples, n = this.track.count;
     const r = rand(9);
     const boardG = new THREE.BoxGeometry(12, 2.6, 0.2), postG = new THREE.CylinderGeometry(0.12, 0.12, 4);
-    for (let i = 20; i < n; i += 38) {
+    // cartelloni veri (modello 3D su palo, con passerella e luci): più radi e più indietro, lo sponsor sulla faccia
+    const model = hasProp('billboard'), byMat = new Map();
+    for (let i = 20; i < n; i += model ? 76 : 38) {
       if (Math.abs(S[i].curv) > 0.01 && r() < 0.5) continue;
       const side = r() < 0.5 ? 1 : -1;
-      const f = this.frame(i, side, 2.5);
-      if (!this.free(f.x, f.z, 4)) continue;
+      const f = this.frame(i, side, model ? 7 : 2.5);
+      if (!this.free(f.x, f.z, model ? 7 : 4)) continue;
+      if (model) {
+        const rnd = names[Math.floor(r() * names.length)], m = this.brand?.real ? (pickReal(i, side) || rnd) : rnd;
+        if (!byMat.has(m)) byMat.set(m, []);
+        byMat.get(m).push(mat4(f.x, f.y - 0.1, f.z, f.ry - Math.PI / 2));     // (faccia del modello verso +x: si gira verso la pista)
+        this.occupied.push([f.x, f.z, 9]);
+        continue;
+      }
       const base = f.y;
       const rnd = names[Math.floor(r() * names.length)];
       this.batch.add(boardG, this.brand?.real ? (pickReal(i, side) || rnd) : rnd, mat4(f.x, base + 4.6, f.z, f.ry));
@@ -916,6 +990,7 @@ export class Scenery {
       }
       this.occupied.push([f.x, f.z, 8]);
     }
+    for (const [m, M] of byMat) this.group.add(this.propWithFace('billboard', M, 'Material.009', m));
   }
 
   // maxischermo sul rettilineo dei box
@@ -931,6 +1006,13 @@ export class Scenery {
     x.fillStyle = '#e8322b'; x.beginPath(); x.arc(84, 152, 9, 0, 7); x.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const f = this.frame(Math.round(235 / this.track.step), 1, 8);
+    // struttura vera (lo stesso modello dei cartelloni, più grande): sullo schermo la diretta
+    if (hasProp('billboard')) {
+      const sm = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.65, roughness: 0.4 });
+      this.group.add(this.propWithFace('billboard', [mat4(f.x, f.y - 0.1, f.z, f.ry - Math.PI / 2, 1.45, 1.45, 1.45)], 'Material.009', sm));
+      this.occupied.push([f.x, f.z, 12]);
+      return;
+    }
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.65, roughness: 0.4 }));
     scr.position.set(f.x, f.y + 10.5, f.z); scr.rotation.y = f.ry;
     // la faccia della pianta guarda +Z: lo schermo guarda la pista
@@ -1030,7 +1112,7 @@ export class Scenery {
   trackside() {
     const n = this.track.count, st = this.track.step, S = this.track.samples, r = rand(23);
     const hut = new THREE.BoxGeometry(2.4, 2.6, 2.2), hutRoof = new THREE.BoxGeometry(2.9, 0.25, 2.7);
-    const huts = [], legs = [];
+    const huts = [], legs = [], towerCams = [];
     let side = 1;
     for (let i = 0; i < n; i += Math.round(190 / st)) {
       side = -side;
@@ -1057,13 +1139,14 @@ export class Scenery {
       if (hasProp('truss')) for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let y = 0; y < 9; y += 2.5) legs.push(mat4(f.x + ax * 1.2 + 0.29, f.y + y + 1.25, f.z + az * 1.2, 0, 1, 1, 1, 0, Math.PI / 2));
       else for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.batch.add(leg, this.colored, mat4(f.x + ax * 1.2, f.y + 4.5, f.z + az * 1.2), 0x9aa3ae);
       this.batch.add(plat, this.colored, mat4(f.x, f.y + 9, f.z, f.ry), 0x5d636d);
-      this.batch.add(cam, this.colored, mat4(f.x, f.y + 9.6, f.z, f.ry), 0x1d1f24);
+      if (hasProp('tvcam')) towerCams.push(mat4(f.x, f.y + 9.15, f.z, f.ry + Math.PI)); else this.batch.add(cam, this.colored, mat4(f.x, f.y + 9.6, f.z, f.ry), 0x1d1f24);
       this.batch.add(new THREE.ConeGeometry(1.6, 1, 4), this.colored, mat4(f.x, f.y + 11.2, f.z, f.ry + Math.PI / 4), 0xf2f2f2);
       this.batch.add(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 4), this.colored, mat4(f.x, f.y + 10.2, f.z), 0x9aa3ae);
       this.occupied.push([f.x, f.z, 4]);
     }
     if (huts.length) this.group.add(propInstances('cabin', huts));
     if (legs.length) this.group.add(propInstances('truss', legs));
+    if (towerCams.length) this.group.add(propInstances('tvcam', towerCams));
     void r;
   }
 
@@ -1160,11 +1243,30 @@ export class Scenery {
     const shirts = [0xe8463a, 0xf08a2a, 0xf6d24a, 0x2f6fd6, 0xffffff, 0x1f1f1f, 0xd94b8c, 0x3aa35a, 0xff7b1c, 0xc0262c, 0x6a2cd8, 0x0b3a7a, 0xe9e2d0, 0x6b6f75];
     // persone vere (modelli 3D di uomo e donna): magliette di tanti colori, a blocchi vicini (quelli fuori
     // dall'inquadratura non si disegnano), stessi salti ed esultanze
-    if (hasProp('man') && hasProp('woman')) {
+    if (this.peopleModels(pts, shirts, jump)) return;
+    const top = new THREE.InstancedMesh(shirtG, jump(new THREE.MeshStandardMaterial({ roughness: 0.85 })), pts.length);
+    const rest = new THREE.InstancedMesh(restG, jump(new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true })), pts.length);
+    const tint = new THREE.Color();
+    pts.forEach(([x, y, z, rr, ry], q) => {
+      const sc = 0.94 + rr * 0.12;
+      const m = mat4(x, y, z, ry + (rr - 0.5) * 1.2, sc, sc, sc);
+      top.setMatrixAt(q, m); rest.setMatrixAt(q, m);
+      top.setColorAt(q, new THREE.Color(shirts[Math.floor(rr * 997) % shirts.length]));
+      // carnagioni e jeans un po' diversi da persona a persona
+      const k = 0.7 + ((rr * 7.3) % 1) * 0.45; rest.setColorAt(q, tint.setRGB(k, k * 0.97, k * 0.94));
+    });
+    for (const im of [top, rest]) { im.receiveShadow = true; this.group.add(im); }
+  }
+
+
+  // persone vere (modelli 3D di uomo e donna): magliette di tanti colori, a blocchi vicini (quelli fuori
+  // dall'inquadratura non si disegnano); pts: [x, y, z, caso 0..1, rotazione]; jump: materiale animato
+  peopleModels(pts, shirts, jump, every = 3) {
+    if (!(hasProp('man') && hasProp('woman')) || !pts.length) return false;
       const mats = new Map(), C = new THREE.Color(), tint = new THREE.Color();
       const jm = m => { if (!mats.has(m)) { const c = m.clone(); if (/blusa|pele/i.test(m.name)) c.color.set(/pele/i.test(m.name) ? 0xb07a56 : 0xffffff); mats.set(m, jump(c)); } return mats.get(m); };   // (maglietta bianca e pelle chiara: il colore lo dà ogni copia)
       ['man', 'woman'].forEach((kind, ki) => {
-        const list = pts.filter((_, q) => q % 3 === ki), tpl = propClone(kind);   // (due su tre: le persone vere pesano di più) tpl.updateMatrixWorld(true);
+        const list = pts.filter((_, q) => q % every === ki), tpl = propClone(kind); tpl.updateMatrixWorld(true);   // (every 3: due su tre, le persone vere pesano di più)
         for (let c0 = 0; c0 < list.length; c0 += 160) {
           const part = list.slice(c0, c0 + 160);
           tpl.traverse(o => {
@@ -1181,20 +1283,21 @@ export class Scenery {
           });
         }
       });
-      return;
-    }
-    const top = new THREE.InstancedMesh(shirtG, jump(new THREE.MeshStandardMaterial({ roughness: 0.85 })), pts.length);
-    const rest = new THREE.InstancedMesh(restG, jump(new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true })), pts.length);
-    const tint = new THREE.Color();
-    pts.forEach(([x, y, z, rr, ry], q) => {
-      const sc = 0.94 + rr * 0.12;
-      const m = mat4(x, y, z, ry + (rr - 0.5) * 1.2, sc, sc, sc);
-      top.setMatrixAt(q, m); rest.setMatrixAt(q, m);
-      top.setColorAt(q, new THREE.Color(shirts[Math.floor(rr * 997) % shirts.length]));
-      // carnagioni e jeans un po' diversi da persona a persona
-      const k = 0.7 + ((rr * 7.3) % 1) * 0.45; rest.setColorAt(q, tint.setRGB(k, k * 0.97, k * 0.94));
+    return true;
+  }
+
+  // copie di un oggetto 3D con un materiale cambiato (faccia dei cartelloni): face = nome del materiale da sostituire
+  propWithFace(name, matrices, face, faceMat) {
+    const g = new THREE.Group(), tpl = propClone(name); g.name = 'props_' + name; if (!tpl || !matrices.length) return g;
+    tpl.updateMatrixWorld(true);
+    tpl.traverse(o => {
+      if (!o.isMesh) return;
+      const im = new THREE.InstancedMesh(o.geometry, o.material.name === face ? faceMat : o.material, matrices.length);
+      matrices.forEach((M, k) => im.setMatrixAt(k, M.clone().multiply(o.matrixWorld)));
+      im.computeBoundingSphere(); im.castShadow = o.material.name !== face; im.receiveShadow = true;
+      g.add(im);
     });
-    for (const im of [top, rest]) { im.receiveShadow = true; this.group.add(im); }
+    return g;
   }
 
   // campeggio dei tifosi nell'interno: tende, camper e falò

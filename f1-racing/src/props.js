@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // (solo quelli già usati dal gioco: gli altri file sono pronti in assets/props per i prossimi passi)
-export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon'];
+export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon', 'stand', 'billboard', 'tvcam'];
 const jobs = {}, T = {};
 
 export function loadProps(names = PROP_NAMES) {

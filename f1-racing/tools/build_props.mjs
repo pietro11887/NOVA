@@ -4,7 +4,7 @@
 // Uso: node tools/build_props.mjs <cartella dei .glb scaricati> [nome...]
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { getBounds, dedup, prune, weld, simplify, flatten, clearNodeTransform, transformMesh } from '@gltf-transform/functions';
+import { getBounds, dedup, prune, weld, simplify, flatten, clearNodeTransform, transformMesh, join } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'fs'; import path from 'path';
@@ -41,11 +41,15 @@ const CFG = {
   // mongolfiera (leoni), alta 24 m
   balloon: { src: '4b6c2073c9724440ae5da71ba19f05e8.bin', keep: /./, size: [null, 24, null], ratio: 0.6, tex: 1024 },
   // tribuna con sedute (william.p7)
-  stand: { src: 'f47b51bcda6e449495795c66eb7089a9.bin', keep: /./, tex: 1024, ratio: 0.7 },
+  stand: { src: 'f47b51bcda6e449495795c66eb7089a9.bin', keep: /./, tex: 1024, ratio: 0.7, scale: 0.45, join: true, seats: /^Seats/ },
   // cabine dei commissari (elbhire): due cabine affiancate, in pollici
   cabin: { src: 'd5ece74abc304e3f82f431b44c42e454.bin', keep: /./, clip: (x) => x > 150, dropMat: /^edge_color/, scale: 0.0254, ratio: 0.25, error: 0.006, tex: 512 },
   // passerella pedonale (finaltouch_1a)
   footbridge: { src: 'c522e5e8badd475f9820d27f06d6153b.bin', keep: /./, ratio: 0.4, error: 0.003, tex: 512 },
+  // cartellone su palo con passerella e luci (rkmorello): faccia (Material.009) verso +x; nel gioco ci va lo sponsor
+  billboard: { src: 'baadeaf2bab344a4a909f6d3a19375b7.bin', keep: /./, dropMat: /^Material\.005$/, scale: 0.6, tex: 512 },
+  // telecamera TV su treppiede (GeniusPilot2016)
+  tvcam: { src: '5f1bcd2fdb3c41668a868357054f7203.bin', keep: /./, ratio: 0.35, error: 0.003, tex: 512 },
   // traliccio quadrato (akerStudio): un modulo lungo 2,5 m, sezione 0,58 m (portale delle luci di partenza)
   truss: { src: 'f43719b6267645a587a9d3959b5f2d2b.bin', keep: /./, scale: 0.02, ratio: 0.12, error: 0.004, tex: 256 },
   // arredo del box (kevinnavarrolazcano): armadi degli attrezzi, gomme, caschi, monitor, cric; senza pareti, soffitto,
@@ -100,6 +104,14 @@ for (const [name, c] of Object.entries(CFG)) {
   const cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
   const M = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, -cx * k, -b.min[1] * k, -cz * k, 1];
   for (const m of root.listMeshes()) transformMesh(m, M);
+  // posti a sedere (per il pubblico): centro di ogni seggiolino, salvato nel file (scene.extras.seats)
+  if (c.seats) {
+    const seats = [];
+    for (const n of root.listNodes()) { const me = n.getMesh(); if (!me || !me.listPrimitives().some(p => c.seats.test(p.getMaterial()?.getName() || ''))) continue;
+      const b = getBounds(n); seats.push([+((b.min[0] + b.max[0]) / 2).toFixed(2), +(b.min[1] + 0.35 * (b.max[1] - b.min[1])).toFixed(2), +((b.min[2] + b.max[2]) / 2).toFixed(2)]); }
+    scene.setExtras({ seats });
+  }
+  if (c.join) await doc.transform(join({ keepNamed: false }));
   await doc.transform(dedup(), weld({ tolerance: 0.0001 }));
   if (c.ratio) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: c.ratio, error: c.error || 0.002 }));
   // texture ridotte

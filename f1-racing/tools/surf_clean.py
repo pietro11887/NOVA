@@ -49,6 +49,55 @@ def components(c):
     return lab, comps
 
 
+def runmed(x, k):
+    n = len(x); h = k // 2
+    xp = np.concatenate([x[-h:], x, x[:h]])
+    return np.median(np.lib.stride_tricks.sliding_window_view(xp, k), axis=1)
+
+
+def bands(c, edges=None):
+    """vie di fuga a fasce: per ogni lato, dal bordo pista verso l'esterno una fascia di larghezza che cambia
+    piano lungo il giro, di un solo tipo per tratto (asfalto, ghiaia o vernice), poi prato fino al muro"""
+    n, m = c.shape; c0 = m // 2
+    out = np.full_like(c, GRASS)
+    for sd in (1, -1):
+        cols = np.arange(c0, m) if sd > 0 else np.arange(c0, -1, -1)
+        # bordo pista: prima colonna non asfalto partendo dal centro (riga per riga), ammorbidito
+        width = np.zeros(n); kind = np.zeros(n, int); edge = np.zeros(n)
+        for i in range(n):
+            row = c[i, cols]
+            if edges:                                                      # bordo vero della carreggiata (dati)
+                ep = edges[min(len(edges) - 1, i // 4)]; e = int(round((ep[0] if sd > 0 else ep[1]) / 0.5))
+            else:
+                e = 0
+                while e < len(row) and row[e] == ASPH and e < 30: e += 1  # carreggiata (fino a 15 m)
+            edge[i] = e
+            # fascia: pezzi non prato contigui dal bordo (tollerati buchi d'erba fino a 2 m)
+            k, gap, last = e, 0, e
+            while k < len(row):
+                if row[k] != GRASS: last = k; gap = 0
+                else:
+                    gap += 1
+                    if gap > 4: break
+                k += 1
+            width[i] = last - e if last > e else 0
+            seg = row[e:last + 1]; seg = seg[seg != GRASS]
+            kind[i] = np.bincount(seg, minlength=8).argmax() if len(seg) else GRASS
+        edge = runmed(edge, 9)
+        width = runmed(width, 31); width = np.convolve(np.concatenate([width[-10:], width, width[:10]]), np.ones(21) / 21, 'valid')
+        # tipo per tratto: maggioranza su 60 m
+        kk = kind.copy()
+        for i in range(n):
+            w = kind[[(i + q) % n for q in range(-30, 31)]]; w = w[w != GRASS]
+            kk[i] = np.bincount(w, minlength=8).argmax() if len(w) else GRASS
+        for i in range(n):
+            e = int(round(edge[i])); w = int(round(width[i]))
+            row = cols
+            out[i, row[:e]] = ASPH
+            if w >= 2 and kk[i] != GRASS: out[i, row[e:e + w]] = kk[i]
+    return out
+
+
 def main():
     tid = sys.argv[1]
     fn = os.path.join(ROOT, 'src', 'tracks', f'{tid}Data.js')
@@ -97,6 +146,7 @@ def main():
         else: continue
         for i, j in px: c[i, j] = new
     c[c == DARK] = ASPH
+    c = bands(c, D.get('edges'))
     after = np.bincount(c.ravel(), minlength=8)
     buf = io.BytesIO(); Image.fromarray((c * 32).astype(np.uint8)).save(buf, 'PNG', optimize=True)
     D['surf']['png'] = base64.b64encode(buf.getvalue()).decode()

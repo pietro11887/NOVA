@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=327';
-import { SpaScenery } from './scenerySpa.js?v=327';
-import { TRACK, bankAt } from './trackData.js?v=327';
+import * as tex from './textures.js?v=328';
+import { SpaScenery } from './scenerySpa.js?v=328';
+import { TRACK, bankAt } from './trackData.js?v=328';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=327';
-import { ENV } from './scenery.js?v=327';
+import { buildTrees } from './trees.js?v=328';
+import { ENV } from './scenery.js?v=328';
 import { landmarkSkip } from './landmarks.js?v=92cc6020';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
@@ -124,6 +124,7 @@ export class RealScenery extends SpaScenery {
     // (all'esterno c'è la strada parallela al rettilineo: tribune meno profonde, a filo del muro, senza il controllo degli edifici)
     const basePlace = Object.getPrototypeOf(SpaScenery.prototype).place;
     for (let k = a + Math.round(30 / st); k < b - Math.round(30 / st); k += Math.round(66 / st)) stands.push(basePlace.call(this, this.makeStand(64, 24), k, out, 4));
+    this.standPeople(stands);
     // Pagoda: piani di vetro scuro con i solai bianchi a sbalzo, sempre più stretti verso l'alto
     const glass = new THREE.MeshStandardMaterial({ color: 0x1b2a38, roughness: 0.12, metalness: 0.75 });
     const white = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.55 });

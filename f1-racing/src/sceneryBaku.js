@@ -1,11 +1,11 @@
 import { PUBLIC } from './edition.js?v=f01fe25a';
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=327';
+import { buildPitComplex } from './pitComplex.js?v=328';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Scenery, ENV } from './scenery.js?v=327';
-import { PIT, TRACK } from './trackData.js?v=327';
+import { Scenery, ENV } from './scenery.js?v=328';
+import { PIT, TRACK } from './trackData.js?v=328';
 import { texSet, triplanar, ground, addWorldPos, setAniso } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=327';
+import { buildTrees } from './trees.js?v=328';
 const _hsl = {};
 
 // Baku City Circuit: la città vera intorno alla pista, dai dati OpenStreetMap
@@ -535,11 +535,13 @@ export class BakuScenery extends Scenery {
     this.standPos = stands.map(g => g.position.clone());   // per il rumore del pubblico
     if (pts.length) this.flags(pts);
     this.fanFlags(stands, ['aze', 'aze', 'aze', 'aze', 'gbr', 'ita', 'ned', 'esp', 'ger', 'fra', 'mex', 'chk']);
+    this.standPeople(stands);
   }
 
   // tribune: il pubblico salta ed esulta (ognuno a modo suo)
   makeStand(length, rows) {
     const g = super.makeStand(length, rows);
+    if (g.userData.people) return g;          // (tribuna vera: il pubblico è fatto di persone, non dipinto)
     const slope = g.children[0], mat = slope.material;
     if (!this.crowdT) { this.crowdT = { value: 0 }; this.animated.push(t => { this.crowdT.value = t; }); }
     const uT = this.crowdT;
