@@ -62,6 +62,13 @@ const CFG = {
   // arredo del box (kevinnavarrolazcano): armadi degli attrezzi, gomme, caschi, monitor, cric; senza pareti, soffitto,
   // facciata, pavimento e macchie d'olio (il guscio del box con i colori della squadra è del gioco)
   garage: { src: '6b2a72503e4249d3a4cc25f86d206dac.bin', keep: /^(?!Ceiling|Wall_panel|Front_door|Floor_plane|Oil_stain|pCylinder[1-4]_)/, scale: 0.01, tex: 1024, ratio: 0.6 },
+  // paddock: motrice MAN TGX (DevPoly3D) e semirimorchio a tre assi (Artbor) dei camion delle squadre, colorati nel gioco
+  tractor: { src: '34ce748d9a4b4de7b035cfe5cb97f5d1.bin', keep: /./, join: true, size: [null, 3.9, null], ratio: 0.25, error: 0.01, sloppy: 0.3, tex: 512 },
+  trailer: { src: 'c40a3fb85f1c4d28a4c6c23710819c14.bin', keep: /./, join: true, size: [null, 4.0, null], ratio: 0.3, error: 0.003, tex: 512 },
+  // hospitality a due piani con vetrate (cn-entertainment), senza il piazzale, con le pareti chiare come le hospitality vere
+  hospitality: { src: '3f54b8d7a7064b0da523c49187efcf60.bin', keep: /./, dropMat: /^Paving$/, scale: 1, tex: 512, recolor: { Grey: [0.82, 0.83, 0.85, 1], DarkGrey: [0.62, 0.64, 0.67, 1], Black: [0.16, 0.17, 0.19, 1] } },
+  // torre ad impalcatura (Meka_Canon, Ringlock Mobile Tower) per le telecamere TV: due piani con scala, alta 5,7 m nel modello
+  scaffold: { src: '05e5604ed6884ba8afc4736d09c5daba.bin', keep: /./, ratio: 0.12, error: 0.004, tex: 256 },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -71,7 +78,11 @@ for (const [name, c] of Object.entries(CFG)) {
   if (ONLY.length && !ONLY.includes(name)) continue;
   const doc = await io.read(path.join(SRC, c.src));
   const root = doc.getRoot(), scene = root.listScenes()[0];
+  // le animazioni bloccano l'appiattimento dei nodi animati (porte, ruote): restano nella posa di riposo
+  for (const a of root.listAnimations()) a.dispose();
   await doc.transform(flatten());
+  // recolor: colore base nuovo per i materiali con quel nome
+  if (c.recolor) for (const m of root.listMaterials()) if (c.recolor[m.getName()]) m.setBaseColorFactor(c.recolor[m.getName()]);
   // via i nodi che non servono (con "first" si tiene solo il primo gruppo con quel nome: il pacchetto ne ha copie)
   let firstSeen = new Set();
   for (const n of root.listNodes()) {
@@ -87,6 +98,8 @@ for (const [name, c] of Object.entries(CFG)) {
     const xs = ms.map(n => getBounds(n).min[0]); const x0 = Math.max(...xs.filter(x => x < 1 && x > 0));
     for (const n of ms) if (Math.abs(getBounds(n).min[0] - x0) > 0.2) n.dispose();
   }
+  // una mesh usata da più nodi va copiata, altrimenti le si applica la posizione di ognuno (pezzi spostati)
+  { const seen = new Set(); for (const n of root.listNodes()) { const m = n.getMesh(); if (!m) continue; if (seen.has(m)) n.setMesh(m.clone()); else seen.add(m); } }
   for (const n of root.listNodes()) if (n.getMesh()) clearNodeTransform(n);
   // dropMat: via i pezzi con quel materiale (linee di contorno)
   if (c.dropMat) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) if (c.dropMat.test(p.getMaterial()?.getName() || '') || p.getMode() !== 4) p.dispose();

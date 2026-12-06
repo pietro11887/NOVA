@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { hasProp, propInstances } from './props.js?v=5acfb5ed';
-import { PIT, TRACK } from './trackData.js?v=329';
+import { hasProp, propInstances } from './props.js?v=a6329927';
+import { PIT, TRACK } from './trackData.js?v=330';
 
 // Corsia box: percorso parallelo al rettilineo, limitatore a 80 km/h, piazzole e pit stop.
 // In corsia la vettura è "guidata" lungo il percorso (come fanno molti giochi di F1),

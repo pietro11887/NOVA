@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // (solo quelli già usati dal gioco: gli altri file sono pronti in assets/props per i prossimi passi)
-export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon', 'stand', 'billboard', 'tvcam', 'house1', 'house2', 'house3', 'church', 'ledpanel'];
+export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon', 'stand', 'billboard', 'tvcam', 'house1', 'house2', 'house3', 'church', 'ledpanel', 'tractor', 'trailer', 'hospitality', 'scaffold'];
 const jobs = {}, T = {};
 
 export function loadProps(names = PROP_NAMES) {
@@ -50,6 +50,29 @@ export function propInstances(n, matrices, opts = {}) {
       const mat = opts.material || (opts.patch ? (o.userData.patched || (o.userData.patched = opts.patch(o.material.clone()))) : o.material);
       const im = new THREE.InstancedMesh(o.geometry, mat, part.length);
       part.forEach((M, k) => im.setMatrixAt(k, m.multiplyMatrices(M, o.matrixWorld)));
+      im.castShadow = opts.shadow !== false; im.receiveShadow = true;
+      im.computeBoundingSphere();
+      g.add(im);
+    });
+  }
+  return g;
+}
+
+// copie di un oggetto con un colore per copia (colori delle squadre, auto del parcheggio): list = [[matrice, colore], ...];
+// tint = materiali da colorare (per nome): diventano bianchi e prendono il colore della copia, gli altri restano com'erano
+export function propTinted(n, list, tint, opts = {}) {
+  const g = new THREE.Group(); g.name = 'props_' + n;
+  if (!T[n] || !list.length) return g;
+  const m = new THREE.Matrix4(), C = new THREE.Color(), mats = new Map();
+  const CH = opts.chunk || list.length;
+  for (let c0 = 0; c0 < list.length; c0 += CH) {
+    const part = list.slice(c0, c0 + CH);
+    T[n].traverse(o => {
+      if (!o.isMesh) return;
+      const t = tint.test(o.material.name || '');
+      if (t && !mats.has(o.material)) { const c = o.material.clone(); c.color.set(0xffffff); mats.set(o.material, c); }
+      const im = new THREE.InstancedMesh(o.geometry, t ? mats.get(o.material) : o.material, part.length);
+      part.forEach(([M, col], k) => { im.setMatrixAt(k, m.multiplyMatrices(M, o.matrixWorld)); if (t) im.setColorAt(k, C.set(col).multiplyScalar(opts.boost || 1)); });
       im.castShadow = opts.shadow !== false; im.receiveShadow = true;
       im.computeBoundingSphere();
       g.add(im);

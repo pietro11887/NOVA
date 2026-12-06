@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { PIT } from './trackData.js?v=329';
-import { hasProp, propInstances } from './props.js?v=5acfb5ed';
-import { TEAMS } from './f1Teams.js?v=329';
-import { IS_F1 } from './vehicle.js?v=329';
-import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=329';
+import { PIT } from './trackData.js?v=330';
+import { hasProp, propInstances, propTinted } from './props.js?v=a6329927';
+import { TEAMS } from './f1Teams.js?v=330';
+import { IS_F1 } from './vehicle.js?v=330';
+import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=330';
 
 // Corsia box come nei Gran Premi veri: un box per vettura (due affiancati per scuderia), con l'interno
 // arredato (gomme sotto le termocoperte, carrelli degli attrezzi, monitor dei tempi, banco, ala di scorta,
@@ -285,6 +285,7 @@ export function buildPitComplex(sc, track, opts) {
     }
   }
   // ---- paddock dietro i box: motorhome delle squadre, camion, bandiere
+  const padM = hasProp('tractor') && hasProp('trailer') && hasProp('hospitality') ? { tractor: [], trailer: [], hospitality: [] } : null;
   if (opts.paddock !== false) {
     const done = new Set();
     for (let k = 0; k < N_BOXES; k += 2) {
@@ -302,6 +303,20 @@ export function buildPitComplex(sc, track, opts) {
       const P = (x, z) => [cx + lx * x - fx * z, cz + lz * x - fz * z];
       const add = (geo, m, x, h, z, sx, sy, sz, color, dry = 0) => { const [wx, wz] = P(x, z); M.add(geo, m, wx, yy + h, wz, ry + dry, sx, sy, sz, 0, 0, color); };
       const L = gap * 2 - 3;
+      if (padM) {
+        // hospitality a vetri e camion veri (modelli 3D) con i colori della squadra
+        const mk = (x, z, r, sx = 1, sy = 1, sz = 1) => { const [wx, wz] = P(x, z); return new THREE.Matrix4().compose(new THREE.Vector3(wx, yy - 0.05, wz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), new THREE.Vector3(sx, sy, sz)); };
+        padM.hospitality.push([mk(0, 0, ry + Math.PI / 2, 9 / 13.1, 0.72, L / 21), T.c1]);
+        if (!low) {
+          // camion dietro la hospitality, parallelo alla pista (motrice da un lato, rimorchio lungo l'edificio)
+          padM.trailer.push([mk(2.5, 8.6, ry + Math.PI / 2), T.c1]);
+          padM.tractor.push([mk(2.5 - 7.65, 8.6, ry - Math.PI / 2), T.c1 === 0xf2f2f2 ? 0x2b2d33 : T.c1]);
+        }
+        const [sx3, sz3] = P(0, -4.75);
+        plane(signTex(T), Math.min(L * 0.6, 11), Math.min(L * 0.6, 11) * 0.22, sx3, yy + 5.6, sz3, ry);
+        { const [ox, oz] = P(0, 3); if (sc.occupied) sc.occupied.push([ox, oz, L * 0.8]); }
+        continue;
+      }
       add(B, mat, 0, 2.2, 0, L, 4.4, 9, 0xf3f4f6);                       // motorhome a due piani
       add(B, glass, 0, 5.6, 0.4, L - 1, 2.4, 8.2, 0x2e3e52);
       add(B, mat, 0, 1.2, -4.53, L, 1.1, 0.05, T.c1);                    // fascia con i colori
@@ -325,6 +340,7 @@ export function buildPitComplex(sc, track, opts) {
   }
   M.flush(g, opts.mergeFn);
   if (garageM.length) g.add(propInstances('garage', garageM));
+  if (padM) { g.add(propTinted('hospitality', padM.hospitality, /^White$/)); g.add(propTinted('trailer', padM.trailer, /^TRAILER/, { boost: 1.9 })); g.add(propTinted('tractor', padM.tractor, /^Grey$/)); }
   for (const m of texMeshes) g.add(m);
   sc.group.add(g);
 }

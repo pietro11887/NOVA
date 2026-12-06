@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { SPEC } from './vehicle.js?v=329';
-import { carbon } from './textures.js?v=329';
+import { SPEC } from './vehicle.js?v=330';
+import { carbon } from './textures.js?v=330';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Modello low-poly di vettura GT. Muso verso +X, destra verso +Z, origine nel baricentro

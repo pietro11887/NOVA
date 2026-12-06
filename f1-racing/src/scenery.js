@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=329';
+import { buildPitComplex } from './pitComplex.js?v=330';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=329';
-import { sponsorAt, TRACK } from './trackData.js?v=329';
+import * as tex from './textures.js?v=330';
+import { sponsorAt, TRACK } from './trackData.js?v=330';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=329';
-import { hasProp, propClone, propInstances, propBox } from './props.js?v=5acfb5ed';
+import { buildTrees } from './trees.js?v=330';
+import { hasProp, propClone, propInstances, propBox, propTinted } from './props.js?v=a6329927';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -1115,6 +1115,7 @@ export class Scenery {
     const teams = [0xff8a1c, 0xd8231f, 0x2a62c9, 0x1f9a4a, 0xf5c518, 0x6a2cd8, 0x111111, 0xf2f2f2, 0x27c3ea, 0xe0457b];
     const trailer = new THREE.BoxGeometry(13, 3.8, 2.6), cab = new THREE.BoxGeometry(2.6, 3.2, 2.5);
     const tent = new THREE.ConeGeometry(5.5, 4, 4), tentBase = new THREE.BoxGeometry(7.6, 2.6, 7.6);
+    const truckM = hasProp('tractor') && hasProp('trailer') && hasProp('hospitality') ? { tractor: [], trailer: [], hospitality: [] } : null;
     for (let k = 0; k < 14; k++) {
       const ss = -30 + k * 19;
       const f = this.frame(Math.round(ss / st), -1, 26);
@@ -1122,13 +1123,25 @@ export class Scenery {
       const dx = Math.sin(f.ry), dz = Math.cos(f.ry);   // verso la pista
       // camion parallelo alla pista, rivolto verso il box
       const tx = Math.cos(f.ry), tz = -Math.sin(f.ry);
+      const hx = f.x - dx * 14, hz = f.z - dz * 14;
+      if (truckM) {
+        // semirimorchio con la motrice davanti (modelli veri), colori della squadra; dietro la hospitality a vetri
+        truckM.trailer.push([mat4(f.x, f.y, f.z, f.ry + Math.PI / 2), team]);
+        truckM.tractor.push([mat4(f.x - tx * 7.6, f.y, f.z - tz * 7.6, f.ry - Math.PI / 2), team === 0xf2f2f2 ? 0x2b2d33 : team]);
+        truckM.hospitality.push([mat4(hx, f.y - 0.05, hz, f.ry + Math.PI / 2, 0.69, 0.72, 0.72), team]);
+        continue;
+      }
       this.batch.add(trailer, this.colored, mat4(f.x, f.y + 2.2, f.z, f.ry), team);
       this.batch.add(cab, this.colored, mat4(f.x + tx * 7.8, f.y + 1.9, f.z + tz * 7.8, f.ry), team === 0xf2f2f2 ? 0x2b2d33 : 0xf2f2f2);
       this.batch.add(new THREE.BoxGeometry(12.8, 0.25, 2.2), this.colored, mat4(f.x + dx * 2.4, f.y + 3.3, f.z + dz * 2.4, f.ry), 0xf2f2f2);
       // tende hospitality dietro
-      const hx = f.x - dx * 14, hz = f.z - dz * 14;
       this.batch.add(tentBase, this.colored, mat4(hx, f.y + 1.3, hz, f.ry), 0xf4f4f2);
       this.batch.add(tent, this.colored, mat4(hx, f.y + 4.6, hz, f.ry + Math.PI / 4), k % 3 ? 0xf8f8f8 : team);
+    }
+    if (truckM) {
+      this.group.add(propTinted('trailer', truckM.trailer, /^TRAILER/, { boost: 1.9 }));
+      this.group.add(propTinted('tractor', truckM.tractor, /^Grey$/));
+      this.group.add(propTinted('hospitality', truckM.hospitality, /^White$/));
     }
     // parcheggio del pubblico
     const nCars = this.low ? 120 : this.ultra ? 420 : 260;
@@ -1154,7 +1167,7 @@ export class Scenery {
   trackside() {
     const n = this.track.count, st = this.track.step, S = this.track.samples, r = rand(23);
     const hut = new THREE.BoxGeometry(2.4, 2.6, 2.2), hutRoof = new THREE.BoxGeometry(2.9, 0.25, 2.7);
-    const huts = [], legs = [], towerCams = [];
+    const huts = [], legs = [], towerCams = [], towers = [];
     let side = 1;
     for (let i = 0; i < n; i += Math.round(190 / st)) {
       side = -side;
@@ -1177,6 +1190,13 @@ export class Scenery {
       const sd = S[i].curv > 0 ? -1 : 1;   // all'interno della curva
       const f = this.frame(i, sd, 6);
       if (!this.free(f.x, f.z, 3)) continue;
+      // torre ad impalcatura vera (modello 3D, due piani con la scala): la telecamera sul piano in alto
+      if (hasProp('scaffold')) {
+        towers.push(mat4(f.x, f.y, f.z, f.ry, 1.6, 1.6, 1.6));
+        if (hasProp('tvcam')) towerCams.push(mat4(f.x, f.y + 4.5 * 1.6 + 0.1, f.z, f.ry + Math.PI));
+        this.occupied.push([f.x, f.z, 4]);
+        continue;
+      }
       // gambe: tralicci d'alluminio veri (modello 3D), quattro moduli da 2,5 m l'uno sull'altro
       if (hasProp('truss')) for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let y = 0; y < 9; y += 2.5) legs.push(mat4(f.x + ax * 1.2 + 0.29, f.y + y + 1.25, f.z + az * 1.2, 0, 1, 1, 1, 0, Math.PI / 2));
       else for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.batch.add(leg, this.colored, mat4(f.x + ax * 1.2, f.y + 4.5, f.z + az * 1.2), 0x9aa3ae);
@@ -1188,6 +1208,7 @@ export class Scenery {
     }
     if (huts.length) this.group.add(propInstances('cabin', huts));
     if (legs.length) this.group.add(propInstances('truss', legs));
+    if (towers.length) this.group.add(propInstances('scaffold', towers));
     if (towerCams.length) this.group.add(propInstances('tvcam', towerCams));
     void r;
   }
