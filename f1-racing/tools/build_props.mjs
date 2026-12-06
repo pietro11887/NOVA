@@ -27,6 +27,8 @@ const CFG = {
   brake150: { src: PACK, keep: /^brake_tablet_150_/, tex: 256 },
   brake200: { src: PACK, keep: /^brake_tablet_200_/, tex: 256 },
   tecpro: { src: '03701e54c27b418e9e1dfda73d69dc76.bin', keep: /./, ratio: 0.35, tex: 1024 },
+  // rete metallica con pali e staffe (Polygons_Oh_My): 14,2 m × 6 m, la rete è un piano con la trasparenza
+  fence: { src: 'f7d34687536a45108fac3bf1a1055ee2.bin', keep: /./, ratio: 0.3, error: 0.004, tex: 1024 },
   // traliccio quadrato (akerStudio): un modulo lungo 2,5 m, sezione 0,58 m (portale delle luci di partenza)
   truss: { src: 'f43719b6267645a587a9d3959b5f2d2b.bin', keep: /./, scale: 0.02, ratio: 0.12, error: 0.004, tex: 256 },
   // arredo del box (kevinnavarrolazcano): armadi degli attrezzi, gomme, caschi, monitor, cric; senza pareti, soffitto,

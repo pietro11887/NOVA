@@ -384,3 +384,6 @@ Preparati con `tools/build_props.mjs`: solo i pezzi che servono, in metri, polig
 - **TECPRO Barriers** — autore: [DylanJade3D](https://sketchfab.com/DylanJade3D) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   Fonte: https://sketchfab.com/3d-models/tecpro-barriers-03701e54c27b418e9e1dfda73d69dc76
   File `tecpro.glb`.
+- **Chain Link Fence Low Poly Version** — autore: [Polygons_Oh_My](https://sketchfab.com/Polygons_Oh_My) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  Fonte: https://sketchfab.com/3d-models/chain-link-fence-low-poly-version-f7d34687536a45108fac3bf1a1055ee2
+  File `fence.glb` (reti di protezione lungo la pista, a pannelli che seguono il muro).

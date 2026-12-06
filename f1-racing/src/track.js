@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=324';
-import * as tex from './textures.js?v=324';
+import { hasProp, propInstances } from './props.js?v=56afb0b5';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=325';
+import * as tex from './textures.js?v=325';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 
@@ -916,14 +917,45 @@ export class Track {
     const fine = this.quality !== 'low' && !TRACK.model;
     // rete fine: semitrasparente (da lontano diventa un velo grigio, come quella vera)
     const fenceMat = new THREE.MeshStandardMaterial({ map: fenceT, transparent: true, alphaTest: fine ? 0.02 : 0.25, depthWrite: !fine, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 });
-    if (!TRACK.armco) grp.add(make(1.05, 4.2, fenceMat, 3, s => !shared(s), 0.6));
+    // rete vera (modello 3D: pali, staffe e maglia) a pannelli che seguono la linea del muro; con la
+    // grafica bassa resta la rete dipinta
+    const fenceModel = fine && hasProp('fence');
+    const fencePanels = (mask, extrude, base, sy, pitWall = false) => {
+      const M = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      let run = [];
+      const flushRun = () => {
+        if (run.length > 1) {
+          // pannelli da ~7 m lungo la linea (l'ultimo si allunga o si accorcia per finire giusto)
+          const cum = [0]; for (let k = 1; k < run.length; k++) cum.push(cum[k - 1] + Math.hypot(run[k][0] - run[k - 1][0], run[k][2] - run[k - 1][2]));
+          const L = cum[cum.length - 1], np = Math.max(1, Math.round(L / 7)), at = d => { let k = 1; while (k < cum.length - 1 && cum[k] < d) k++; const t = (d - cum[k - 1]) / ((cum[k] - cum[k - 1]) || 1), a = run[k - 1], b = run[k]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+          for (let k = 0; k < np; k++) {
+            const A = at(L * k / np), B = at(L * (k + 1) / np), len = Math.hypot(B[0] - A[0], B[2] - A[2]);
+            if (len < 0.5) continue;
+            q.setFromAxisAngle(up, -Math.atan2(B[2] - A[2], B[0] - A[0]));
+            M.push(new THREE.Matrix4().compose(new THREE.Vector3((A[0] + B[0]) / 2, Math.min(A[1], B[1]) + base, (A[2] + B[2]) / 2), q, new THREE.Vector3(len / 14.24, sy, 1)));
+          }
+        }
+        run = [];
+      };
+      for (let ii = 0; ii <= n; ii++) {
+        const s = S[ii % n];
+        if ((mask && !mask(s)) || (!pitWall && (side > 0 ? s.openL : s.openR)) || (!pitWall && boxOpen(s))) { flushRun(); continue; }
+        const w = (pitWall ? (side > 0 ? s.wallL : s.wallR) : (side > 0 ? s.wallLVis ?? s.wallL : s.wallRVis ?? s.wallR)) + extrude;
+        run.push([s.x + s.nx * w * side, s.y + bankAt(s, side * 99), s.z + s.nz * w * side]);
+      }
+      flushRun();
+      return propInstances('fence', M);
+    };
+    if (!TRACK.armco && fenceModel) grp.add(fencePanels(s => !shared(s), 0.6, 1.05, 0.58));
+    else if (!TRACK.armco) grp.add(make(1.05, 4.2, fenceMat, 3, s => !shared(s), 0.6));
     else if (!this.highway) grp.add(make(0.78, 3.2, fenceMat, 3, s => !shared(s) && Math.floor(s.s / 250) % 3 === 0, 0.6));      // reti solo nei punti per il pubblico (non in autostrada)
     // muretto box tra pista e corsia box (dal lato dei box)
     if (side === (TRACK.pit.side || -1)) {
       const pwT = TRACK.pitWallBrand ? tex.sponsorWall(TRACK.pitWallBrand) : null;
       const pitWallMat = pwT ? new THREE.MeshStandardMaterial({ map: pwT, roughness: 0.6, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.8, side: THREE.DoubleSide });
       grp.add(make(-1.5, 1.0, pitWallMat, pwT ? 6 : 4, s => s.pitWall, 0, true));
-      grp.add(make(1.0, 2.6, fenceMat, 3, s => s.pitWall, 0, true));
+      if (fenceModel) grp.add(fencePanels(s => s.pitWall, 0, 1.0, 0.3, true));
+      else grp.add(make(1.0, 2.6, fenceMat, 3, s => s.pitWall, 0, true));
     }
     return grp;
   }

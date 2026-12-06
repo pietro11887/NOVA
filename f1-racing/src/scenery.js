@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=324';
+import { buildPitComplex } from './pitComplex.js?v=325';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=324';
-import { sponsorAt } from './trackData.js?v=324';
+import * as tex from './textures.js?v=325';
+import { sponsorAt } from './trackData.js?v=325';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=324';
-import { hasProp, propClone, propInstances, propBox } from './props.js?v=b70df1dc';
+import { buildTrees } from './trees.js?v=325';
+import { hasProp, propClone, propInstances, propBox } from './props.js?v=56afb0b5';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -791,7 +791,7 @@ export class Scenery {
     const bx = propBox('startlights'), ph = bx.max.y - bx.min.y;
     for (const dz of [-1.15, 1.15]) {
       const p = propClone('startlights');
-      p.rotation.y = -Math.PI / 2; p.position.set(-0.45, H - ph - 0.15, zc + dz);
+      p.rotation.y = -Math.PI / 2; p.position.set(-0.45, H - ph - 0.15, dz);   // sopra il centro della pista
       // vetri delle luci: si accendono a colonne (coordinate del pannello: x -0,97..0,97, file in basso y < 0,75)
       const u = { uOn: { value: 0 } };
       p.traverse(o => {
@@ -814,10 +814,10 @@ export class Scenery {
     }
     // cartello dello sponsor sulla trave (due facce)
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: this.brand?.gantryBrand ? tex.brandBoard(tex.BRANDS[this.brand.gantryBrand]) : tex.sponsor(this.brand?.gantry || 'NOVA GP', '#ffffff', this.brand?.gantryBg || ['#4b2fd6', '#b43adf']), roughness: 0.5 }));
-    sign.position.set(-0.32, H + W + 0.85, zc); sign.rotation.y = -Math.PI / 2; g.add(sign);
+    sign.position.set(-0.32, H + W + 0.85, 0); sign.rotation.y = -Math.PI / 2; g.add(sign);
     const sign2 = sign.clone(); sign2.position.x = 0.32; sign2.rotation.y = Math.PI / 2; g.add(sign2);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.7, 9.1), new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.6, metalness: 0.4 }));
-    back.position.set(0, H + W + 0.85, zc); g.add(back);
+    back.position.set(0, H + W + 0.85, 0); g.add(back);
     g.position.set(s.x, s.y, s.z);
     g.rotation.y = -Math.atan2(s.tz, s.tx);
     this.group.add(g);

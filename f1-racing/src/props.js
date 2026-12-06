@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // (solo quelli già usati dal gioco: gli altri file sono pronti in assets/props per i prossimi passi)
-export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage'];
+export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence'];
 const jobs = {}, T = {};
 
 export function loadProps(names = PROP_NAMES) {
@@ -15,7 +15,13 @@ export function loadProps(names = PROP_NAMES) {
     .then(g => {
       const s = g.scene;
       s.updateMatrixWorld(true);
-      s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      s.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        // trasparenze (maglia delle reti): ritaglio invece della fusione, niente problemi di ordine tra le copie
+        const m = o.material;
+        if (m.transparent && m.map) { m.transparent = false; m.alphaTest = 0.4; m.depthWrite = true; m.side = THREE.DoubleSide; }
+      });
       s.userData.box = new THREE.Box3().setFromObject(s);
       T[n] = s; return s;
     })
