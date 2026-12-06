@@ -31,6 +31,7 @@ function tex(c: HTMLCanvasElement, srgb = true, repeat = true) {
 function loadImage(url: string) {
   return new Promise<HTMLImageElement | null>((res) => {
     const im = new Image();
+    im.crossOrigin = 'anonymous';   // i file grandi arrivano da un altro dominio (es. raw.githack -> GitHub)
     im.onload = () => res(im);
     im.onerror = () => res(null);
     im.src = url;
