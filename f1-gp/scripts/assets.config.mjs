@@ -23,12 +23,12 @@ export const PROPS = [
   { id: 'helmet', uid: '6f8b2128689f4dbfaed289eb5dd4b911', query: 'F1 helmet', size: { height: 0.3 }, tris: 20000 },
   { id: 'driver', uid: 'a8503189a20a441893b66e4c57d3231b', query: 'race car driver', size: { height: 1.78 }, tris: 12000 },
   { id: 'startlights', uid: '4f3bd911404a4952bedc5c9aa5f5d9e3', query: 'race track starting lights', size: { width: 3.2 }, tris: 8000 },
-  { id: 'tecpro', uid: '03701e54c27b418e9e1dfda73d69dc76', query: 'tecpro barrier', size: { height: 1.0 }, tris: 12000 },
-  { id: 'tyrestack', uid: '65cc7bcf581646a3bc42cf31d0580bcb', query: 'racetrack tire stack', size: { height: 1.0 }, tris: 2000 },
-  { id: 'concretebarrier', uid: '96f1e7a248a44137b5943c0fb57c36a8', query: 'concrete barrier', size: { height: 0.9 }, tris: 6000 },
+  { id: 'tecpro', uid: '03701e54c27b418e9e1dfda73d69dc76', query: 'tecpro barrier', size: { height: 1.0 }, tris: 700 },
+  { id: 'tyrestack', uid: '65cc7bcf581646a3bc42cf31d0580bcb', query: 'racetrack tire stack', size: { height: 1.0 }, tris: 900 },
+  { id: 'concretebarrier', uid: '96f1e7a248a44137b5943c0fb57c36a8', query: 'concrete barrier', size: { height: 0.9 }, tris: 400 },
   { id: 'grandstand', uid: '6bbe4c85d2a4489dbe5918831be5d886', query: 'stadium seats bleachers', size: { width: 20 }, tris: 6000 },
   { id: 'billboard', uid: '33c164cf9e4346d1b48eb0c49cb2643f', query: 'metal billboard advertising', size: { width: 6 }, tris: 3000 },
-  { id: 'cone', uid: '55c4cb3cb6384759808460587a731185', query: 'traffic cone', size: { height: 0.7 }, tris: 1500 },
+  { id: 'cone', uid: '55c4cb3cb6384759808460587a731185', query: 'traffic cone', size: { height: 0.7 }, tris: 300 },
   { id: 'trees', uid: '6fad6d1b2d7e4b2187ea6e6a721606ff', query: 'low poly trees', size: null, tris: 30000 },
 ];
 
@@ -45,7 +45,7 @@ export const TEXTURES = [
 // Loghi: pagine di Wikipedia (inglese) da cui prendere il file con "logo" nel nome, oppure ricerca su Commons
 export const LOGOS = [
   { id: 'f1', file: 'File:F1.svg', pages: ['Formula One'], match: /F1.*logo|Formula.?1.*logo/i },
-  { id: 'mclaren', pages: ['McLaren Formula 1 Team'] },
+  { id: 'mclaren', file: 'File:McLaren Racing logo.svg', pages: ['McLaren Formula 1 Team'], match: /mclaren/i },
   { id: 'ferrari', pages: ['Scuderia Ferrari'] },
   { id: 'redbull', pages: ['Red Bull Racing'] },
   { id: 'mercedes', pages: ['Mercedes-AMG Petronas F1 Team'] },

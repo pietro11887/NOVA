@@ -189,6 +189,20 @@ export function buildTrackMesh(track: Track, opts: TrackVisualOptions = {}) {
   return { root, materials: { asphaltMat, grassMat, gravelMat, runoffMat, kerbMat, wallMat } };
 }
 
+/** Quota del terreno visibile: quote reali raccordate alla pista vicino alle barriere. */
+export function terrainY(track: Track, x: number, z: number, hint = { i: -1 }) {
+  const pr = track.project(x, z, hint.i);
+  hint.i = pr.i;
+  const s = pr.sample;
+  const wall = (pr.d > 0 ? s.wallL : s.wallR);
+  const dist = Math.abs(pr.d) - wall;
+  const th = track.terrainHeight(x, z) ?? pr.y;
+  const near = pr.y - 0.25;
+  const t = Math.max(0, Math.min(1, (dist - 4) / 70));
+  const y = near + (th - 0.6 - near) * t * t * (3 - 2 * t);
+  return Math.min(y, dist < 6 ? pr.y - 0.12 : y);
+}
+
 /** Terreno: griglia di quote reali, abbassata sotto la pista e le vie di fuga */
 export function buildTerrain(track: Track, size = 4200, res = 200) {
   const b = track.bounds();
@@ -196,19 +210,10 @@ export function buildTerrain(track: Track, size = 4200, res = 200) {
   const geo = new THREE.PlaneGeometry(size, size, res, res);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
-  let hint = -1;
+  const hint = { i: -1 };
   for (let k = 0; k < pos.count; k++) {
     const x = pos.getX(k) + cx, z = pos.getZ(k) + cz;
-    const pr = track.project(x, z, hint);
-    hint = pr.i;
-    const s = pr.sample;
-    const wall = (pr.d > 0 ? s.wallL : s.wallR);
-    const dist = Math.abs(pr.d) - wall;
-    const th = track.terrainHeight(x, z) ?? pr.y;
-    const near = pr.y - 0.25;
-    const t = Math.max(0, Math.min(1, (dist - 4) / 70));
-    const y = near + (th - 0.6 - near) * t * t * (3 - 2 * t);
-    pos.setXYZ(k, x, Math.min(y, dist < 6 ? pr.y - 0.12 : y), z);
+    pos.setXYZ(k, x, terrainY(track, x, z, hint), z);
   }
   geo.computeVertexNormals();
   const G = TX.grass();
@@ -242,4 +247,57 @@ export async function applyPBRTextures(
     if (rough) { t.mat.roughnessMap = rough; t.mat.roughness = 1; }
     t.mat.needsUpdate = true;
   }));
+}
+
+let macroTex: THREE.Texture | null = null;
+function macroNoise() {
+  if (macroTex) return macroTex;
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d')!;
+  const img = x.createImageData(S, S);
+  // rumore a valori morbido, periodico, due ottave diverse nei canali R e G
+  const oct = (cells: number, seed: number) => {
+    const g: number[] = [];
+    let sd = seed;
+    for (let i = 0; i < cells * cells; i++) { sd = (sd * 16807) % 2147483647; g.push(sd / 2147483647); }
+    return (u: number, v: number) => {
+      const X = u * cells, Y = v * cells, xi = Math.floor(X), yi = Math.floor(Y);
+      let fx = X - xi, fy = Y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      const at = (a: number, b: number) => g[((b % cells) * cells) + (a % cells)];
+      return (at(xi, yi) * (1 - fx) + at(xi + 1, yi) * fx) * (1 - fy) + (at(xi, yi + 1) * (1 - fx) + at(xi + 1, yi + 1) * fx) * fy;
+    };
+  };
+  const a = oct(8, 11), a2 = oct(16, 5), b = oct(32, 7);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = i / S, v = j / S, k = (j * S + i) * 4;
+    img.data[k] = (a(u, v) * 0.65 + a2(u, v) * 0.35) * 255;
+    img.data[k + 1] = b(u, v) * 255;
+    img.data[k + 2] = 0; img.data[k + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  macroTex = new THREE.CanvasTexture(c);
+  macroTex.wrapS = macroTex.wrapT = THREE.RepeatWrapping;
+  macroTex.colorSpace = THREE.NoColorSpace;
+  return macroTex;
+}
+
+/** variazione di colore a grande scala (rompe la ripetizione della texture: erba più secca o più scura) */
+export function addMacroVariation(mat: THREE.MeshStandardMaterial, dry = 0.5) {
+  const tex = macroNoise();
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.macroNoise = { value: tex };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMacroPos;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvMacroPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vMacroPos;\nuniform sampler2D macroNoise;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float mn1 = texture2D(macroNoise, vMacroPos.xz / 160.0).r;
+        float mn2 = texture2D(macroNoise, vMacroPos.xz / 23.0).g;
+        diffuseColor.rgb *= mix(0.78, 1.16, mn1) * mix(0.9, 1.08, mn2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.04, 0.62), smoothstep(0.55, 0.85, mn1) * ${dry.toFixed(2)});`);
+  };
+  mat.customProgramCacheKey = () => 'macro' + dry;
+  mat.needsUpdate = true;
 }

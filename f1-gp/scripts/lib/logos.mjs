@@ -29,7 +29,7 @@ export async function fetchLogo(spec, outDir) {
   if (spec.file) { found = await fileUrl('commons.wikimedia.org', spec.file); if (found) found.title = spec.file; }
   for (const page of found ? [] : spec.pages ?? []) {
     const d = await wiki('en.wikipedia.org', { action: 'query', titles: page, prop: 'images', imlimit: '200', redirects: '1' });
-    const imgs = (d.query?.pages?.[0]?.images ?? []).map((i) => i.title).filter((t) => /logo/i.test(t) && !/commons-logo|wiki|flag|icon|symbol|edit|question|indycar|arrow|formula.?e\b|extreme/i.test(t));
+    const imgs = (d.query?.pages?.[0]?.images ?? []).map((i) => i.title).filter((t) => /logo/i.test(t) && !/commons-logo|wiki|flag|icon|symbol|edit|question|indycar|arrow|bruce|kiwi|formula.?e\b|extreme/i.test(t));
     const re = spec.match ?? /./;
     const pick = imgs.filter((t) => re.test(t)).sort((a, b) => Number(/20(2[5-6])/.test(b)) - Number(/20(2[5-6])/.test(a)) || Number(/\.svg$/i.test(b)) - Number(/\.svg$/i.test(a)))[0];
     if (pick) { found = await fileUrl('en.wikipedia.org', pick); if (found) { found.title = pick; break; } }

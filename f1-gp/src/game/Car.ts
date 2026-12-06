@@ -43,6 +43,10 @@ export class Car {
     v.body.position.y = -sq;
     v.wheels.forEach((w) => (w.rotation.x = this.phys.wheelRot));
     v.steer.forEach((s) => (s.rotation.y = this.phys.steerAngle * 1.6));
+    if (v.rearLight) {
+      const harvesting = this.phys.controls.throttle < 0.05 && this.phys.speed > 15;
+      (v.rearLight.material as THREE.MeshStandardMaterial).emissiveIntensity = harvesting ? (Math.floor(performance.now() / 125) % 2 ? 7 : 0.2) : 0.3;
+    }
     if (v.drsFlap) v.drsFlap.rotation.x += ((this.phys.drsOpen ? -0.55 : 0) - v.drsFlap.rotation.x) * Math.min(1, dt * 14);
   }
 

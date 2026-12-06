@@ -40,17 +40,17 @@ File generato da `npm run fetch-assets`. Gli asset sono usati in un progetto pri
 - **Race Track Props: Starting Lights** — di [formula models maker](https://sketchfab.com/damianrovra379) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/race-track-props-starting-lights-4f3bd911404a4952bedc5c9aa5f5d9e3)
   File: `models/props/startlights.glb` · Modifiche: scala reale, 2418 triangoli, texture WebP
 - **TECPRO Barriers** — di [Dylan Jade](https://sketchfab.com/DylanJade3D) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/tecpro-barriers-03701e54c27b418e9e1dfda73d69dc76)
-  File: `models/props/tecpro.glb` · Modifiche: scala reale, 11976 triangoli, texture WebP
+  File: `models/props/tecpro.glb` · Modifiche: scala reale, 864 triangoli, texture WebP
 - **Racetrack tire stack standard (v2)** — di [mira9](https://sketchfab.com/mira9) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/racetrack-tire-stack-standard-v2-65cc7bcf581646a3bc42cf31d0580bcb)
-  File: `models/props/tyrestack.glb` · Modifiche: scala reale, 960 triangoli, texture WebP
+  File: `models/props/tyrestack.glb` · Modifiche: scala reale, 900 triangoli, texture WebP
 - **Concrete Barriers** — di [Arsen Ismailov](https://sketchfab.com/fdgasd7) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/concrete-barriers-96f1e7a248a44137b5943c0fb57c36a8)
-  File: `models/props/concretebarrier.glb` · Modifiche: scala reale, 5478 triangoli, texture WebP
+  File: `models/props/concretebarrier.glb` · Modifiche: scala reale, 618 triangoli, texture WebP
 - **Low poly stadium/sports arena seats** — di [anDDDres](https://sketchfab.com/anDDDres) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/low-poly-stadiumsports-arena-seats-6bbe4c85d2a4489dbe5918831be5d886)
   File: `models/props/grandstand.glb` · Modifiche: scala reale, 3876 triangoli, texture WebP
 - **Metal Billboard Advertising Single Sided [Free]** — di [JoTrain The Aussie 🇦🇺](https://sketchfab.com/Jotrain) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/metal-billboard-advertising-single-sided-free-33c164cf9e4346d1b48eb0c49cb2643f)
   File: `models/props/billboard.glb` · Modifiche: scala reale, 553 triangoli, texture WebP
 - **Traffic cones** — di [BlackMike](https://sketchfab.com/BlackMike) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/traffic-cones-55c4cb3cb6384759808460587a731185)
-  File: `models/props/cone.glb` · Modifiche: scala reale, 910 triangoli, texture WebP
+  File: `models/props/cone.glb` · Modifiche: scala reale, 298 triangoli, texture WebP
 - **Trees (low-Poly, 4k Tris / Tree)** — di [Sereib](https://sketchfab.com/Sereib) · [CC Attribution](http://creativecommons.org/licenses/by/4.0/) · [fonte](https://sketchfab.com/3d-models/trees-low-poly-4k-tris-tree-6fad6d1b2d7e4b2187ea6e6a721606ff)
   File: `models/props/trees.glb` · Modifiche: scala reale, 9300 triangoli, texture WebP
 
@@ -102,6 +102,18 @@ File generato da `npm run fetch-assets`. Gli asset sono usati in un progetto pri
   File: `logos/salesforce.png`
 - **File:Tag Heuer-logo.jpg** · Public domain · [fonte](https://commons.wikimedia.org/wiki/File:Tag_Heuer-logo.jpg)
   File: `logos/tagheuer.png`
+- **File:F1.svg** · Public domain · [fonte](https://commons.wikimedia.org/wiki/File:F1.svg)
+  File: `logos/f1.png`
+- **File:Red Bull Racing Logo 2026.svg** · Fair use · [fonte](https://en.wikipedia.org/wiki/File:Red_Bull_Racing_Logo_2026.svg)
+  File: `logos/redbull.png`
+- **File:Williams F1 Team 2026 Logo-1.webp** · Public domain · [fonte](https://commons.wikimedia.org/wiki/File:Williams_F1_Team_2026_Logo-1.webp)
+  File: `logos/williams.png`
+- **File:Heineken logo (1).png** · Public domain · [fonte](https://commons.wikimedia.org/wiki/File:Heineken_logo_(1).png)
+  File: `logos/heineken.png`
+- **File:Amazon Web Services Logo.svg** · Apache License 2.0 · [fonte](https://commons.wikimedia.org/wiki/File:Amazon_Web_Services_Logo.svg)
+  File: `logos/aws.png`
+- **File:Qatar Airways logo.svg** · Public domain · [fonte](https://commons.wikimedia.org/wiki/File:Qatar_Airways_logo.svg)
+  File: `logos/qatarairways.png`
 
 ## Circuito
 

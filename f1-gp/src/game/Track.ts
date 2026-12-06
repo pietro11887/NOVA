@@ -259,6 +259,11 @@ export class Track {
     return { x: f.x + f.nx * d, y: f.y, z: f.z + f.nz * d, heading: f.heading, i: f.i };
   }
 
+  /** casella di partenza k (0 = pole): due file sfalsate di 8 m dietro la linea del via */
+  gridSlot(k: number) {
+    return { s: this.wrapS(-10 - k * 8), d: (k % 2 === 0 ? -1 : 1) * 2.4 };
+  }
+
   /** distanza in avanti da a a b lungo il giro */
   ahead(a: number, b: number) { return this.wrapS(b - a); }
 

@@ -37,7 +37,9 @@ const out = {
   pitSide: d.pitSide,
   grid: d.grid,
   trees: d.trees.map(([x, z]) => [r1(x), r1(z)]),
-  forest: d.forest.map(([x, z]) => [r1(x), r1(z)]),
+  forest: d.forest.map((poly) => poly.map(([x, z]) => [r1(x), r1(z)])),   // poligoni delle aree boschive
+  water: (d.water ?? []).map((poly) => poly.map(([x, z]) => [r1(x), r1(z)])),
+  roads: (d.roads ?? []).map((r) => ({ w: r.w, p: r.p.map(([x, z]) => [r1(x), r1(z)]) })),
   buildings,
 };
 const file = `src/data/tracks/${id}.json`;

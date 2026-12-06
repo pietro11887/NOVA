@@ -12,7 +12,9 @@ export interface TrackGeometry {
   pitSide?: number;
   grid?: { x0: number; z0: number; step: number; nx: number; nz: number; h: number[] };
   trees?: [number, number][];
-  forest?: [number, number][];
+  forest?: [number, number][][];          // poligoni delle aree boschive
+  water?: [number, number][][];
+  roads?: { w: number; p: [number, number][] }[];
   buildings?: { k: string; h: number; n?: string; p: [number, number][] }[];
 }
 

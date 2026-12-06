@@ -3,7 +3,7 @@ import { Track } from './Track';
 import { Car } from './Car';
 import { Input } from './Input';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
-import { buildTrackMesh, buildTerrain, applyPBRTextures } from '../render/TrackMesh';
+import { buildTrackMesh, buildTerrain, applyPBRTextures, addMacroVariation } from '../render/TrackMesh';
 import { RacingLine } from '../ai/RacingLine';
 import { AIDriver } from '../ai/AIDriver';
 import { createCarVisual } from '../render/CarVisual';
@@ -12,6 +12,10 @@ import { CameraRig, CAMERA_NAMES } from '../render/CameraRig';
 import { Environment } from '../render/Environment';
 import { createRenderer, PRESETS, type Quality } from '../render/Renderer';
 import { Hud, type HudState } from '../ui/Hud';
+import { PostFX } from '../render/PostFX';
+import { Vegetation } from '../render/Vegetation';
+import { Scenery } from '../render/Scenery';
+import { Effects } from '../render/Effects';
 import type { Team } from '../data/teams';
 import type { Driver } from '../data/drivers';
 import type { TrackMeta } from '../data/tracks';
@@ -39,6 +43,10 @@ export class Game {
   autopilot: AIDriver | null = null;
   env!: Environment;
   hud!: Hud;
+  post!: PostFX;
+  veg!: Vegetation;
+  scenery!: Scenery;
+  fx!: Effects;
   cars: Car[] = [];
   player!: Car;
   time = 0;
@@ -59,6 +67,7 @@ export class Game {
     const p = PRESETS[this.opts.quality];
     this.renderer.setPixelRatio(p.pixelRatio);
     this.renderer.setSize(innerWidth, innerHeight, false);
+    this.post?.setSize(innerWidth, innerHeight);
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
   }
@@ -96,6 +105,25 @@ export class Game {
       { key: 'concrete', mat: M.wallMat, repeat: 1 },
       { key: 'grass', mat: terrain.material as THREE.MeshStandardMaterial, repeat: 4200 / 6, noMap: true },
     ]);
+
+    M.grassMat.color.set(0xa3b48e);
+    (terrain.material as THREE.MeshStandardMaterial).color.set(0x9cad88);
+    addMacroVariation(M.grassMat, 0.4);
+    addMacroVariation(terrain.material as THREE.MeshStandardMaterial, 0.6);
+    addMacroVariation(M.gravelMat, 0.0);
+    this.onProgress?.(0.55, 'Scenografia');
+    this.scenery = new Scenery({ track: this.track, line: this.line, manifest: man, preset: p });
+    await this.scenery.build();
+    this.scene.add(this.scenery.root);
+    this.onProgress?.(0.62, 'Vegetazione');
+    this.veg = new Vegetation(p.drawDistance * 0.11, p.drawDistance);
+    this.veg.build(this.renderer, this.track, p.treeDensity);
+    this.scene.add(this.veg.root);
+    this.fx = new Effects(this.track, o.quality);
+    this.scene.add(this.fx.root);
+    (this.scene.fog as THREE.Fog).far = p.drawDistance;
+    this.camera.far = p.drawDistance + 400;
+    this.post = new PostFX(this.renderer, this.scene, this.camera, p);
 
     this.onProgress?.(0.7, 'Vetture');
     this.player = await this.addCar(o.team, o.driver, true);
@@ -154,6 +182,7 @@ export class Game {
     const dt = this.fixedDt ?? Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.update(dt);
+    this.lastDt = dt;
     this.render();
   };
 
@@ -194,6 +223,10 @@ export class Game {
       speed: pc.speed, heading: pc.heading, bump: pc.bump, latG: pc.latG, lonG: pc.lonG, vel: this.player.worldVel(),
     });
     this.env.follow(this.player.visual.root.position);
+    this.veg.update(this.camera.position);
+    this.scenery.update(dt);
+    this.fx.update(dt, this.cars, this.camera);
+    this.post.blurAmount = Math.max(0, Math.min(1, (pc.speed * 3.6 - 120) / 200)) * 0.6;
     this.updateHud(dt);
   }
 
@@ -231,8 +264,9 @@ export class Game {
     this.hud.update(dt, st);
   }
 
+  private lastDt = 1 / 60;
   private render() {
-    this.renderer.render(this.scene, this.camera);
+    this.post.render(this.lastDt);
   }
 }
 

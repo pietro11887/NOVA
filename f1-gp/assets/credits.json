@@ -281,7 +281,7 @@
     "files": [
       "models/props/tecpro.glb"
     ],
-    "changes": "scala reale, 11976 triangoli, texture WebP"
+    "changes": "scala reale, 864 triangoli, texture WebP"
   },
   "prop_tyrestack": {
     "uid": "65cc7bcf581646a3bc42cf31d0580bcb",
@@ -297,7 +297,7 @@
     "files": [
       "models/props/tyrestack.glb"
     ],
-    "changes": "scala reale, 960 triangoli, texture WebP"
+    "changes": "scala reale, 900 triangoli, texture WebP"
   },
   "prop_concretebarrier": {
     "uid": "96f1e7a248a44137b5943c0fb57c36a8",
@@ -313,7 +313,7 @@
     "files": [
       "models/props/concretebarrier.glb"
     ],
-    "changes": "scala reale, 5478 triangoli, texture WebP"
+    "changes": "scala reale, 618 triangoli, texture WebP"
   },
   "prop_grandstand": {
     "uid": "6bbe4c85d2a4489dbe5918831be5d886",
@@ -361,7 +361,7 @@
     "files": [
       "models/props/cone.glb"
     ],
-    "changes": "scala reale, 910 triangoli, texture WebP"
+    "changes": "scala reale, 298 triangoli, texture WebP"
   },
   "prop_trees": {
     "uid": "6fad6d1b2d7e4b2187ea6e6a721606ff",
@@ -572,6 +572,60 @@
     "license": "Public domain",
     "files": [
       "logos/tagheuer.png"
+    ],
+    "trademark": true
+  },
+  "logo_f1": {
+    "name": "File:F1.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:F1.svg",
+    "license": "Public domain",
+    "files": [
+      "logos/f1.png"
+    ],
+    "trademark": true
+  },
+  "logo_redbull": {
+    "name": "File:Red Bull Racing Logo 2026.svg",
+    "url": "https://en.wikipedia.org/wiki/File:Red_Bull_Racing_Logo_2026.svg",
+    "license": "Fair use",
+    "files": [
+      "logos/redbull.png"
+    ],
+    "trademark": true
+  },
+  "logo_williams": {
+    "name": "File:Williams F1 Team 2026 Logo-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Williams_F1_Team_2026_Logo-1.webp",
+    "license": "Public domain",
+    "files": [
+      "logos/williams.png"
+    ],
+    "trademark": true
+  },
+  "logo_heineken": {
+    "name": "File:Heineken logo (1).png",
+    "url": "https://commons.wikimedia.org/wiki/File:Heineken_logo_(1).png",
+    "license": "Public domain",
+    "files": [
+      "logos/heineken.png"
+    ],
+    "trademark": true
+  },
+  "logo_aws": {
+    "name": "File:Amazon Web Services Logo.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Amazon_Web_Services_Logo.svg",
+    "license": "Apache License 2.0",
+    "files": [
+      "logos/aws.png"
+    ],
+    "trademark": true
+  },
+  "logo_qatarairways": {
+    "name": "File:Qatar Airways logo.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Qatar_Airways_logo.svg",
+    "license": "Public domain",
+    "files": [
+      "logos/qatarairways.png"
     ],
     "trademark": true
   }

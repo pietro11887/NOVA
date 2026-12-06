@@ -79,6 +79,7 @@ export class CarPhysics {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.hint = p.i;
+    this.heading = p.heading;
     this.gear = 1;
     this.proj = this.track.project(p.x, p.z, this.hint);
   }

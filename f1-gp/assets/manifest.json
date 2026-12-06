@@ -172,7 +172,13 @@
     "msc": "logos/msc.png",
     "lenovo": "logos/lenovo.png",
     "salesforce": "logos/salesforce.png",
-    "tagheuer": "logos/tagheuer.png"
+    "tagheuer": "logos/tagheuer.png",
+    "f1": "logos/f1.png",
+    "redbull": "logos/redbull.png",
+    "williams": "logos/williams.png",
+    "heineken": "logos/heineken.png",
+    "aws": "logos/aws.png",
+    "qatarairways": "logos/qatarairways.png"
   },
   "hdri": {
     "file": "hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",

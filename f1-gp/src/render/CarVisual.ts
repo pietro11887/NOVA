@@ -322,5 +322,9 @@ export async function createCarVisual(team: Team, driver: Driver, lod: 'high' | 
   const tips = [-1, 1].map((sx) => { const o = new THREE.Object3D(); o.position.set(sx * 0.5, box.max.y - 0.1, box.min.z + 0.15); body.add(o); return o; });
   const driverEye = new THREE.Object3D(); driverEye.position.set(0, 0.92, box.min.z + len * 0.47); body.add(driverEye);
   const tcam = new THREE.Object3D(); tcam.position.set(0, 1.22, box.min.z + len * 0.4); body.add(tcam);
-  return { root, body, wheels, steer, drsFlap: null, rearLight: null, wingTips: tips, driverEye, tcam };
+  // luce posteriore (lampeggia in recupero di energia)
+  const rearLight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff1010, emissiveIntensity: 0.3 }));
+  rearLight.position.set(0, box.min.y + 0.42, box.min.z + 0.12);
+  body.add(rearLight);
+  return { root, body, wheels, steer, drsFlap: null, rearLight, wingTips: tips, driverEye, tcam };
 }
