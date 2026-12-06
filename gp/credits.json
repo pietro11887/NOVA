@@ -1,0 +1,632 @@
+{
+  "car_mclaren": {
+    "uid": "96214ad5624f42a0861f77008f8d29e7",
+    "name": "2026 McLaren MCL40",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-mclaren-mcl40-96214ad5624f42a0861f77008f8d29e7",
+    "faces": 276870,
+    "downloadable": true,
+    "files": [
+      "models/cars/mclaren_hi.glb",
+      "models/cars/mclaren_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 100268/24692 triangoli, texture WebP"
+  },
+  "car_ferrari": {
+    "uid": "e5ca6cecdc42449283f4bed27360f2a7",
+    "name": "2026 Ferrari SF-26",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7",
+    "faces": 272041,
+    "downloadable": true,
+    "files": [
+      "models/cars/ferrari_hi.glb",
+      "models/cars/ferrari_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 100190/19502 triangoli, texture WebP"
+  },
+  "car_mercedes": {
+    "uid": "b806f1e70aa343219e7158169549b97b",
+    "name": "2026 Mercedes W17",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-mercedes-w17-b806f1e70aa343219e7158169549b97b",
+    "faces": 267698,
+    "downloadable": true,
+    "files": [
+      "models/cars/mercedes_hi.glb",
+      "models/cars/mercedes_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 100016/22198 triangoli, texture WebP"
+  },
+  "car_aston": {
+    "uid": "a50d1c7bc086455c9412470d93fc3fc7",
+    "name": "2026 Aston Martin AMR26",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-aston-martin-amr26-a50d1c7bc086455c9412470d93fc3fc7",
+    "faces": 271170,
+    "downloadable": true,
+    "files": [
+      "models/cars/aston_hi.glb",
+      "models/cars/aston_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 100090/22704 triangoli, texture WebP"
+  },
+  "car_alpine": {
+    "uid": "5f029644bc2d4eaebbec88712ea46dfa",
+    "name": "2025 alpine A525",
+    "author": "Abu Saif",
+    "authorUrl": "https://sketchfab.com/abuhossain844",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2025-alpine-a525-5f029644bc2d4eaebbec88712ea46dfa",
+    "faces": 455631,
+    "downloadable": true,
+    "files": [
+      "models/cars/alpine_hi.glb",
+      "models/cars/alpine_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 104481/20904 triangoli, texture WebP — A525 2025 (la A526 non è disponibile)"
+  },
+  "car_williams": {
+    "uid": "4efa51e6d64a4192a83418f1b715c671",
+    "name": "2026 Williams FW48",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-williams-fw48-4efa51e6d64a4192a83418f1b715c671",
+    "faces": 275868,
+    "downloadable": true,
+    "files": [
+      "models/cars/williams_hi.glb",
+      "models/cars/williams_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 103121/22269 triangoli, texture WebP"
+  },
+  "car_racingbulls": {
+    "uid": "b9fd0d3d26e349cebfceed712b577f97",
+    "name": "Visa Cash App Red Bull Racing VCARB01",
+    "author": "bachlamanh406",
+    "authorUrl": "https://sketchfab.com/bachlamanh406",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/visa-cash-app-red-bull-racing-vcarb01-b9fd0d3d26e349cebfceed712b577f97",
+    "faces": 839313,
+    "downloadable": true,
+    "files": [
+      "models/cars/racingbulls_hi.glb",
+      "models/cars/racingbulls_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 94459/21676 triangoli, texture WebP — VCARB 01, livrea 2024 (le 2025 e 2026 non sono disponibili)"
+  },
+  "car_haas": {
+    "uid": "1f41e03886724bc6acd16c92402989bc",
+    "name": "2026 Haas VF-26",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-haas-vf-26-1f41e03886724bc6acd16c92402989bc",
+    "faces": 275868,
+    "downloadable": true,
+    "files": [
+      "models/cars/haas_hi.glb",
+      "models/cars/haas_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 102957/26097 triangoli, texture WebP"
+  },
+  "car_audi": {
+    "uid": "32bf228264b047669b100b0f1b8769ac",
+    "name": "2026 Audi R26",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-audi-r26-32bf228264b047669b100b0f1b8769ac",
+    "faces": 265138,
+    "downloadable": true,
+    "files": [
+      "models/cars/audi_hi.glb",
+      "models/cars/audi_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 100033/22024 triangoli, texture WebP"
+  },
+  "car_cadillac": {
+    "uid": "95bcd37aa7c649779efc33b90b6c023e",
+    "name": "2026 Cadillac MAC-26",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-cadillac-mac-26-95bcd37aa7c649779efc33b90b6c023e",
+    "faces": 259719,
+    "downloadable": true,
+    "files": [
+      "models/cars/cadillac_hi.glb",
+      "models/cars/cadillac_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 100420/23251 triangoli, texture WebP"
+  },
+  "car_generic": {
+    "uid": "ea3bde709b1e4dc9b0ec8557d106ed42",
+    "name": "F1 2026 concept (polygon model)",
+    "author": "Qvist_designs",
+    "authorUrl": "https://sketchfab.com/Qvist_Designs",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/f1-2026-concept-polygon-model-ea3bde709b1e4dc9b0ec8557d106ed42",
+    "faces": 1164174,
+    "downloadable": true,
+    "files": [
+      "models/cars/generic_hi.glb",
+      "models/cars/generic_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 99942/22990 triangoli, texture WebP"
+  },
+  "car_redbull": {
+    "uid": "0a3d24a58e0549d591a5a48c22eec383",
+    "name": "2026 Redbull RB22",
+    "author": "Dave Love SketchFab",
+    "authorUrl": "https://sketchfab.com/Tyler_Dave",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/2026-redbull-rb22-0a3d24a58e0549d591a5a48c22eec383",
+    "faces": 281075,
+    "downloadable": true,
+    "files": [
+      "models/cars/redbull_hi.glb",
+      "models/cars/redbull_lo.glb"
+    ],
+    "changes": "scala reale, ruote separate, 99980/24010 triangoli, texture WebP"
+  },
+  "prop_safetycar": {
+    "uid": "8fda6fc1fc4741b78890d3b548b2d990",
+    "name": "Mercedes Amg Gt Bs Safety Car",
+    "author": "DR1KING100K",
+    "authorUrl": "https://sketchfab.com/DR1KING100K",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/mercedes-amg-gt-bs-safety-car-8fda6fc1fc4741b78890d3b548b2d990",
+    "faces": 1414171,
+    "downloadable": true,
+    "files": [
+      "models/props/safetycar.glb"
+    ],
+    "changes": "scala reale, 61554 triangoli, texture WebP"
+  },
+  "prop_helmet": {
+    "uid": "6f8b2128689f4dbfaed289eb5dd4b911",
+    "name": "F1 helmet",
+    "author": "SABLE",
+    "authorUrl": "https://sketchfab.com/huzaifainnovator",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/f1-helmet-6f8b2128689f4dbfaed289eb5dd4b911",
+    "faces": 24512,
+    "downloadable": true,
+    "files": [
+      "models/props/helmet.glb"
+    ],
+    "changes": "scala reale, 19999 triangoli, texture WebP"
+  },
+  "prop_driver": {
+    "uid": "a8503189a20a441893b66e4c57d3231b",
+    "name": "Race Car Driver",
+    "author": "tomkart",
+    "authorUrl": "https://sketchfab.com/tomkart",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/race-car-driver-a8503189a20a441893b66e4c57d3231b",
+    "faces": 5142,
+    "downloadable": true,
+    "files": [
+      "models/props/driver.glb"
+    ],
+    "changes": "scala reale, 5142 triangoli, texture WebP"
+  },
+  "prop_startlights": {
+    "uid": "4f3bd911404a4952bedc5c9aa5f5d9e3",
+    "name": "Race Track Props: Starting Lights",
+    "author": "formula models maker",
+    "authorUrl": "https://sketchfab.com/damianrovra379",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/race-track-props-starting-lights-4f3bd911404a4952bedc5c9aa5f5d9e3",
+    "faces": 2418,
+    "downloadable": true,
+    "files": [
+      "models/props/startlights.glb"
+    ],
+    "changes": "scala reale, 2418 triangoli, texture WebP"
+  },
+  "prop_tecpro": {
+    "uid": "03701e54c27b418e9e1dfda73d69dc76",
+    "name": "TECPRO Barriers",
+    "author": "Dylan Jade",
+    "authorUrl": "https://sketchfab.com/DylanJade3D",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/tecpro-barriers-03701e54c27b418e9e1dfda73d69dc76",
+    "faces": 11984,
+    "downloadable": true,
+    "files": [
+      "models/props/tecpro.glb"
+    ],
+    "changes": "scala reale, 864 triangoli, texture WebP"
+  },
+  "prop_tyrestack": {
+    "uid": "65cc7bcf581646a3bc42cf31d0580bcb",
+    "name": "Racetrack tire stack standard (v2)",
+    "author": "mira9",
+    "authorUrl": "https://sketchfab.com/mira9",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/racetrack-tire-stack-standard-v2-65cc7bcf581646a3bc42cf31d0580bcb",
+    "faces": 960,
+    "downloadable": true,
+    "files": [
+      "models/props/tyrestack.glb"
+    ],
+    "changes": "scala reale, 900 triangoli, texture WebP"
+  },
+  "prop_concretebarrier": {
+    "uid": "96f1e7a248a44137b5943c0fb57c36a8",
+    "name": "Concrete Barriers",
+    "author": "Arsen Ismailov",
+    "authorUrl": "https://sketchfab.com/fdgasd7",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/concrete-barriers-96f1e7a248a44137b5943c0fb57c36a8",
+    "faces": 5494,
+    "downloadable": true,
+    "files": [
+      "models/props/concretebarrier.glb"
+    ],
+    "changes": "scala reale, 618 triangoli, texture WebP"
+  },
+  "prop_grandstand": {
+    "uid": "6bbe4c85d2a4489dbe5918831be5d886",
+    "name": "Low poly stadium/sports arena seats",
+    "author": "anDDDres",
+    "authorUrl": "https://sketchfab.com/anDDDres",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/low-poly-stadiumsports-arena-seats-6bbe4c85d2a4489dbe5918831be5d886",
+    "faces": 3880,
+    "downloadable": true,
+    "files": [
+      "models/props/grandstand.glb"
+    ],
+    "changes": "scala reale, 3876 triangoli, texture WebP"
+  },
+  "prop_billboard": {
+    "uid": "33c164cf9e4346d1b48eb0c49cb2643f",
+    "name": "Metal Billboard Advertising Single Sided [Free]",
+    "author": "JoTrain The Aussie 🇦🇺",
+    "authorUrl": "https://sketchfab.com/Jotrain",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/metal-billboard-advertising-single-sided-free-33c164cf9e4346d1b48eb0c49cb2643f",
+    "faces": 1665,
+    "downloadable": true,
+    "files": [
+      "models/props/billboard.glb"
+    ],
+    "changes": "scala reale, 553 triangoli, texture WebP"
+  },
+  "prop_cone": {
+    "uid": "55c4cb3cb6384759808460587a731185",
+    "name": "Traffic cones",
+    "author": "BlackMike",
+    "authorUrl": "https://sketchfab.com/BlackMike",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/traffic-cones-55c4cb3cb6384759808460587a731185",
+    "faces": 912,
+    "downloadable": true,
+    "files": [
+      "models/props/cone.glb"
+    ],
+    "changes": "scala reale, 298 triangoli, texture WebP"
+  },
+  "prop_trees": {
+    "uid": "6fad6d1b2d7e4b2187ea6e6a721606ff",
+    "name": "Trees (low-Poly, 4k Tris / Tree)",
+    "author": "Sereib",
+    "authorUrl": "https://sketchfab.com/Sereib",
+    "license": "CC Attribution",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "licenseSlug": "by",
+    "url": "https://sketchfab.com/3d-models/trees-low-poly-4k-tris-tree-6fad6d1b2d7e4b2187ea6e6a721606ff",
+    "faces": 9300,
+    "downloadable": true,
+    "files": [
+      "models/props/trees.glb"
+    ],
+    "changes": "scala reale, 9300 triangoli, texture WebP"
+  },
+  "hdri_kloofendal_48d_partly_cloudy_puresky": {
+    "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+    "authors": "Greg Zaal, Jarod Guest",
+    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+    ]
+  },
+  "tex_asphalt": {
+    "name": "Asphalt Track",
+    "authors": "Dimitrios Savva",
+    "url": "https://polyhaven.com/a/asphalt_track",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "textures/asphalt_track_map.jpg",
+      "textures/asphalt_track_normal.jpg",
+      "textures/asphalt_track_rough.jpg"
+    ]
+  },
+  "tex_pitlane": {
+    "name": "Asphalt Pit Lane",
+    "authors": "Dimitrios Savva",
+    "url": "https://polyhaven.com/a/asphalt_pit_lane",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "textures/asphalt_pit_lane_map.jpg",
+      "textures/asphalt_pit_lane_normal.jpg",
+      "textures/asphalt_pit_lane_rough.jpg"
+    ]
+  },
+  "tex_grass": {
+    "name": "Leafy Grass",
+    "authors": "Charlotte Baglioni",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "textures/leafy_grass_map.jpg",
+      "textures/leafy_grass_normal.jpg",
+      "textures/leafy_grass_rough.jpg"
+    ]
+  },
+  "tex_gravel": {
+    "name": "Sandy Gravel",
+    "authors": "Charlotte Baglioni",
+    "url": "https://polyhaven.com/a/sandy_gravel",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "textures/sandy_gravel_map.jpg",
+      "textures/sandy_gravel_normal.jpg",
+      "textures/sandy_gravel_rough.jpg"
+    ]
+  },
+  "tex_concrete": {
+    "name": "Brushed Concrete ",
+    "authors": "Dario Barresi, Dimitrios Savva",
+    "url": "https://polyhaven.com/a/brushed_concrete",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "textures/brushed_concrete_map.jpg",
+      "textures/brushed_concrete_normal.jpg",
+      "textures/brushed_concrete_rough.jpg"
+    ]
+  },
+  "logo_mercedes": {
+    "name": "File:Mercedes-AMG Petronas F1 Team logo (2026).svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Mercedes-AMG_Petronas_F1_Team_logo_(2026).svg",
+    "license": "Public domain",
+    "files": [
+      "logos/mercedes.png"
+    ],
+    "trademark": true
+  },
+  "logo_aston": {
+    "name": "File:Aston Martin Aramco 2024 logo.png",
+    "url": "https://en.wikipedia.org/wiki/File:Aston_Martin_Aramco_2024_logo.png",
+    "license": "Fair use",
+    "files": [
+      "logos/aston.png"
+    ],
+    "trademark": true
+  },
+  "logo_alpine": {
+    "name": "File:BWT Alpine F1 Team Logo.png",
+    "url": "https://commons.wikimedia.org/wiki/File:BWT_Alpine_F1_Team_Logo.png",
+    "license": "Public domain",
+    "files": [
+      "logos/alpine.png"
+    ],
+    "trademark": true
+  },
+  "logo_racingbulls": {
+    "name": "File:VCARB F1 logo.svg",
+    "url": "https://en.wikipedia.org/wiki/File:VCARB_F1_logo.svg",
+    "license": "Fair use",
+    "files": [
+      "logos/racingbulls.png"
+    ],
+    "trademark": true
+  },
+  "logo_haas": {
+    "name": "File:TGR Haas F1 Team Logo (2026).svg",
+    "url": "https://commons.wikimedia.org/wiki/File:TGR_Haas_F1_Team_Logo_(2026).svg",
+    "license": "Public domain",
+    "files": [
+      "logos/haas.png"
+    ],
+    "trademark": true
+  },
+  "logo_audi": {
+    "name": "File:Audi-Logo 2016.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Audi-Logo_2016.svg",
+    "license": "Public domain",
+    "files": [
+      "logos/audi.png"
+    ],
+    "trademark": true
+  },
+  "logo_cadillac": {
+    "name": "File:Cadillac Formula 1 Team Logo (2025).svg",
+    "url": "https://en.wikipedia.org/wiki/File:Cadillac_Formula_1_Team_Logo_(2025).svg",
+    "license": "Fair use",
+    "files": [
+      "logos/cadillac.png"
+    ],
+    "trademark": true
+  },
+  "logo_pirelli": {
+    "name": "File:Pirelli - logo black (Italy, 1970).svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Pirelli_-_logo_black_(Italy,_1970).svg",
+    "license": "Public domain",
+    "files": [
+      "logos/pirelli.png"
+    ],
+    "trademark": true
+  },
+  "logo_aramco": {
+    "name": "File:Saudi Aramco logo without star.png",
+    "url": "https://commons.wikimedia.org/wiki/File:Saudi_Aramco_logo_without_star.png",
+    "license": "Public domain",
+    "files": [
+      "logos/aramco.png"
+    ],
+    "trademark": true
+  },
+  "logo_dhl": {
+    "name": "File:DHL Logo.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:DHL_Logo.svg",
+    "license": "Public domain",
+    "files": [
+      "logos/dhl.png"
+    ],
+    "trademark": true
+  },
+  "logo_msc": {
+    "name": "File:MSC Cruises Logo.png",
+    "url": "https://commons.wikimedia.org/wiki/File:MSC_Cruises_Logo.png",
+    "license": "Public domain",
+    "files": [
+      "logos/msc.png"
+    ],
+    "trademark": true
+  },
+  "logo_lenovo": {
+    "name": "File:Logo Lenovo (2003).png",
+    "url": "https://commons.wikimedia.org/wiki/File:Logo_Lenovo_(2003).png",
+    "license": "Public domain",
+    "files": [
+      "logos/lenovo.png"
+    ],
+    "trademark": true
+  },
+  "logo_salesforce": {
+    "name": "File:Salesforce Tower logo.png",
+    "url": "https://commons.wikimedia.org/wiki/File:Salesforce_Tower_logo.png",
+    "license": "Public domain",
+    "files": [
+      "logos/salesforce.png"
+    ],
+    "trademark": true
+  },
+  "logo_tagheuer": {
+    "name": "File:Tag Heuer-logo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Tag_Heuer-logo.jpg",
+    "license": "Public domain",
+    "files": [
+      "logos/tagheuer.png"
+    ],
+    "trademark": true
+  },
+  "logo_f1": {
+    "name": "File:F1.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:F1.svg",
+    "license": "Public domain",
+    "files": [
+      "logos/f1.png"
+    ],
+    "trademark": true
+  },
+  "logo_redbull": {
+    "name": "File:Red Bull Racing Logo 2026.svg",
+    "url": "https://en.wikipedia.org/wiki/File:Red_Bull_Racing_Logo_2026.svg",
+    "license": "Fair use",
+    "files": [
+      "logos/redbull.png"
+    ],
+    "trademark": true
+  },
+  "logo_williams": {
+    "name": "File:Williams F1 Team 2026 Logo-1.webp",
+    "url": "https://commons.wikimedia.org/wiki/File:Williams_F1_Team_2026_Logo-1.webp",
+    "license": "Public domain",
+    "files": [
+      "logos/williams.png"
+    ],
+    "trademark": true
+  },
+  "logo_heineken": {
+    "name": "File:Heineken logo (1).png",
+    "url": "https://commons.wikimedia.org/wiki/File:Heineken_logo_(1).png",
+    "license": "Public domain",
+    "files": [
+      "logos/heineken.png"
+    ],
+    "trademark": true
+  },
+  "logo_aws": {
+    "name": "File:Amazon Web Services Logo.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Amazon_Web_Services_Logo.svg",
+    "license": "Apache License 2.0",
+    "files": [
+      "logos/aws.png"
+    ],
+    "trademark": true
+  },
+  "logo_qatarairways": {
+    "name": "File:Qatar Airways logo.svg",
+    "url": "https://commons.wikimedia.org/wiki/File:Qatar_Airways_logo.svg",
+    "license": "Public domain",
+    "files": [
+      "logos/qatarairways.png"
+    ],
+    "trademark": true
+  }
+}
