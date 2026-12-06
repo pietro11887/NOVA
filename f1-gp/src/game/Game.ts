@@ -3,10 +3,11 @@ import { Track } from './Track';
 import { Car } from './Car';
 import { Input } from './Input';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
-import { buildTrackMesh, buildTerrain } from '../render/TrackMesh';
+import { buildTrackMesh, buildTerrain, applyPBRTextures } from '../render/TrackMesh';
 import { RacingLine } from '../ai/RacingLine';
 import { AIDriver } from '../ai/AIDriver';
-import { buildProceduralCar } from '../render/CarVisual';
+import { createCarVisual } from '../render/CarVisual';
+import { loadManifest, type Manifest } from '../render/Assets';
 import { CameraRig, CAMERA_NAMES } from '../render/CameraRig';
 import { Environment } from '../render/Environment';
 import { createRenderer, PRESETS, type Quality } from '../render/Renderer';
@@ -34,6 +35,7 @@ export class Game {
   physics!: PhysicsWorld;
   track!: Track;
   line!: RacingLine;
+  manifest!: Manifest;
   autopilot: AIDriver | null = null;
   env!: Environment;
   hud!: Hud;
@@ -71,20 +73,32 @@ export class Game {
     this.track = new Track(geo, o.track);
     this.physics.buildWalls(this.track);
 
-    this.onProgress?.(0.3, 'Ambiente');
-    this.env = new Environment(this.scene, this.renderer, o.track.sunDir);
+    this.onProgress?.(0.25, 'Ambiente');
+    this.manifest = await loadManifest();
+    const man = this.manifest;
+    this.env = new Environment(this.scene, this.renderer, man.hdri?.sun ?? o.track.sunDir);
     const p = PRESETS[o.quality];
     this.env.setShadowQuality(p.shadowMap, p.shadowSize, p.shadowRadius);
-    await this.env.load(null);
+    await this.env.load(man.hdri?.file ?? null);
 
     this.onProgress?.(0.45, 'Pista');
     this.line = new RacingLine(this.track);
     const tm = buildTrackMesh(this.track, { rubber: (i) => this.line.offset[i], braking: (i) => this.line.braking[i] });
     this.scene.add(tm.root);
-    this.scene.add(buildTerrain(this.track));
+    const terrain = buildTerrain(this.track);
+    this.scene.add(terrain);
+    const M = tm.materials;
+    await applyPBRTextures(M, man.textures, [
+      { key: 'asphalt', mat: M.asphaltMat, repeat: 2.2 },
+      { key: 'pitlane', mat: M.runoffMat, repeat: 1.6, tint: 0xd0d4d8 },
+      { key: 'grass', mat: M.grassMat, repeat: 1.2, noMap: true },
+      { key: 'gravel', mat: M.gravelMat, repeat: 1.6, tint: 0xa89a88 },
+      { key: 'concrete', mat: M.wallMat, repeat: 1 },
+      { key: 'grass', mat: terrain.material as THREE.MeshStandardMaterial, repeat: 4200 / 6, noMap: true },
+    ]);
 
     this.onProgress?.(0.7, 'Vetture');
-    this.player = this.addCar(o.team, o.driver, true);
+    this.player = await this.addCar(o.team, o.driver, true);
     if (o.mode === 'timetrial') {
       this.player.phys.place(this.track.length - 400, 0);
       this.player.timer.autoStart = true;
@@ -110,10 +124,10 @@ export class Game {
     this.onProgress?.(1, 'Pronti');
   }
 
-  addCar(team: Team, driver: Driver, isPlayer: boolean) {
+  async addCar(team: Team, driver: Driver, isPlayer: boolean) {
     const car = new Car(this.physics, this.track, team, driver);
     car.isPlayer = isPlayer;
-    car.visual = buildProceduralCar(team, driver, isPlayer ? 'high' : 'low');
+    car.visual = await createCarVisual(team, driver, isPlayer ? 'high' : 'low');
     this.scene.add(car.visual.root);
     this.cars.push(car);
     return car;

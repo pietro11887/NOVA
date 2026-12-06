@@ -1,0 +1,185 @@
+{
+  "cars": {
+    "mclaren": {
+      "hi": "models/cars/mclaren_hi.glb",
+      "lo": "models/cars/mclaren_lo.glb",
+      "title": "2026 McLaren MCL40",
+      "livery": "official",
+      "note": ""
+    },
+    "ferrari": {
+      "hi": "models/cars/ferrari_hi.glb",
+      "lo": "models/cars/ferrari_lo.glb",
+      "title": "2026 Ferrari SF-26",
+      "livery": "official",
+      "note": ""
+    },
+    "mercedes": {
+      "hi": "models/cars/mercedes_hi.glb",
+      "lo": "models/cars/mercedes_lo.glb",
+      "title": "2026 Mercedes W17",
+      "livery": "official",
+      "note": ""
+    },
+    "aston": {
+      "hi": "models/cars/aston_hi.glb",
+      "lo": "models/cars/aston_lo.glb",
+      "title": "2026 Aston Martin AMR26",
+      "livery": "official",
+      "note": ""
+    },
+    "alpine": {
+      "hi": "models/cars/alpine_hi.glb",
+      "lo": "models/cars/alpine_lo.glb",
+      "title": "2025 alpine A525",
+      "livery": "older",
+      "note": "A525 2025 (la A526 non è disponibile)"
+    },
+    "williams": {
+      "hi": "models/cars/williams_hi.glb",
+      "lo": "models/cars/williams_lo.glb",
+      "title": "2026 Williams FW48",
+      "livery": "official",
+      "note": ""
+    },
+    "racingbulls": {
+      "hi": "models/cars/racingbulls_hi.glb",
+      "lo": "models/cars/racingbulls_lo.glb",
+      "title": "Visa Cash App Red Bull Racing VCARB01",
+      "livery": "older",
+      "note": "VCARB 01, livrea 2024 (le 2025 e 2026 non sono disponibili)"
+    },
+    "haas": {
+      "hi": "models/cars/haas_hi.glb",
+      "lo": "models/cars/haas_lo.glb",
+      "title": "2026 Haas VF-26",
+      "livery": "official",
+      "note": ""
+    },
+    "audi": {
+      "hi": "models/cars/audi_hi.glb",
+      "lo": "models/cars/audi_lo.glb",
+      "title": "2026 Audi R26",
+      "livery": "official",
+      "note": ""
+    },
+    "cadillac": {
+      "hi": "models/cars/cadillac_hi.glb",
+      "lo": "models/cars/cadillac_lo.glb",
+      "title": "2026 Cadillac MAC-26",
+      "livery": "official",
+      "note": ""
+    },
+    "generic": {
+      "hi": "models/cars/generic_hi.glb",
+      "lo": "models/cars/generic_lo.glb",
+      "title": "F1 2026 concept (polygon model)",
+      "livery": "official",
+      "note": ""
+    },
+    "redbull": {
+      "hi": "models/cars/redbull_hi.glb",
+      "lo": "models/cars/redbull_lo.glb",
+      "title": "2026 Redbull RB22",
+      "livery": "official",
+      "note": ""
+    }
+  },
+  "props": {
+    "safetycar": {
+      "file": "models/props/safetycar.glb",
+      "title": "Mercedes Amg Gt Bs Safety Car"
+    },
+    "helmet": {
+      "file": "models/props/helmet.glb",
+      "title": "F1 helmet"
+    },
+    "driver": {
+      "file": "models/props/driver.glb",
+      "title": "Race Car Driver"
+    },
+    "startlights": {
+      "file": "models/props/startlights.glb",
+      "title": "Race Track Props: Starting Lights"
+    },
+    "tecpro": {
+      "file": "models/props/tecpro.glb",
+      "title": "TECPRO Barriers"
+    },
+    "tyrestack": {
+      "file": "models/props/tyrestack.glb",
+      "title": "Racetrack tire stack standard (v2)"
+    },
+    "concretebarrier": {
+      "file": "models/props/concretebarrier.glb",
+      "title": "Concrete Barriers"
+    },
+    "grandstand": {
+      "file": "models/props/grandstand.glb",
+      "title": "Low poly stadium/sports arena seats"
+    },
+    "billboard": {
+      "file": "models/props/billboard.glb",
+      "title": "Metal Billboard Advertising Single Sided [Free]"
+    },
+    "cone": {
+      "file": "models/props/cone.glb",
+      "title": "Traffic cones"
+    },
+    "trees": {
+      "file": "models/props/trees.glb",
+      "title": "Trees (low-Poly, 4k Tris / Tree)"
+    }
+  },
+  "textures": {
+    "asphalt": {
+      "map": "textures/asphalt_track_map.jpg",
+      "normal": "textures/asphalt_track_normal.jpg",
+      "rough": "textures/asphalt_track_rough.jpg"
+    },
+    "pitlane": {
+      "map": "textures/asphalt_pit_lane_map.jpg",
+      "normal": "textures/asphalt_pit_lane_normal.jpg",
+      "rough": "textures/asphalt_pit_lane_rough.jpg"
+    },
+    "grass": {
+      "map": "textures/leafy_grass_map.jpg",
+      "normal": "textures/leafy_grass_normal.jpg",
+      "rough": "textures/leafy_grass_rough.jpg"
+    },
+    "gravel": {
+      "map": "textures/sandy_gravel_map.jpg",
+      "normal": "textures/sandy_gravel_normal.jpg",
+      "rough": "textures/sandy_gravel_rough.jpg"
+    },
+    "concrete": {
+      "map": "textures/brushed_concrete_map.jpg",
+      "normal": "textures/brushed_concrete_normal.jpg",
+      "rough": "textures/brushed_concrete_rough.jpg"
+    }
+  },
+  "logos": {
+    "mercedes": "logos/mercedes.png",
+    "aston": "logos/aston.png",
+    "alpine": "logos/alpine.png",
+    "racingbulls": "logos/racingbulls.png",
+    "haas": "logos/haas.png",
+    "audi": "logos/audi.png",
+    "cadillac": "logos/cadillac.png",
+    "pirelli": "logos/pirelli.png",
+    "aramco": "logos/aramco.png",
+    "dhl": "logos/dhl.png",
+    "msc": "logos/msc.png",
+    "lenovo": "logos/lenovo.png",
+    "salesforce": "logos/salesforce.png",
+    "tagheuer": "logos/tagheuer.png"
+  },
+  "hdri": {
+    "file": "hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+    "sun": [
+      0.555,
+      0.742,
+      0.377
+    ]
+  }
+}

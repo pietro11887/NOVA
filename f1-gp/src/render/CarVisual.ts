@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { Team } from '../data/teams';
 import type { Driver } from '../data/drivers';
 import * as TX from './Textures';
+import { loadManifest, tryGLB } from './Assets';
 
 /**
  * Vettura: modello GLB della squadra (se scaricato) oppure monoposto procedurale 2026
@@ -238,4 +239,88 @@ export function buildProceduralCar(team: Team, driver: Driver, lod: 'high' | 'lo
   const driverEye = new THREE.Object3D(); driverEye.position.set(0, 1.02, 0.12); body.add(driverEye);
   const tcam = new THREE.Object3D(); tcam.position.set(0, 1.28, -0.25); body.add(tcam);
   return { root, body, wheels, steer, drsFlap: flapPivot, rearLight, wingTips: tips, driverEye, tcam };
+}
+
+// ---------------------------------------------------------------------------
+// Modelli GLB scaricati (assets/models/cars/<team>_{hi,lo}.glb)
+// ---------------------------------------------------------------------------
+
+const AXLE_F = 1.74, AXLE_R = -1.86;   // come la fisica (CarSpec a, b)
+
+/** ridipinge un modello generico con i colori della squadra (materiali più estesi = carrozzeria) */
+function repaint(root: THREE.Object3D, team: Team) {
+  const area = new Map<THREE.Material, number>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || /^wheel_/.test(m.name)) return;
+    const g = m.geometry; g.computeBoundingBox();
+    const s = g.boundingBox!.getSize(new THREE.Vector3());
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    for (const mt of mats) area.set(mt, (area.get(mt) ?? 0) + s.x * s.z + s.y * s.z);
+  });
+  const sorted = [...area.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m as THREE.MeshStandardMaterial);
+  const cols = [team.colors.primary, team.colors.secondary];
+  sorted.slice(0, 2).forEach((m, k) => { m.map = null; m.color.set(cols[k]); m.metalness = 0.2; m.roughness = 0.35; m.needsUpdate = true; });
+}
+
+export async function createCarVisual(team: Team, driver: Driver, lod: 'high' | 'low'): Promise<CarParts> {
+  const man = await loadManifest();
+  const entry = man.cars[team.id] ?? man.cars.generic;
+  const gltf = await tryGLB(entry ? (lod === 'high' ? entry.hi : entry.lo) : undefined);
+  if (!gltf) return buildProceduralCar(team, driver, lod);
+
+  const model = gltf.scene.clone(true);
+  // materiali propri per ogni vettura (le livree ridipinte non devono contagiare le altre)
+  if (!man.cars[team.id]) {
+    model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone(); });
+    repaint(model, team);
+  }
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  body.add(model);
+  model.updateMatrixWorld(true);
+
+  // ruote: raggruppa i pezzi wheel_XX in un perno per angolo
+  const corners: Record<string, THREE.Object3D[]> = { FL: [], FR: [], RL: [], RR: [] };
+  model.traverse((o) => { const m = /^wheel_(FL|FR|RL|RR)/.exec(o.name); if (m && (o as THREE.Mesh).isMesh !== undefined && o.parent && !/^wheel_/.test(o.parent.name)) corners[m[1]].push(o); });
+  const wheels: THREE.Object3D[] = [], steer: THREE.Object3D[] = [];
+  let zf = AXLE_F, zr = AXLE_R, nf = 0, nr = 0;
+  for (const k of ['FL', 'FR', 'RL', 'RR'] as const) {
+    const parts = corners[k];
+    if (!parts.length) continue;
+    const c = new THREE.Vector3();
+    parts.forEach((p) => c.add(p.getWorldPosition(new THREE.Vector3())));
+    c.divideScalar(parts.length);
+    if (k[0] === 'F') { zf = (zf * nf + c.z) / (nf + 1); nf++; } else { zr = (zr * nr + c.z) / (nr + 1); nr++; }
+    const pivot = new THREE.Group(); pivot.position.copy(c);
+    const spin = new THREE.Group(); pivot.add(spin);
+    model.add(pivot);
+    for (const p of parts) spin.attach(p);
+    wheels.push(spin);
+    if (k[0] === 'F') steer.push(pivot);
+  }
+  // allinea gli assi del modello a quelli della fisica
+  const shift = (AXLE_F + AXLE_R) / 2 - (nf && nr ? (zf + zr) / 2 : 0);
+  model.position.z += shift;
+
+  const shadows = lod === 'high';
+  model.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = true;
+    m.receiveShadow = shadows;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    for (const mt of mats as THREE.MeshStandardMaterial[]) {
+      if (mt.map) mt.map.anisotropy = 8;
+      mt.envMapIntensity = 1.0;
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(model);
+  const len = box.max.z - box.min.z;
+  const tips = [-1, 1].map((sx) => { const o = new THREE.Object3D(); o.position.set(sx * 0.5, box.max.y - 0.1, box.min.z + 0.15); body.add(o); return o; });
+  const driverEye = new THREE.Object3D(); driverEye.position.set(0, 0.92, box.min.z + len * 0.47); body.add(driverEye);
+  const tcam = new THREE.Object3D(); tcam.position.set(0, 1.22, box.min.z + len * 0.4); body.add(tcam);
+  return { root, body, wheels, steer, drsFlap: null, rearLight: null, wingTips: tips, driverEye, tcam };
 }

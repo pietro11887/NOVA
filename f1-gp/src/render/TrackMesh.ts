@@ -220,3 +220,26 @@ export function buildTerrain(track: Track, size = 4200, res = 200) {
   mesh.name = 'terrain';
   return mesh;
 }
+
+/** Sostituisce le texture procedurali con quelle di Poly Haven (se scaricate). */
+export async function applyPBRTextures(
+  mats: Record<string, THREE.MeshStandardMaterial>,
+  tex: Record<string, { map?: string; normal?: string; rough?: string }>,
+  targets: { key: string; mat: THREE.MeshStandardMaterial; repeat: number; tint?: number; noMap?: boolean }[],
+) {
+  void mats;
+  await Promise.all(targets.map(async (t) => {
+    const set = tex[t.key];
+    if (!set) return;
+    const [map, nor, rough] = await Promise.all([
+      set.map && !t.noMap ? TX.tryLoadTexture(set.map, true) : null,
+      set.normal ? TX.tryLoadTexture(set.normal, false) : null,
+      set.rough ? TX.tryLoadTexture(set.rough, false) : null,
+    ]);
+    for (const x of [map, nor, rough]) x?.repeat.set(t.repeat, t.repeat);
+    if (map) { t.mat.map = map; if (t.tint !== undefined) t.mat.color.setHex(t.tint); }
+    if (nor) { t.mat.normalMap = nor; t.mat.normalScale.set(1, 1); }
+    if (rough) { t.mat.roughnessMap = rough; t.mat.roughness = 1; }
+    t.mat.needsUpdate = true;
+  }));
+}
