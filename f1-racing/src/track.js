@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=322';
-import * as tex from './textures.js?v=322';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=323';
+import * as tex from './textures.js?v=323';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 
@@ -458,8 +458,8 @@ export class Track {
       if (hq) triplanar(kerbMat, 'concrete', { scale: 1.2, strength: 0.35, normal: 0.9 });
     }
     const prof = [[0, 0.006], [Math.min(0.35, K * 0.3), 0.006 + 0.044 * KERB.h], [K, 0.006 + 0.064 * KERB.h]];
-    g.add(this.ribbon(prof.map(([u, h]) => [E(1, u), h]), i => S[i].kerbL, kerbMat, KERB.rep));
-    g.add(this.ribbon(prof.map(([u, h]) => [E(-1, -u), h]).reverse(), i => S[i].kerbR, kerbMat, KERB.rep));
+    g.add(this.kerbRibbon(1, i => S[i].kerbL, prof, kerbMat, KERB.rep));
+    g.add(this.kerbRibbon(-1, i => S[i].kerbR, prof, kerbMat, KERB.rep));
     // cordoli a salsiccia (gialli)
     const sausMat = new THREE.MeshStandardMaterial({ color: 0xffcc00, roughness: 0.5 });
     const sp = []; for (let k = 0; k <= 6; k++) sp.push([K + 0.7 * k / 6, 0.11 * Math.sin(Math.PI * k / 6)]);
@@ -628,6 +628,59 @@ export class Track {
   }
 
   // Nastro lungo il tracciato. prof = [[d, h], ...] da destra a sinistra (d crescente).
+  // Cordolo come striscia continua e liscia: il bordo segue la curva (spline tra i campioni, 4 righe ogni
+  // campione), il bordo pista è ammorbidito (niente zig-zag dai dati), le strisce rosse e bianche hanno la
+  // stessa lunghezza lungo il cordolo (anche all'interno dei tornanti) e le estremità scendono a raso.
+  // prof: [[u (m dal bordo verso l'esterno), h], ...]
+  kerbRibbon(side, mask, prof, mat, vScale) {
+    const S = this.samples, n = this.count, m = prof.length, SUB = 4;
+    const pos = [], uv = [], idx = [];
+    // tratti consecutivi (anche a cavallo del traguardo)
+    let start = 0; while (start < n && mask(start)) start++;
+    if (start === n) start = 0;
+    const runs = []; let cur = null;
+    for (let k = 1; k <= n; k++) {
+      const i = (start + k) % n;
+      if (mask(i)) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null;
+    }
+    const cr = (a, b, c, d, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); };
+    for (const run of runs) {
+      const N = run.length; if (N < 2) continue;
+      // bordo pista ammorbidito (media su ±3 campioni)
+      const e0 = run.map(i => (side > 0 ? S[i].hwL : S[i].hwR) ?? S[i].hw), e = e0.map((_, j) => { let a = 0, c = 0; for (let q = -3; q <= 3; q++) { const jj = j + q; if (jj >= 0 && jj < N) { a += e0[jj]; c++; } } return a / c; });
+      // punti del profilo su ogni campione
+      const P = run.map((i, j) => prof.map(([u, h]) => { const s = S[i], d = side * (e[j] + u); return [s.x + s.nx * d, s.y + h + 0.02 + bankAt(s, d), s.z + s.nz * d, h]; }));
+      const at = j => P[Math.max(0, Math.min(N - 1, j))];
+      // righe interpolate
+      const rows = [];
+      for (let j = 0; j < N - 1; j++) for (let q = 0; q < SUB; q++) {
+        const t = q / SUB, A = at(j - 1), B = at(j), C = at(j + 1), D = at(j + 2);
+        rows.push(B.map((_, k) => [0, 1, 2, 3].map(c => cr(A[k][c], B[k][c], C[k][c], D[k][c], t))));
+      }
+      rows.push(P[N - 1].map(p => p.slice()));
+      // lunghezza lungo il cordolo (a metà profilo) e discesa a raso alle estremità
+      const mid = Math.floor(m / 2), len = [0];
+      for (let r = 1; r < rows.length; r++) len.push(len[r - 1] + Math.hypot(rows[r][mid][0] - rows[r - 1][mid][0], rows[r][mid][2] - rows[r - 1][mid][2]));
+      const L = len[len.length - 1], base = pos.length / 3;
+      rows.forEach((row, r) => {
+        const f = Math.min(1, len[r] / 1.2, (L - len[r]) / 1.2), ff = f * f * (3 - 2 * f);
+        row.forEach(([x, y, z, h], k) => { pos.push(x, y - h * (1 - ff), z); uv.push(k / (m - 1), len[r] / vScale); });
+        if (r) for (let k = 0; k < m - 1; k++) {
+          const a = base + (r - 1) * m + k, b = a + 1, c = base + r * m + k, d = c + 1;
+          if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+        }
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
   ribbon(prof, mask, mat, vScale = 4, receive = true) {
     const S = this.samples, n = this.count;
     const pos = [], uv = [], idx = [];
