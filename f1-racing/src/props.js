@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // (solo quelli già usati dal gioco: gli altri file sono pronti in assets/props per i prossimi passi)
-export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence'];
+export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post'];
 const jobs = {}, T = {};
 
 export function loadProps(names = PROP_NAMES) {
@@ -38,13 +38,19 @@ export function propInstances(n, matrices, opts = {}) {
   const g = new THREE.Group(); g.name = 'props_' + n;
   if (!T[n] || !matrices.length) return g;
   const m = new THREE.Matrix4();
-  T[n].traverse(o => {
-    if (!o.isMesh) return;
-    const im = new THREE.InstancedMesh(o.geometry, opts.material || o.material, matrices.length);
-    matrices.forEach((M, k) => im.setMatrixAt(k, m.multiplyMatrices(M, o.matrixWorld)));
-    im.castShadow = opts.shadow !== false; im.receiveShadow = true;
-    im.computeBoundingSphere();
-    g.add(im);
-  });
+  // a blocchi di copie vicine (opts.chunk): quelli fuori dall'inquadratura non si disegnano
+  const C = opts.chunk || matrices.length;
+  for (let c0 = 0; c0 < matrices.length; c0 += C) {
+    const part = matrices.slice(c0, c0 + C);
+    T[n].traverse(o => {
+      if (!o.isMesh) return;
+      const mat = opts.material || (opts.patch ? (o.userData.patched || (o.userData.patched = opts.patch(o.material.clone()))) : o.material);
+      const im = new THREE.InstancedMesh(o.geometry, mat, part.length);
+      part.forEach((M, k) => im.setMatrixAt(k, m.multiplyMatrices(M, o.matrixWorld)));
+      im.castShadow = opts.shadow !== false; im.receiveShadow = true;
+      im.computeBoundingSphere();
+      g.add(im);
+    });
+  }
   return g;
 }

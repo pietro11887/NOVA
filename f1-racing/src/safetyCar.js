@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { GEOM } from './carModel.js?v=325';
-import { PIT } from './trackData.js?v=325';
-import { SPECS } from './vehicle.js?v=325';
+import { GEOM } from './carModel.js?v=326';
+import { PIT } from './trackData.js?v=326';
+import { SPECS } from './vehicle.js?v=326';
 
 // Safety car come nel regolamento sportivo FIA di F1 (2026, articolo B5.13):
 // - "SAFETY CAR DEPLOYED": esce dalla corsia box con le luci arancioni accese, DOVUNQUE sia il leader.

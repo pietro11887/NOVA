@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PIT, TRACK } from './trackData.js?v=325';
+import { hasProp, propInstances } from './props.js?v=b08bf2f4';
+import { PIT, TRACK } from './trackData.js?v=326';
 
 // Corsia box: percorso parallelo al rettilineo, limitatore a 80 km/h, piazzole e pit stop.
 // In corsia la vettura è "guidata" lungo il percorso (come fanno molti giochi di F1),
@@ -126,6 +127,15 @@ export class PitLane {
     sign('PIT', PIT.entry - 70, sd * (hwAt(PIT.entry - 70) + 2.5), '#1b3a8a', '#fff', true);
     if (!TRACK.pitPath) sign('PIT', PIT.entry + 38, sd * (hwAt(PIT.entry + 38) + 2.2), '#1b3a8a', '#fff', true);   // sull'isola tra pista e corsia
     sign(String(Math.round(PIT.speed * 3.6)), PIT.limitFrom, sd * 3.8, '#fff', '#d8231f');
+    // paletti (modello 3D) sul bordo della corsia verso la pista, all'ingresso e all'uscita
+    if (hasProp('post') && !TRACK.city && !TRACK.highway) {
+      const M = [], d = -PIT.side * (PIT.halfW + 0.45), L = this.length;
+      for (const [a, b] of [[8, Math.min(L * 0.25, 70)], [Math.max(L * 0.75, L - 80), L - 4]]) for (let q = a; q <= b; q += 3.5) {
+        const p = this.poseP(q, d);
+        M.push(new THREE.Matrix4().makeTranslation(p.x, p.y + 0.02, p.z));
+      }
+      g.add(propInstances('post', M));
+    }
     if (PIT.tunnel) this.buildTunnel(g);
     scene.add(g);
     this.group = g;

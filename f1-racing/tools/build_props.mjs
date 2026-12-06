@@ -18,7 +18,7 @@ const CFG = {
   cone: { src: PACK, keep: /^conus_clear/, tex: 512 },
   post: { src: PACK, keep: /^post_clear/, tex: 512 },
   concrete: { src: PACK, keep: /^barrier_concrete\.002_barrier_concrete_0$/, tex: 1024 },
-  tyres: { src: PACK, keep: /^barrier_tyre_barrier_tyre/, first: true, ratio: 0.006, error: 0.01, tex: 1024 },
+  tyres: { src: PACK, keep: /^barrier_tyre_barrier_tyre/, first: true, ratio: 0.0015, error: 0.03, tex: 1024 },
   catchfence: { src: PACK, keep: /^barrier_fance/, tex: 1024 },
   armco: { src: PACK, keep: /^s_rail/, tex: 1024 },
   mast: { src: PACK, keep: /^lighting_mast/, ratio: 0.3, tex: 1024 },

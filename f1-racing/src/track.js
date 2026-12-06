@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { hasProp, propInstances } from './props.js?v=56afb0b5';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=325';
-import * as tex from './textures.js?v=325';
+import { hasProp, propInstances } from './props.js?v=b08bf2f4';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=326';
+import * as tex from './textures.js?v=326';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 
@@ -870,31 +870,36 @@ export class Track {
     const shared = s => (side > 0 ? s.sharedL : s.sharedR);
     const barrierMat = TRACK.armco ? armcoMat() : new THREE.MeshStandardMaterial({ map: this.street ? tex.bakuWall() : barrierT, roughness: this.street ? 0.9 : 0.7, side: THREE.DoubleSide });
     const tyreMat = new THREE.MeshStandardMaterial({ map: this.street ? tecPro() : tyreT, roughness: this.street ? 0.55 : 0.9, side: THREE.DoubleSide });
-    // barriere morbide: si ammaccano dove le colpisci (e restano così)
-    tyreMat.onBeforeCompile = sh => {
-      sh.uniforms.uDentA = DENTS.a; sh.uniforms.uDentD = DENTS.d;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uDentA[12]; uniform vec4 uDentD[12]; varying float vDent;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vDent = 0.0;
-          { vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
-            for (int k = 0; k < 12; k++) {
-              vec4 A = uDentA[k];
-              if (A.z <= 0.0) continue;
-              vec2 dd = wp.xz - A.xy;
-              float f = exp(-dot(dd, dd) / (A.w * A.w));
-              // più ammaccata all'altezza dell'urto, quasi ferma alla base
-              float ry = wp.y - uDentD[k].z;
-              float hy = smoothstep(-1.4, 0.1, ry) * (1.0 - 0.35 * smoothstep(0.4, 1.1, ry));
-              vec2 push = uDentD[k].xy * A.z * f * hy;
-              transformed.x += push.x; transformed.z += push.y;
-              transformed.y -= A.z * f * 0.12 * hy;
-              // blocchi schiacciati e spostati: pieghe irregolari
-              transformed.xz += uDentD[k].xy * A.z * f * hy * 0.35 * sin(wp.x * 3.1 + wp.z * 2.7);
-              vDent = max(vDent, A.z * f * hy);
-            } }`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDent;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 1.0 - min(0.5, vDent * 0.8);');
+    // barriere morbide: si ammaccano dove le colpisci (e restano così); anche le copie del modello 3D
+    const dentPatch = (mat, inst = false) => {
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.uDentA = DENTS.a; sh.uniforms.uDentD = DENTS.d;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uDentA[12]; uniform vec4 uDentD[12]; varying float vDent;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vDent = 0.0;
+            { ${inst ? 'mat4 IM = instanceMatrix; vec3 wp = (modelMatrix * IM * vec4(transformed, 1.0)).xyz; mat3 IR = transpose(mat3(IM));' : 'vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;'}
+              for (int k = 0; k < 12; k++) {
+                vec4 A = uDentA[k];
+                if (A.z <= 0.0) continue;
+                vec2 dd = wp.xz - A.xy;
+                float f = exp(-dot(dd, dd) / (A.w * A.w));
+                // più ammaccata all'altezza dell'urto, quasi ferma alla base
+                float ry = wp.y - uDentD[k].z;
+                float hy = smoothstep(-1.4, 0.1, ry) * (1.0 - 0.35 * smoothstep(0.4, 1.1, ry));
+                vec2 push = uDentD[k].xy * A.z * f * hy;
+                // blocchi schiacciati e spostati: pieghe irregolari
+                push += uDentD[k].xy * A.z * f * hy * 0.35 * sin(wp.x * 3.1 + wp.z * 2.7);
+                vec3 dw = vec3(push.x, -A.z * f * 0.12 * hy, push.y);
+                transformed += ${inst ? 'IR * dw' : 'dw'};
+                vDent = max(vDent, A.z * f * hy);
+              } }`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDent;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 1.0 - min(0.5, vDent * 0.8);');
+      };
+      mat.customProgramCacheKey = () => 'dent' + inst;
+      return mat;
     };
+    dentPatch(tyreMat);
     const hiQ = this.hq;
     // muri in cemento veri: grana, rilievo e sporco (anche sotto gli sponsor)
     if (hiQ && !TRACK.armco) triplanar(barrierMat, 'concrete', { scale: 2, strength: 0.55, normal: 0.8 });
@@ -913,26 +918,28 @@ export class Track {
       grp.add(make(-1.5, 1.05, barrierMat, 4, s => !isTyre(s) && !shared(s) && median(s)));
     } else if (TRACK.armco) grp.add(make(-0.3, 0.78, barrierMat, 4, s => !isTyre(s) && !shared(s)));     // guard-rail a doppia lama
     else grp.add(make(-1.5, 1.05, barrierMat, 4, s => !isTyre(s) && !shared(s)));
-    grp.add(make(-1.5, 1.1, tyreMat, 2.2, s => isTyre(s) && !shared(s), 0, false, 1, 4, 8));
+    const tyreRibbon = () => grp.add(make(-1.5, 1.1, tyreMat, 2.2, s => isTyre(s) && !shared(s), 0, false, 1, 4, 8));
     const fine = this.quality !== 'low' && !TRACK.model;
     // rete fine: semitrasparente (da lontano diventa un velo grigio, come quella vera)
     const fenceMat = new THREE.MeshStandardMaterial({ map: fenceT, transparent: true, alphaTest: fine ? 0.02 : 0.25, depthWrite: !fine, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 });
     // rete vera (modello 3D: pali, staffe e maglia) a pannelli che seguono la linea del muro; con la
     // grafica bassa resta la rete dipinta
     const fenceModel = fine && hasProp('fence');
-    const fencePanels = (mask, extrude, base, sy, pitWall = false) => {
+    // copie di un modello lungo la linea del muro: pezzi da ~step m (unit = lunghezza del modello lungo x;
+    // axisZ: modello lungo z), base sopra la quota, sy scala in altezza
+    const panels = (prop, unit, step, mask, extrude, base, sy, pitWall = false, o = {}) => {
       const M = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
       let run = [];
       const flushRun = () => {
         if (run.length > 1) {
           // pannelli da ~7 m lungo la linea (l'ultimo si allunga o si accorcia per finire giusto)
           const cum = [0]; for (let k = 1; k < run.length; k++) cum.push(cum[k - 1] + Math.hypot(run[k][0] - run[k - 1][0], run[k][2] - run[k - 1][2]));
-          const L = cum[cum.length - 1], np = Math.max(1, Math.round(L / 7)), at = d => { let k = 1; while (k < cum.length - 1 && cum[k] < d) k++; const t = (d - cum[k - 1]) / ((cum[k] - cum[k - 1]) || 1), a = run[k - 1], b = run[k]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+          const L = cum[cum.length - 1], np = Math.max(1, Math.round(L / step)), at = d => { let k = 1; while (k < cum.length - 1 && cum[k] < d) k++; const t = (d - cum[k - 1]) / ((cum[k] - cum[k - 1]) || 1), a = run[k - 1], b = run[k]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
           for (let k = 0; k < np; k++) {
             const A = at(L * k / np), B = at(L * (k + 1) / np), len = Math.hypot(B[0] - A[0], B[2] - A[2]);
             if (len < 0.5) continue;
-            q.setFromAxisAngle(up, -Math.atan2(B[2] - A[2], B[0] - A[0]));
-            M.push(new THREE.Matrix4().compose(new THREE.Vector3((A[0] + B[0]) / 2, Math.min(A[1], B[1]) + base, (A[2] + B[2]) / 2), q, new THREE.Vector3(len / 14.24, sy, 1)));
+            q.setFromAxisAngle(up, -Math.atan2(B[2] - A[2], B[0] - A[0]) + (o.axisZ ? Math.PI / 2 : 0));
+            M.push(new THREE.Matrix4().compose(new THREE.Vector3((A[0] + B[0]) / 2, Math.min(A[1], B[1]) + base, (A[2] + B[2]) / 2), q, o.axisZ ? new THREE.Vector3(1, sy, len / unit) : new THREE.Vector3(len / unit, sy, 1)));
           }
         }
         run = [];
@@ -944,8 +951,14 @@ export class Track {
         run.push([s.x + s.nx * w * side, s.y + bankAt(s, side * 99), s.z + s.nz * w * side]);
       }
       flushRun();
-      return propInstances('fence', M);
+      return propInstances(prop, M, { chunk: 16, patch: o.patch });
     };
+    const fencePanels = (mask, extrude, base, sy, pitWall = false) => panels('fence', 14.24, 7, mask, extrude, base, sy, pitWall);
+    // barriere di gomme vere (modello 3D, con il nastro rosso davanti) o TecPro in città; dietro la linea
+    // del muro (la fisica urta lì), si ammaccano come le altre
+    const tyreProp = this.street ? 'tecpro' : 'tyres';
+    if (fine && hasProp(tyreProp)) grp.add(panels(tyreProp, this.street ? 2.76 : 5.01, this.street ? 2.7 : 5, s => isTyre(s) && !shared(s), this.street ? 0.3 : 0.9, -0.02, 1, false, { axisZ: this.street, patch: m => dentPatch(m, true) }));
+    else tyreRibbon();
     if (!TRACK.armco && fenceModel) grp.add(fencePanels(s => !shared(s), 0.6, 1.05, 0.58));
     else if (!TRACK.armco) grp.add(make(1.05, 4.2, fenceMat, 3, s => !shared(s), 0.6));
     else if (!this.highway) grp.add(make(0.78, 3.2, fenceMat, 3, s => !shared(s) && Math.floor(s.s / 250) % 3 === 0, 0.6));      // reti solo nei punti per il pubblico (non in autostrada)
