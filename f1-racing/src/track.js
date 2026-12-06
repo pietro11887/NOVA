@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { hasProp, propInstances } from './props.js?v=b08bf2f4';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=326';
-import * as tex from './textures.js?v=326';
+import { hasProp, propInstances } from './props.js?v=1fcf0755';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=327';
+import * as tex from './textures.js?v=327';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=d0b88a44';
 

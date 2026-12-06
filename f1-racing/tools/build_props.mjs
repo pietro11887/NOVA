@@ -29,6 +29,23 @@ const CFG = {
   tecpro: { src: '03701e54c27b418e9e1dfda73d69dc76.bin', keep: /./, ratio: 0.35, tex: 1024 },
   // rete metallica con pali e staffe (Polygons_Oh_My): 14,2 m × 6 m, la rete è un piano con la trasparenza
   fence: { src: 'f7d34687536a45108fac3bf1a1055ee2.bin', keep: /./, ratio: 0.3, error: 0.004, tex: 1024 },
+  // gente (gabrielmendesm): uomo e donna low poly; magliette colorate copia per copia nel gioco
+  man: { src: '7ec02ad4468249638334a2111b446231.bin', keep: /./, ratio: 0.2, error: 0.03, tex: 256 },
+  woman: { src: '54a4203e58cf464eb57d68bea90e8598.bin', keep: /./, ratio: 0.2, error: 0.03, tex: 256 },
+  // tenda da campeggio (vslite), senza il prato attorno
+  tent: { src: 'de0a998240be43edb399d9492e3512f5.bin', keep: /^NurbsPath/, size: [2.6, null, null], tex: 512 },
+  // camper (pistonstone)
+  camper: { src: '4574fbdfb8af498d8e61fd4d43018c9e.bin', keep: /./, scale: 1.25, tex: 256 },
+  // pala eolica (ShivanshSingh): torre e rotore separati (il rotore gira); alta 90 m
+  turbine: { src: '285032402a8543ae8bf3e3c4d8c9f98a.bin', keep: /./, size: [null, 90, null], tex: 512 },
+  // mongolfiera (leoni), alta 24 m
+  balloon: { src: '4b6c2073c9724440ae5da71ba19f05e8.bin', keep: /./, size: [null, 24, null], ratio: 0.6, tex: 1024 },
+  // tribuna con sedute (william.p7)
+  stand: { src: 'f47b51bcda6e449495795c66eb7089a9.bin', keep: /./, tex: 1024, ratio: 0.7 },
+  // cabine dei commissari (elbhire): due cabine affiancate, in pollici
+  cabin: { src: 'd5ece74abc304e3f82f431b44c42e454.bin', keep: /./, clip: (x) => x > 150, dropMat: /^edge_color/, scale: 0.0254, ratio: 0.25, error: 0.006, tex: 512 },
+  // passerella pedonale (finaltouch_1a)
+  footbridge: { src: 'c522e5e8badd475f9820d27f06d6153b.bin', keep: /./, ratio: 0.4, error: 0.003, tex: 512 },
   // traliccio quadrato (akerStudio): un modulo lungo 2,5 m, sezione 0,58 m (portale delle luci di partenza)
   truss: { src: 'f43719b6267645a587a9d3959b5f2d2b.bin', keep: /./, scale: 0.02, ratio: 0.12, error: 0.004, tex: 256 },
   // arredo del box (kevinnavarrolazcano): armadi degli attrezzi, gomme, caschi, monitor, cric; senza pareti, soffitto,
@@ -51,7 +68,7 @@ for (const [name, c] of Object.entries(CFG)) {
     const nm = n.getName();
     const keep = c.keep.test(nm) && (!c.first || !firstSeen.has(nm + '|' + n.getMesh().listPrimitives()[0].getMaterial()?.getName()) || nm.includes('tyre_2'));
     if (c.first) firstSeen.add(nm + '|' + n.getMesh().listPrimitives()[0].getMaterial()?.getName());
-    if (!keep) n.dispose();
+    if (!keep || (c.only && !c.only(n))) n.dispose();
   }
   if (c.first) {
     // tyres: solo la prima fila del pacchetto (tre copie affiancate): quella con x minima > 0
@@ -60,6 +77,21 @@ for (const [name, c] of Object.entries(CFG)) {
     for (const n of ms) if (Math.abs(getBounds(n).min[0] - x0) > 0.2) n.dispose();
   }
   for (const n of root.listNodes()) if (n.getMesh()) clearNodeTransform(n);
+  // dropMat: via i pezzi con quel materiale (linee di contorno)
+  if (c.dropMat) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) if (c.dropMat.test(p.getMaterial()?.getName() || '') || p.getMode() !== 4) p.dispose();
+  // clip: si tengono solo i triangoli col baricentro dove clip(x, y, z) è vero (coordinate del file)
+  if (c.clip) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) {
+    const P = p.getAttribute('POSITION'), I = p.getIndices(); if (!I) continue;
+    const a = I.getArray(), out = [];
+    for (let t = 0; t < a.length; t += 3) {
+      let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = P.getElement(a[t + k], []); x += v[0] / 3; y += v[1] / 3; z += v[2] / 3; }
+      if (c.clip(x, y, z)) out.push(a[t], a[t + 1], a[t + 2]);
+    }
+    if (!out.length) { p.dispose(); continue; }
+    I.setArray(new (a.constructor)(out));
+  }
+  // (via le mesh rimaste senza pezzi dopo tagli e scarti: il file non sarebbe valido)
+  for (const n of root.listNodes()) { const me = n.getMesh(); if (me && !me.listPrimitives().length) { me.dispose(); n.dispose(); } }
   await doc.transform(prune());
   // metri, base a terra, centro in x/z
   const b = getBounds(scene), sz = [0, 1, 2].map(k => b.max[k] - b.min[k]);

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=326';
+import { buildPitComplex } from './pitComplex.js?v=327';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=326';
-import { sponsorAt } from './trackData.js?v=326';
+import * as tex from './textures.js?v=327';
+import { sponsorAt } from './trackData.js?v=327';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=326';
-import { hasProp, propClone, propInstances, propBox } from './props.js?v=b08bf2f4';
+import { buildTrees } from './trees.js?v=327';
+import { hasProp, propClone, propInstances, propBox } from './props.js?v=1fcf0755';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -668,13 +668,19 @@ export class Scenery {
     const booth = new THREE.BoxGeometry(2.2, 2.3, 2), roof = new THREE.BoxGeometry(2.6, 0.18, 2.4);
     const body = new THREE.CapsuleGeometry(0.24, 0.85, 3, 8), head = new THREE.SphereGeometry(0.15, 10, 8);
     const tripod = new THREE.CylinderGeometry(0.03, 0.09, 1.5, 5), cam = new THREE.BoxGeometry(0.35, 0.3, 0.75), lens = new THREE.CylinderGeometry(0.11, 0.11, 0.3, 10);
+    const model = hasProp('cabin') && hasProp('man'), booths = [], people = [];
     for (let i = Math.round(spacing / 2); i < n; i += spacing) {
       const side = Math.abs(S[i].curv) > 0.004 ? (S[i].curv > 0 ? 1 : -1) : (r() < 0.5 ? 1 : -1);    // all'esterno delle curve
-      const f = this.frame(i, side, 2.4);
+      const f = this.frame(i, side, 3.4);   // (un metro più indietro: sulle piste vere lo spazio libero si misura dal muro)
       if (!this.free(f.x, f.z, 2.2)) continue;
       const cs = Math.cos(f.ry), sn = Math.sin(f.ry);
       const L = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
       let [x, z] = L(0, -0.8);
+      // cabina e commissari veri (modelli 3D: la cabina e due persone in tuta arancione) se ci sono
+      if (model) {
+        booths.push(mat4(x, f.y - 0.05, z, f.ry));
+        for (const lx of [-1.9, 2.0]) { [x, z] = L(lx, 0.6); people.push(mat4(x, f.y, z, f.ry + (r() - 0.5) * 0.8)); }
+      } else {
       this.batch.add(booth, this.colored, mat4(x, f.y + 1.15, z, f.ry), 0xf3f3f1);
       this.batch.add(roof, this.colored, mat4(x, f.y + 2.4, z, f.ry), 0xe2741e);
       // commissario in tuta arancione (e il collega)
@@ -682,6 +688,7 @@ export class Scenery {
         [x, z] = L(lx, 0.4);
         this.batch.add(body, this.colored, mat4(x, f.y + 0.75, z, f.ry), 0xf07a19);
         this.batch.add(head, this.colored, mat4(x, f.y + 1.45, z, f.ry), 0xd9a47c);
+      }
       }
       // telecamera TV su treppiede, ogni tanto
       if (r() < 0.4) {
@@ -692,6 +699,20 @@ export class Scenery {
         this.batch.add(lens, this.colored, mat4(lx2, f.y + 1.67, lz2, f.ry + 0.6, 1, 1, 1, Math.PI / 2), 0x0d0d0f);
       }
       this.occupied.push([f.x, f.z, 4]);
+    }
+    if (model && booths.length) {
+      this.group.add(propInstances('cabin', booths));
+      // commissari: il modello della persona con tuta (maglia e pantaloni) arancione
+      const tpl = propClone('man'); tpl.updateMatrixWorld(true);
+      tpl.traverse(o => {
+        if (!o.isMesh) return;
+        let mat = o.material;
+        if (/blusa|calca/i.test(mat.name)) { mat = mat.clone(); mat.color.set(0xf07a19); }
+        const im = new THREE.InstancedMesh(o.geometry, mat, people.length);
+        people.forEach((M, k) => im.setMatrixAt(k, M.clone().multiply(o.matrixWorld)));
+        im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true;
+        this.group.add(im);
+      });
     }
   }
 
@@ -776,7 +797,7 @@ export class Scenery {
     const M = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     // piloni: moduli in verticale
     for (const zp of [-s.wallL - 0.6, s.wallR + 0.6]) for (let y = 0; y < H; y += L) {
-      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); v.set(W / 2, y, zp);
+      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); v.set(W / 2, y + L / 2, zp);   // (il modulo è centrato: metà sotto, metà sopra)
       M.push(m4.clone().compose(v, q, one));
     }
     // trave: moduli lungo la pista di traverso (z), una fila
@@ -1009,12 +1030,15 @@ export class Scenery {
   trackside() {
     const n = this.track.count, st = this.track.step, S = this.track.samples, r = rand(23);
     const hut = new THREE.BoxGeometry(2.4, 2.6, 2.2), hutRoof = new THREE.BoxGeometry(2.9, 0.25, 2.7);
+    const huts = [], legs = [];
     let side = 1;
     for (let i = 0; i < n; i += Math.round(190 / st)) {
       side = -side;
       if (S[i].pitWall && side < 0) side = 1;
-      const f = this.frame(i, side, 1.8);
+      const f = this.frame(i, side, 3.0);
       if (!this.free(f.x, f.z, 2)) continue;
+      // cabina vera dei commissari (modello 3D), con la porta e la finestra verso la pista
+      if (hasProp('cabin')) { huts.push(mat4(f.x, f.y - 0.05, f.z, f.ry)); this.occupied.push([f.x, f.z, 4]); continue; }
       this.batch.add(hut, this.colored, mat4(f.x, f.y + 1.3, f.z, f.ry), 0xff7b1c);
       this.batch.add(hutRoof, this.colored, mat4(f.x, f.y + 2.7, f.z, f.ry), 0xf2f2f2);
       this.batch.add(new THREE.BoxGeometry(0.9, 0.6, 0.05), this.colored, mat4(f.x + Math.sin(f.ry) * 1.12, f.y + 1.7, f.z + Math.cos(f.ry) * 1.12, f.ry), 0xf5c518);
@@ -1029,13 +1053,17 @@ export class Scenery {
       const sd = S[i].curv > 0 ? -1 : 1;   // all'interno della curva
       const f = this.frame(i, sd, 6);
       if (!this.free(f.x, f.z, 3)) continue;
-      for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.batch.add(leg, this.colored, mat4(f.x + ax * 1.2, f.y + 4.5, f.z + az * 1.2), 0x9aa3ae);
+      // gambe: tralicci d'alluminio veri (modello 3D), quattro moduli da 2,5 m l'uno sull'altro
+      if (hasProp('truss')) for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let y = 0; y < 9; y += 2.5) legs.push(mat4(f.x + ax * 1.2 + 0.29, f.y + y + 1.25, f.z + az * 1.2, 0, 1, 1, 1, 0, Math.PI / 2));
+      else for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.batch.add(leg, this.colored, mat4(f.x + ax * 1.2, f.y + 4.5, f.z + az * 1.2), 0x9aa3ae);
       this.batch.add(plat, this.colored, mat4(f.x, f.y + 9, f.z, f.ry), 0x5d636d);
       this.batch.add(cam, this.colored, mat4(f.x, f.y + 9.6, f.z, f.ry), 0x1d1f24);
       this.batch.add(new THREE.ConeGeometry(1.6, 1, 4), this.colored, mat4(f.x, f.y + 11.2, f.z, f.ry + Math.PI / 4), 0xf2f2f2);
       this.batch.add(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 4), this.colored, mat4(f.x, f.y + 10.2, f.z), 0x9aa3ae);
       this.occupied.push([f.x, f.z, 4]);
     }
+    if (huts.length) this.group.add(propInstances('cabin', huts));
+    if (legs.length) this.group.add(propInstances('truss', legs));
     void r;
   }
 
@@ -1130,6 +1158,31 @@ export class Scenery {
     };
     this.animated.push(t => { uT.value = t; });
     const shirts = [0xe8463a, 0xf08a2a, 0xf6d24a, 0x2f6fd6, 0xffffff, 0x1f1f1f, 0xd94b8c, 0x3aa35a, 0xff7b1c, 0xc0262c, 0x6a2cd8, 0x0b3a7a, 0xe9e2d0, 0x6b6f75];
+    // persone vere (modelli 3D di uomo e donna): magliette di tanti colori, a blocchi vicini (quelli fuori
+    // dall'inquadratura non si disegnano), stessi salti ed esultanze
+    if (hasProp('man') && hasProp('woman')) {
+      const mats = new Map(), C = new THREE.Color(), tint = new THREE.Color();
+      const jm = m => { if (!mats.has(m)) { const c = m.clone(); if (/blusa|pele/i.test(m.name)) c.color.set(/pele/i.test(m.name) ? 0xb07a56 : 0xffffff); mats.set(m, jump(c)); } return mats.get(m); };   // (maglietta bianca e pelle chiara: il colore lo dà ogni copia)
+      ['man', 'woman'].forEach((kind, ki) => {
+        const list = pts.filter((_, q) => q % 3 === ki), tpl = propClone(kind);   // (due su tre: le persone vere pesano di più) tpl.updateMatrixWorld(true);
+        for (let c0 = 0; c0 < list.length; c0 += 160) {
+          const part = list.slice(c0, c0 + 160);
+          tpl.traverse(o => {
+            if (!o.isMesh) return;
+            const im = new THREE.InstancedMesh(o.geometry, jm(o.material), part.length), shirt = /blusa/i.test(o.material.name), skin = /pele/i.test(o.material.name);
+            part.forEach(([x, y, z, rr, ry], q) => {
+              const sc = 0.94 + rr * 0.12;
+              im.setMatrixAt(q, mat4(x, y, z, ry + (rr - 0.5) * 1.2, sc, sc, sc).multiply(o.matrixWorld));
+              if (shirt) im.setColorAt(q, C.set(shirts[Math.floor(rr * 997) % shirts.length]));
+              else if (skin) { const k = 0.75 + ((rr * 7.3) % 1) * 0.6; im.setColorAt(q, tint.setRGB(k, k * 0.92, k * 0.85)); }
+            });
+            im.computeBoundingSphere(); im.receiveShadow = true;
+            this.group.add(im);
+          });
+        }
+      });
+      return;
+    }
     const top = new THREE.InstancedMesh(shirtG, jump(new THREE.MeshStandardMaterial({ roughness: 0.85 })), pts.length);
     const rest = new THREE.InstancedMesh(restG, jump(new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true })), pts.length);
     const tint = new THREE.Color();
@@ -1159,12 +1212,16 @@ export class Scenery {
     const tentG = new THREE.ConeGeometry(1.8, 1.9, 4), van = new THREE.BoxGeometry(5.5, 2.6, 2.2);
     const cols = [0xd8352a, 0x2a62c9, 0xf5c518, 0x1f9a4a, 0xff7b1c, 0x6a2cd8, 0xf2f2f2];
     const R = Math.min(70, best.sc - 15), count = this.low ? 60 : 110;
+    const tents = [], vans = [];
     for (let k = 0; k < count; k++) {
       const a = r() * 6.28, d = Math.sqrt(r()) * R;
       const x = best.x + Math.cos(a) * d, z = best.z + Math.sin(a) * d, y = this.heightAt(x, z);
-      if (r() < 0.75) this.batch.add(tentG, this.colored, mat4(x, y + 0.9, z, r() * 3, 1, 1, 1.3), cols[Math.floor(r() * cols.length)]);
-      else this.batch.add(van, this.colored, mat4(x, y + 1.4, z, r() * 3), r() < 0.5 ? 0xf2f2f2 : 0xe8e2d0);
+      // tende e camper veri (modelli 3D) se ci sono
+      if (r() < 0.75) { if (hasProp('tent')) tents.push(mat4(x, y - 0.05, z, r() * 6.28, 1, 1, 1)); else this.batch.add(tentG, this.colored, mat4(x, y + 0.9, z, r() * 3, 1, 1, 1.3), cols[Math.floor(r() * cols.length)]); }
+      else if (hasProp('camper')) vans.push(mat4(x, y, z, r() * 6.28)); else this.batch.add(van, this.colored, mat4(x, y + 1.4, z, r() * 3), r() < 0.5 ? 0xf2f2f2 : 0xe8e2d0);
     }
+    if (tents.length) this.group.add(propInstances('tent', tents));
+    if (vans.length) this.group.add(propInstances('camper', vans));
     this.occupied.push([best.x, best.z, R + 6]);
   }
 
@@ -1215,6 +1272,23 @@ export class Scenery {
       if (this.clearance(x, z).d < 420 || !this.free(x, z, 60) || spots.some(s => Math.hypot(s.x - x, s.z - z) < 160)) continue;
       spots.push({ x, z, y: this.heightAt(x, z) });
     }
+    // pale eoliche vere (modello 3D): torre ferma e rotore che gira attorno al mozzo
+    if (hasProp('turbine')) {
+      const face = Math.atan2(ENV.sunDir.x, ENV.sunDir.z), rots = [];
+      for (const sp of spots) {
+        const t = propClone('turbine');
+        let rotor = null; t.traverse(o => { if (o.isMesh && o.geometry.boundingBox === null) o.geometry.computeBoundingBox(); if (o.isMesh && o.geometry.boundingBox.min.y > 20) rotor = o; });
+        if (rotor) {
+          const bb = rotor.geometry.boundingBox, hub = new THREE.Vector3((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2);
+          const piv = new THREE.Group(); piv.position.copy(hub); rotor.parent.add(piv); piv.add(rotor); rotor.position.sub(hub);
+          rots.push([piv, r() * 6]);
+        }
+        t.position.set(sp.x, sp.y - 0.5, sp.z); t.rotation.y = face;
+        this.group.add(t); this.occupied.push([sp.x, sp.z, 20]);
+      }
+      this.animated.push(t => { for (const [p, o] of rots) p.rotation.z = t * 1.1 + o; });
+      return;
+    }
     const tower = new THREE.CylinderGeometry(1.1, 2.2, 78, 10), nac = new THREE.BoxGeometry(7, 3, 3);
     const blade = new THREE.BoxGeometry(1.6, 34, 0.5).translate(0, 17, 0);
     const bladeSet = mergeGeometries([0, 1, 2].map(k => blade.clone().rotateZ(k * Math.PI * 2 / 3)));
@@ -1239,6 +1313,26 @@ export class Scenery {
   // mongolfiere che si spostano lentamente
   balloons() {
     const r = rand(71);
+    // mongolfiere vere (modello 3D)
+    if (hasProp('balloon')) {
+      this.balloonList = [];
+      for (let k = 0; k < 3; k++) {
+        const grp = propClone('balloon');
+        const a = r() * 6.28, d = 500 + r() * 500;
+        const b = { grp, x: this.center.x + Math.cos(a) * d, z: this.center.z + Math.sin(a) * d, y: 130 + r() * 120, vx: 1.5 + r() * 1.5, vz: 0.5 + r(), ph: r() * 6 };
+        grp.position.set(b.x, b.y, b.z); grp.rotation.y = r() * 6.28;
+        this.scene.add(grp); this.balloonList.push(b);
+      }
+      this.animated.push((t, dt) => {
+        for (const b of this.balloonList) {
+          b.x += b.vx * dt; b.z += b.vz * dt;
+          const dx = b.x - this.center.x, dz = b.z - this.center.z;
+          if (Math.hypot(dx, dz) > 1400) { b.x = this.center.x - dx * 0.7; b.z = this.center.z - dz * 0.7; }
+          b.grp.position.set(b.x, b.y + Math.sin(t * 0.3 + b.ph) * 4, b.z);
+        }
+      });
+      return;
+    }
     const prof = [];
     for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k / 12 * Math.PI; prof.push(new THREE.Vector2(Math.max(0.6, Math.cos(a) * 9 * (a < 0 ? 0.75 + 0.25 * (1 + Math.sin(a)) : 1)), Math.sin(a) * 10 + 10)); }
     const env = new THREE.LatheGeometry(prof, 12);

@@ -387,3 +387,11 @@ Preparati con `tools/build_props.mjs`: solo i pezzi che servono, in metri, polig
 - **Chain Link Fence Low Poly Version** — autore: [Polygons_Oh_My](https://sketchfab.com/Polygons_Oh_My) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   Fonte: https://sketchfab.com/3d-models/chain-link-fence-low-poly-version-f7d34687536a45108fac3bf1a1055ee2
   File `fence.glb` (reti di protezione lungo la pista, a pannelli che seguono il muro).
+- **Male / Female Low Poly Game Character** — autore: [gabrielmendesm](https://sketchfab.com/gabrielmendesm), licenza CC BY 4.0 · https://sketchfab.com/3d-models/male-low-poly-game-character-7ec02ad4468249638334a2111b446231 · https://sketchfab.com/3d-models/female-low-poly-game-character-54a4203e58cf464eb57d68bea90e8598 — File `man.glb`, `woman.glb` (spettatori e commissari).
+- **Camping Tent** — autore: [vslite](https://sketchfab.com/vslite), licenza CC BY 4.0 · https://sketchfab.com/3d-models/camping-tent-de0a998240be43edb399d9492e3512f5 — File `tent.glb`.
+- **Motorhome RV** — autore: [pistonstone](https://sketchfab.com/pistonstone), licenza CC BY 4.0 · https://sketchfab.com/3d-models/motorhome-rv-4574fbdfb8af498d8e61fd4d43018c9e — File `camper.glb`.
+- **Wind Turbine** — autore: [ShivanshSingh](https://sketchfab.com/ShivanshSingh), licenza CC BY 4.0 · https://sketchfab.com/3d-models/wind-turbine-285032402a8543ae8bf3e3c4d8c9f98a — File `turbine.glb`.
+- **Hot Air Balloon** — autore: [leoni](https://sketchfab.com/leoni), licenza CC BY 4.0 · https://sketchfab.com/3d-models/hot-air-balloon-4b6c2073c9724440ae5da71ba19f05e8 — File `balloon.glb`.
+- **Race Track/ Stadium Viewing Stand and Seating** — autore: [william.p7](https://sketchfab.com/william.p7), licenza CC BY 4.0 · https://sketchfab.com/3d-models/race-track-stadium-viewing-stand-and-seating-f47b51bcda6e449495795c66eb7089a9 — File `stand.glb`.
+- **2.5x2.5m Portable security cabin** — autore: [elbhire](https://sketchfab.com/elbhire), licenza CC BY 4.0 · https://sketchfab.com/3d-models/3d-of-25x25m-portable-security-cabin-d5ece74abc304e3f82f431b44c42e454 — File `cabin.glb` (solo la cabina chiusa).
+- **Footbridge** — autore: [finaltouch_1a](https://sketchfab.com/finaltouch_1a), licenza CC BY 4.0 · https://sketchfab.com/3d-models/footbridge-c522e5e8badd475f9820d27f06d6153b — File `footbridge.glb`.

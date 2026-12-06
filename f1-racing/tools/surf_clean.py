@@ -16,7 +16,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GRASS, ASPH, GRAVEL, RED, WHITE, BLUE, GREENP, DARK = range(8)
-MIN_AREA = {GRASS: 600, GRAVEL: 300, BLUE: 120, RED: 40, GREENP: 120}   # pixel da 0,5 m²
+MIN_AREA = {GRASS: 5000, GRAVEL: 1600, BLUE: 700, RED: 300, GREENP: 700, ASPH: 1600}   # pixel da 0,5 m²
 
 
 def mode_filter(c, ka, kd):
@@ -57,9 +57,10 @@ def main():
     c = (np.array(Image.open(io.BytesIO(base64.b64decode(D['surf']['png'])))) // 32).astype(np.uint8)
     before = np.bincount(c.ravel(), minlength=8)
     c[c == WHITE] = ASPH
+    c[c == GREENP] = GRASS
     c = mode_filter(c, 5, 3)
     # ombre e chiazze piccole: prendono la superficie più comune lungo il loro contorno
-    for _ in range(3):
+    for _ in range(4):
         lab, comps = components(c)
         changed = 0
         for idx, (k, px) in enumerate(comps):
@@ -70,11 +71,31 @@ def main():
                     a, b = (i + di) % n, j + dj
                     if 0 <= b < m and lab[a, b] != idx: cnt[c[a, b]] += 1
             cnt[DARK] = 0
+            cnt[RED] = cnt[BLUE] = cnt[GREENP] = 0      # (la vernice non si allarga mai)
             new = int(cnt.argmax()) if cnt.sum() else ASPH
             for i, j in px: c[i, j] = new
             changed += 1
         if not changed: break
+    # fasce continue lungo la pista (come le vie di fuga vere): maggioranza su finestre lunghe lungo il giro
+    for _ in range(2): c = mode_filter(c, 31, 5)
     c = mode_filter(c, 9, 5)
+    # vernice rossa: solo strisce (le macchie grandi sono tetti, terra rossa, riflessi): diventano asfalto
+    lab, comps = components(c)
+    c0 = c.shape[1] // 2
+    for idx, (k, px) in enumerate(comps):
+        if k not in (RED, BLUE): continue
+        near = min(abs(j - c0) for _, j in px) * 0.5           # metri dal centro pista
+        if k == RED and len(px) > 2500: new = ASPH
+        elif near > 10:                                         # vernice staccata dal bordo pista: non è vernice
+            cnt = np.zeros(8, int); n, m = c.shape
+            for i, j in px:
+                for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    a2, b2 = (i + di) % n, j + dj
+                    if 0 <= b2 < m and lab[a2, b2] != idx: cnt[c[a2, b2]] += 1
+            cnt[DARK] = cnt[RED] = cnt[BLUE] = cnt[GREENP] = 0
+            new = int(cnt.argmax()) if cnt.sum() else GRASS
+        else: continue
+        for i, j in px: c[i, j] = new
     c[c == DARK] = ASPH
     after = np.bincount(c.ravel(), minlength=8)
     buf = io.BytesIO(); Image.fromarray((c * 32).astype(np.uint8)).save(buf, 'PNG', optimize=True)
