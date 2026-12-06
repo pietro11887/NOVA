@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=328';
+import { buildPitComplex } from './pitComplex.js?v=329';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=328';
-import { sponsorAt } from './trackData.js?v=328';
+import * as tex from './textures.js?v=329';
+import { sponsorAt, TRACK } from './trackData.js?v=329';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=328';
-import { hasProp, propClone, propInstances, propBox } from './props.js?v=c21c90b5';
+import { buildTrees } from './trees.js?v=329';
+import { hasProp, propClone, propInstances, propBox } from './props.js?v=5acfb5ed';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -554,7 +554,7 @@ export class Scenery {
         if (!isFinite(step) || step < 0.6) step = 0.85;
         rows = []; for (let xx = Math.min(x0, x1); xx <= D / 2 - 0.8 && y0 + (xx - x0) * slope < H - 1.2; xx += step) rows.push([xx, y0 + (xx - x0) * slope]);   // (fino all'ultimo gradone in alto)
       }
-      for (const [sx, sy] of rows) for (let zz = -14.8; zz <= 14.8; zz += 0.62) {
+      for (const [sx, sy] of rows) for (let zz = -14.8; zz <= 14.8; zz += (this.ultra ? 0.62 : 0.85)) {
         if (Math.abs(zz) < 0.9 || Math.abs(Math.abs(zz) - 9.9) < 0.9) continue;     // (le scale tra i settori)
         const p = new THREE.Vector3(cx + zz * sz, sy, -D / 2 - 0.4 + sx);
         if (fr() < 0.82) g.userData.people.push(p);
@@ -731,7 +731,7 @@ export class Scenery {
     const booth = new THREE.BoxGeometry(2.2, 2.3, 2), roof = new THREE.BoxGeometry(2.6, 0.18, 2.4);
     const body = new THREE.CapsuleGeometry(0.24, 0.85, 3, 8), head = new THREE.SphereGeometry(0.15, 10, 8);
     const tripod = new THREE.CylinderGeometry(0.03, 0.09, 1.5, 5), cam = new THREE.BoxGeometry(0.35, 0.3, 0.75), lens = new THREE.CylinderGeometry(0.11, 0.11, 0.3, 10);
-    const model = hasProp('cabin') && hasProp('man'), booths = [], people = [], cams = [];
+    const model = hasProp('cabin') && hasProp('man'), booths = [], people = [], cams = []; const panels = [];
     for (let i = Math.round(spacing / 2); i < n; i += spacing) {
       const side = Math.abs(S[i].curv) > 0.004 ? (S[i].curv > 0 ? 1 : -1) : (r() < 0.5 ? 1 : -1);    // all'esterno delle curve
       const f = this.frame(i, side, 3.4);   // (un metro più indietro: sulle piste vere lo spazio libero si misura dal muro)
@@ -740,6 +740,8 @@ export class Scenery {
       const L = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
       let [x, z] = L(0, -0.8);
       // cabina e commissari veri (modelli 3D: la cabina e due persone in tuta arancione) se ci sono
+      // pannello luminoso del commissario (giallo con la safety car, verde alla ripartenza), rivolto alla pista
+      if (hasProp('ledpanel')) { const [px, pz] = L(-4.4, 0.8); panels.push(mat4(px, f.y - 0.02, pz, f.ry + Math.PI)); }
       if (model) {
         booths.push(mat4(x, f.y - 0.05, z, f.ry));
         for (const lx of [-1.9, 2.0]) { [x, z] = L(lx, 0.6); people.push(mat4(x, f.y, z, f.ry + (r() - 0.5) * 0.8)); }
@@ -765,6 +767,17 @@ export class Scenery {
       this.occupied.push([f.x, f.z, 4]);
     }
     if (cams.length) this.group.add(propInstances('tvcam', cams));
+    if (panels.length) {
+      const fm = this.flagMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, emissive: 0xffc400, emissiveIntensity: 0, roughness: 0.3 });
+      this.group.add(this.propWithFace('ledpanel', panels, 'Glass1Mtl', fm));
+      this.flagState = 0;
+      // 0 spento, 1 giallo lampeggiante (safety car), 2 verde (pista libera)
+      this.animated.push(t => {
+        const st = this.flagState;
+        fm.emissive.setHex(st === 2 ? 0x18ff3c : 0xffc400);
+        fm.emissiveIntensity = st === 0 ? 0 : st === 1 ? (Math.sin(t * 9) > 0 ? 2.6 : 0.15) : 2.2;
+      });
+    }
     if (model && booths.length) {
       this.group.add(propInstances('cabin', booths));
       // commissari: il modello della persona con tuta (maglia e pantaloni) arancione
@@ -899,7 +912,7 @@ export class Scenery {
       g.add(p); this.lights.push(u);
     }
     // cartello dello sponsor sulla trave (due facce)
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: this.brand?.gantryBrand ? tex.brandBoard(tex.BRANDS[this.brand.gantryBrand]) : tex.sponsor(this.brand?.gantry || 'NOVA GP', '#ffffff', this.brand?.gantryBg || ['#4b2fd6', '#b43adf']), roughness: 0.5 }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: this.gantryTex(), roughness: 0.5 }));
     sign.position.set(-0.32, H + W + 0.85, 0); sign.rotation.y = -Math.PI / 2; g.add(sign);
     const sign2 = sign.clone(); sign2.position.x = 0.32; sign2.rotation.y = Math.PI / 2; g.add(sign2);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.7, 9.1), new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.6, metalness: 0.4 }));
@@ -908,6 +921,14 @@ export class Scenery {
     g.rotation.y = -Math.atan2(s.tz, s.tx);
     this.group.add(g);
     this.lightsModel = true;
+  }
+
+  // cartellone del portale: il marchio della squadra/sponsor della pista; sulle piste vere quello del rettilineo
+  gantryTex() {
+    let key = this.brand?.gantryBrand;
+    if (!key && TRACK.meta) key = sponsorAt(this.track.samples[0].s, 1) || sponsorAt(this.track.samples[0].s, -1) || 'aramco';
+    if (key && tex.BRANDS[key]) return tex.brandBoard(tex.BRANDS[key]);
+    return tex.sponsor(this.brand?.gantry || 'NOVA GP', '#ffffff', this.brand?.gantryBg || ['#4b2fd6', '#b43adf']);
   }
 
   gantry() {
@@ -922,7 +943,7 @@ export class Scenery {
     }
     const beam = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, span), dark);
     beam.position.set(0, 7.7, (s.wallR - s.wallL) / 2); beam.castShadow = true; g.add(beam);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: this.brand?.gantryBrand ? tex.brandBoard(tex.BRANDS[this.brand.gantryBrand]) : tex.sponsor(this.brand?.gantry || 'NOVA GP', '#ffffff', this.brand?.gantryBg || ['#4b2fd6', '#b43adf']), roughness: 0.5 }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: this.gantryTex(), roughness: 0.5 }));
     sign.position.set(-0.31, 8.4, 0); sign.rotation.y = -Math.PI / 2; g.add(sign);
     const sign2 = sign.clone(); sign2.position.x = 0.31; sign2.rotation.y = Math.PI / 2; g.add(sign2);
     // pannello luci
@@ -944,6 +965,9 @@ export class Scenery {
     g.rotation.y = -Math.atan2(s.tz, s.tx);
     this.group.add(g);
   }
+
+  // pannelli luminosi dei commissari: 0 spenti, 1 gialli (safety car), 2 verdi
+  setFlagPanels(st) { this.flagState = st; }
 
   setLights(nOn) {
     if (!this.lights) return;     // (autostrada: niente semafori di partenza)
@@ -1040,6 +1064,23 @@ export class Scenery {
     const span = s.wallL + s.wallR + 8, mid = (s.wallL - s.wallR) / 2;
     const cx = s.x + s.nx * mid, cz = s.z + s.nz * mid, ry = Math.atan2(-s.tz, s.tx) + Math.PI / 2;
     const deckY = s.y + 12;
+    // struttura vera: travi e torri a traliccio d'alluminio (modello 3D), piano di calpestio tra le due travi
+    if (hasProp('truss')) {
+      const M = [], k = 1.7, L = 2.5 * k, nSeg = Math.ceil(span / L), sx = span / (nSeg * L);
+      const ax = Math.cos(ry), az = -Math.sin(ry);         // direzione della campata (attraverso la pista)
+      for (const side of [-1, 1]) for (let q = 0; q < nSeg; q++) {
+        const u = -span / 2 + (q + 0.5) * span / nSeg;
+        M.push(mat4(cx + ax * u + s.tx * 1.9 * side, deckY - 0.2, cz + az * u + s.tz * 1.9 * side, ry, sx * k, k, k));
+      }
+      for (const sd of [1, -1]) {
+        const d = sd > 0 ? s.wallL + 3 : -(s.wallR + 3), tx = s.x + s.nx * d, tz = s.z + s.nz * d, gy = this.heightAt(tx, tz);
+        for (const [ox, oz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) for (let y = gy; y < deckY; y += L)
+          M.push(mat4(tx + s.tx * ox + ax * oz + 0.5 * k * 0, y + L / 2, tz + s.tz * ox + az * oz, ry, k, k, k, 0, Math.PI / 2));
+        this.occupied.push([tx, tz, 6]);
+      }
+      this.group.add(propInstances('truss', M));
+      this.batch.add(new THREE.BoxGeometry(span, 0.25, 3.6), this.colored, mat4(cx, deckY + 0.05, cz, ry), 0x8d939c);
+    } else {
     this.batch.add(new THREE.BoxGeometry(span, 1.3, 4), this.colored, mat4(cx, deckY, cz, ry), 0xeceff3);
     this.batch.add(new THREE.BoxGeometry(span, 1.2, 0.15), this.colored, mat4(cx + s.tx * 1.95, deckY + 1.25, cz + s.tz * 1.95, ry), 0x9aa3ae);
     this.batch.add(new THREE.BoxGeometry(span, 1.2, 0.15), this.colored, mat4(cx - s.tx * 1.95, deckY + 1.25, cz - s.tz * 1.95, ry), 0x9aa3ae);
@@ -1050,6 +1091,7 @@ export class Scenery {
       this.batch.add(new THREE.BoxGeometry(5, h, 5), this.colored, mat4(tx, gy + h / 2, tz, ry), 0xd9dde3);
       this.batch.add(new THREE.BoxGeometry(5.6, 0.6, 5.6), this.colored, mat4(tx, deckY + 0.9, tz, ry), 0xc0262c);
       this.occupied.push([tx, tz, 6]);
+    }
     }
     // striscioni sui due lati
     const c = document.createElement('canvas'); c.width = 1024; c.height = 96;
@@ -1345,6 +1387,7 @@ export class Scenery {
     const roofs = [0xb2482c, 0xa33e26, 0xc25a35];
     const box = new THREE.BoxGeometry(1, 1, 1), roofG = new THREE.CylinderGeometry(0.71, 0.71, 1, 3).rotateZ(Math.PI / 2).rotateX(Math.PI / 6);
     const houses = this.low ? 40 : 70;
+    const houseM = hasProp('house1') && hasProp('house2') && hasProp('house3') ? { house1: [], house2: [], house3: [] } : null;
     const pts = [];
     for (let k = 0; k < houses * 3 && pts.length < houses; k++) {
       const a = r() * 6.28, d = 12 + Math.sqrt(r()) * 120;
@@ -1352,11 +1395,31 @@ export class Scenery {
       if (pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 14)) continue;
       pts.push([x, z]);
       const y = this.heightAt(x, z), w = 7 + r() * 5, l = 9 + r() * 7, h = 5 + r() * 4, ry = Math.round(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.3;
+      // case vere (modelli 3D, tre tipi), con il muro tinto come nei paesi veri
+      if (houseM) { const kind = 'house' + (1 + Math.floor(r() * 3)); houseM[kind].push([mat4(x, y - 0.3, z, ry), walls[Math.floor(r() * walls.length)]]); continue; }
       this.batch.add(box, this.colored, mat4(x, y + h / 2 - 1, z, ry, l, h + 2, w), walls[Math.floor(r() * walls.length)]);
       this.batch.add(roofG, this.colored, mat4(x, y + h + 1, z, ry, l + 0.8, w * 0.42, w * 0.82), roofs[Math.floor(r() * roofs.length)]);
     }
+    if (houseM) for (const [kind, list] of Object.entries(houseM)) {
+      if (!list.length) continue;
+      const tpl = propClone(kind); tpl.updateMatrixWorld(true);
+      const C = new THREE.Color();
+      tpl.traverse(o => {
+        if (!o.isMesh) return;
+        const roof = /roof|tile|dach|window|door/i.test(o.material.name);   // (finestre e porte restano del loro colore)
+        const mat = o.material.clone(); if (!roof) mat.color.set(0xffffff);
+        const im = new THREE.InstancedMesh(o.geometry, mat, list.length);
+        list.forEach(([M, c], k) => { im.setMatrixAt(k, M.clone().multiply(o.matrixWorld)); im.setColorAt(k, roof ? C.set(0xffffff) : C.set(c)); });
+        im.name = 'props_' + kind; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; this.group.add(im);
+      });
+    }
     // chiesa con campanile
     const y = this.heightAt(best.x, best.z);
+    if (hasProp('church')) {
+      const ch = propClone('church'); ch.position.set(best.x, y - 0.5, best.z); ch.rotation.y = 0.3; ch.name = 'props_church'; this.group.add(ch);
+      this.occupied.push([best.x, best.z, 140]);
+      return;
+    }
     this.batch.add(box, this.colored, mat4(best.x, y + 5, best.z, 0.3, 22, 12, 11), 0xf3ead8);
     this.batch.add(roofG, this.colored, mat4(best.x, y + 12.5, best.z, 0.3, 23, 4.6, 9.2), 0xa33e26);
     this.batch.add(box, this.colored, mat4(best.x + 12, y + 14, best.z - 4, 0.3, 5, 30, 5), 0xece0c8);

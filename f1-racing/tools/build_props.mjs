@@ -18,7 +18,7 @@ const CFG = {
   cone: { src: PACK, keep: /^conus_clear/, tex: 512 },
   post: { src: PACK, keep: /^post_clear/, tex: 512 },
   concrete: { src: PACK, keep: /^barrier_concrete\.002_barrier_concrete_0$/, tex: 1024 },
-  tyres: { src: PACK, keep: /^barrier_tyre_barrier_tyre/, first: true, ratio: 0.0015, error: 0.03, tex: 1024 },
+  tyres: { src: PACK, keep: /^barrier_tyre_barrier_tyre/, first: true, ratio: 0.0015, error: 0.03, sloppy: 0.12, tex: 1024 },
   catchfence: { src: PACK, keep: /^barrier_fance/, tex: 1024 },
   armco: { src: PACK, keep: /^s_rail/, tex: 1024 },
   mast: { src: PACK, keep: /^lighting_mast/, ratio: 0.3, tex: 1024 },
@@ -30,8 +30,8 @@ const CFG = {
   // rete metallica con pali e staffe (Polygons_Oh_My): 14,2 m × 6 m, la rete è un piano con la trasparenza
   fence: { src: 'f7d34687536a45108fac3bf1a1055ee2.bin', keep: /./, ratio: 0.3, error: 0.004, tex: 1024 },
   // gente (gabrielmendesm): uomo e donna low poly; magliette colorate copia per copia nel gioco
-  man: { src: '7ec02ad4468249638334a2111b446231.bin', keep: /./, ratio: 0.2, error: 0.03, tex: 256 },
-  woman: { src: '54a4203e58cf464eb57d68bea90e8598.bin', keep: /./, ratio: 0.2, error: 0.03, tex: 256 },
+  man: { src: '7ec02ad4468249638334a2111b446231.bin', keep: /./, ratio: 0.2, error: 0.03, sloppy: 0.5, tex: 256 },
+  woman: { src: '54a4203e58cf464eb57d68bea90e8598.bin', keep: /./, ratio: 0.2, error: 0.03, sloppy: 0.5, tex: 256 },
   // tenda da campeggio (vslite), senza il prato attorno
   tent: { src: 'de0a998240be43edb399d9492e3512f5.bin', keep: /^NurbsPath/, size: [2.6, null, null], tex: 512 },
   // camper (pistonstone)
@@ -43,13 +43,20 @@ const CFG = {
   // tribuna con sedute (william.p7)
   stand: { src: 'f47b51bcda6e449495795c66eb7089a9.bin', keep: /./, tex: 1024, ratio: 0.7, scale: 0.45, join: true, seats: /^Seats/ },
   // cabine dei commissari (elbhire): due cabine affiancate, in pollici
-  cabin: { src: 'd5ece74abc304e3f82f431b44c42e454.bin', keep: /./, clip: (x) => x > 150, dropMat: /^edge_color/, scale: 0.0254, ratio: 0.25, error: 0.006, tex: 512 },
+  cabin: { src: 'd5ece74abc304e3f82f431b44c42e454.bin', keep: /./, clip: (x) => x > 150, dropMat: /^edge_color/, scale: 0.0254, ratio: 0.25, error: 0.006, sloppy: 0.15, tex: 512 },
   // passerella pedonale (finaltouch_1a)
   footbridge: { src: 'c522e5e8badd475f9820d27f06d6153b.bin', keep: /./, ratio: 0.4, error: 0.003, tex: 512 },
   // cartellone su palo con passerella e luci (rkmorello): faccia (Material.009) verso +x; nel gioco ci va lo sponsor
   billboard: { src: 'baadeaf2bab344a4a909f6d3a19375b7.bin', keep: /./, dropMat: /^Material\.005$/, scale: 0.6, tex: 512 },
   // telecamera TV su treppiede (GeniusPilot2016)
   tvcam: { src: '5f1bcd2fdb3c41668a868357054f7203.bin', keep: /./, ratio: 0.35, error: 0.003, tex: 512 },
+  // case europee (Satik64) e chiesa (Yanez-Designs) per il paese della pista Nova
+  house1: { src: 'a81c9bcf068f47ccb737bead5fac3e0d.bin', keep: /./, scale: 3, tex: 512 },
+  house2: { src: 'c44f6b63ce494780856947d6c337aa0d.bin', keep: /./, scale: 3, tex: 512 },
+  house3: { src: 'ebdc29841f4d4b1fbc3d63c841a0a48a.bin', keep: /./, scale: 3, tex: 512 },
+  church: { src: '132e19cdff9247f092c8d85f903d67fc.bin', keep: /./, size: [null, 32, null], tex: 512 },
+  // pannello luminoso dei commissari (MCvojtik): vetro (Glass1Mtl) che si accende giallo/verde nel gioco; alto 3 m
+  ledpanel: { src: '5504b029f7e04cbe9975f6dd93360207.bin', keep: /./, size: [null, 3, null], tex: 256 },
   // traliccio quadrato (akerStudio): un modulo lungo 2,5 m, sezione 0,58 m (portale delle luci di partenza)
   truss: { src: 'f43719b6267645a587a9d3959b5f2d2b.bin', keep: /./, scale: 0.02, ratio: 0.12, error: 0.004, tex: 256 },
   // arredo del box (kevinnavarrolazcano): armadi degli attrezzi, gomme, caschi, monitor, cric; senza pareti, soffitto,
@@ -114,6 +121,14 @@ for (const [name, c] of Object.entries(CFG)) {
   if (c.join) await doc.transform(join({ keepNamed: false }));
   await doc.transform(dedup(), weld({ tolerance: 0.0001 }));
   if (c.ratio) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: c.ratio, error: c.error || 0.002 }));
+  // sloppy: semplificazione decisa anche dove la forma non è chiusa (gomme, capelli, pali): quota di triangoli da tenere
+  if (c.sloppy) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) {
+    const I = p.getIndices(), P = p.getAttribute('POSITION'); if (!I || !P) continue;
+    const idx = new Uint32Array(I.getArray()), pos = new Float32Array(P.getArray());
+    const target = Math.max(3, Math.floor(idx.length * c.sloppy / 3) * 3);
+    const [out] = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, target, c.sloppyErr || 0.02);
+    if (out.length >= 3) I.setArray(new Uint32Array(out));
+  }
   // texture ridotte
   for (const t of root.listTextures()) {
     const img = t.getImage(); if (!img) continue;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // (solo quelli già usati dal gioco: gli altri file sono pronti in assets/props per i prossimi passi)
-export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon', 'stand', 'billboard', 'tvcam'];
+export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon', 'stand', 'billboard', 'tvcam', 'house1', 'house2', 'house3', 'church', 'ledpanel'];
 const jobs = {}, T = {};
 
 export function loadProps(names = PROP_NAMES) {
@@ -20,7 +20,10 @@ export function loadProps(names = PROP_NAMES) {
         o.castShadow = true; o.receiveShadow = true;
         // trasparenze (maglia delle reti): ritaglio invece della fusione, niente problemi di ordine tra le copie
         const m = o.material;
-        if (m.transparent && m.map) { m.transparent = false; m.alphaTest = 0.4; m.depthWrite = true; m.side = THREE.DoubleSide; }
+        // metallo pieno senza riflessi dell'ambiente esce nero (reti, pali): tetto alla metallicità
+        if (m.metalnessMap || m.metalness > 0.5) m.metalness = Math.min(m.metalness, 0.35);
+        // (alphaHash: da lontano la maglia resta trasparente in proporzione, non diventa una fascia nera)
+        if (m.map && (m.transparent || m.alphaTest > 0)) { m.transparent = false; m.alphaTest = 0; m.alphaHash = true; m.depthWrite = true; m.side = THREE.DoubleSide; }
       });
       s.userData.box = new THREE.Box3().setFromObject(s);
       T[n] = s; return s;

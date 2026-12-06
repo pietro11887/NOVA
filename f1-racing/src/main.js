@@ -1,44 +1,44 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=328';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=328';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=328';
+import { Track, SURF } from './track.js?v=329';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=329';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=329';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=328';
-import { BakuScenery } from './sceneryBaku.js?v=328';
-import { SpaScenery } from './scenerySpa.js?v=328';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=328';
-import { loadProps } from './props.js?v=c21c90b5';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=328';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=328';
-import { CarPhysics } from './physics.js?v=328';
+import { Scenery, ENV } from './scenery.js?v=329';
+import { BakuScenery } from './sceneryBaku.js?v=329';
+import { SpaScenery } from './scenerySpa.js?v=329';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=329';
+import { loadProps } from './props.js?v=5acfb5ed';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=329';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=329';
+import { CarPhysics } from './physics.js?v=329';
 import { Input } from './input.js?v=9c3e9215';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=66f4970a';
-import { BakuFx } from './bakuFx.js?v=328';
-import { WallMarks } from './wallMarks.js?v=328';
+import { BakuFx } from './bakuFx.js?v=329';
+import { WallMarks } from './wallMarks.js?v=329';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=328';
-import { Sound } from './audio.js?v=328';
+import { Analysis } from './analysis.js?v=329';
+import { Sound } from './audio.js?v=329';
 import { Particles, SkidMarks, Debris } from './effects.js?v=020b63e3';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=328';
-import { RacingLine } from './racingLine.js?v=328';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=328';
-import { Traffic, LANES } from './traffic.js?v=328';
-import { CityTraffic } from './cityTraffic.js?v=328';
-import { CityLife, mergeStatic } from './cityLife.js?v=328';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=329';
+import { RacingLine } from './racingLine.js?v=329';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=329';
+import { Traffic, LANES } from './traffic.js?v=329';
+import { CityTraffic } from './cityTraffic.js?v=329';
+import { CityLife, mergeStatic } from './cityLife.js?v=329';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=328';
-import { PitCrew } from './pitCrew.js?v=328';
-import { buildGrassTufts } from './grassTufts.js?v=328';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=328';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=328';
-import { COMPOUNDS } from './physics.js?v=328';
-import { AIDriver } from './ai.js?v=328';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=328';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=328';
+import { PitLane, PitStop } from './pit.js?v=329';
+import { PitCrew } from './pitCrew.js?v=329';
+import { buildGrassTufts } from './grassTufts.js?v=329';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=329';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=329';
+import { COMPOUNDS } from './physics.js?v=329';
+import { AIDriver } from './ai.js?v=329';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=329';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=329';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -71,7 +71,7 @@ import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
 import { addLandmarks } from './landmarks.js?v=92cc6020';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=328';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=329';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -311,7 +311,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=328'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=329'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -319,7 +319,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=328`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=329`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -487,7 +487,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v328 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v329 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -693,6 +693,7 @@ let gameType = 'trial';       // trial | race
 let lastFeed = -99, lastPos = 0, retiredSeen = new Set();
 let race = null, coolAI = null, resultsTimer = -1, lastLapWarned = false, raceHudT = 0;
 let sc = null, scPlayerIdx = -1, scPassT = -99;
+let flagT = 0;
 
 // prova speciale di rally (prova a tempo): { phase: 'wait' | 'run' | 'done', i0 (campione della partenza), doneAt }
 let stageRun = null, rallyWaitK = -1;
@@ -742,6 +743,7 @@ function startCountdown() {
 }
 
 function clearRace() {
+  if (scenery && scenery.setFlagPanels) scenery.setFlagPanels(0);
   trialCar = null; stageRun = null;
   if (traffic) { traffic.dispose(); traffic = null; }
   if (life) { life.dispose(); life = null; }
@@ -932,6 +934,12 @@ function gtTeams() {
 }
 function startRaceRest() {
   sc.onEvent = kind => {
+    // pannelli luminosi dei commissari: gialli con la safety car in pista, verdi per qualche secondo alla ripartenza
+    if (scenery.setFlagPanels) {
+      if (kind === 'out') scenery.setFlagPanels(1);
+      if (kind === 'green') { scenery.setFlagPanels(2); clearTimeout(flagT); flagT = setTimeout(() => scenery.setFlagPanels(0), 12000); }
+      if (kind === 'chequered') scenery.setFlagPanels(0);
+    }
     // messaggi ufficiali della direzione gara (come in F1: in inglese, con la spiegazione)
     if (kind === 'out') { scDelta = { t0: race.t, ref: 0, pen: false, done: false, warnT: -9 }; feed('🟨 SAFETY CAR DEPLOYED · RALLENTA, RISPETTA IL DELTA, NIENTE SORPASSI', 'yellow'); showBanner('SAFETY CAR', 'yellow', 3, true); sounds.radio('Safety car, safety car. Rispetta il delta e mettiti in fila, niente sorpassi. I box sono aperti.'); }
     if (kind === 'wave') { const me = sc.wave && sc.wave.has(race.player); feed(`🟩 SAFETY CAR: LUCE VERDE · ${me ? 'DEVI SUPERARLA' : 'LE VETTURE DIETRO DI LEI LA SUPERANO'}`, 'green'); if (me) sounds.radio('La safety car è uscita davanti a te ma non sei il leader: luce verde, superala e rimettiti in coda.'); }

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=328';
-import { SpaScenery } from './scenerySpa.js?v=328';
-import { TRACK, bankAt } from './trackData.js?v=328';
+import * as tex from './textures.js?v=329';
+import { SpaScenery } from './scenerySpa.js?v=329';
+import { TRACK, bankAt } from './trackData.js?v=329';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=328';
-import { ENV } from './scenery.js?v=328';
+import { buildTrees } from './trees.js?v=329';
+import { ENV } from './scenery.js?v=329';
 import { landmarkSkip } from './landmarks.js?v=92cc6020';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
@@ -661,7 +661,8 @@ export class RealScenery extends SpaScenery {
         const a = pts[i], c = pts[(i + 1) % pts.length];
         const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
         const u0 = Math.floor(Math.abs(Math.sin(a[0] * 12.9898 + a[1] * 78.233)) * 64) / 8;
-        if (fac && !stand) {
+        // facciate vere (intonaco, finestre e persiane, zoccolo di pietra): case e capannoni bassi ovunque, non solo in città
+        if ((fac || (!(big && h > 7) && !glassy)) && !stand) {
           // zoccolo di pietra, poi i piani con le finestre (il piano terra parte da 0,8 m)
           quad(a, c, base, gmin + 0.8, PLINTH);
           if (L > 2.2) fquad(a, c, gmin + 0.8, top, wc); else quad(a, c, gmin + 0.8, top, wc);

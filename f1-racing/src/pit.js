@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { hasProp, propInstances } from './props.js?v=c21c90b5';
-import { PIT, TRACK } from './trackData.js?v=328';
+import { hasProp, propInstances } from './props.js?v=5acfb5ed';
+import { PIT, TRACK } from './trackData.js?v=329';
 
 // Corsia box: percorso parallelo al rettilineo, limitatore a 80 km/h, piazzole e pit stop.
 // In corsia la vettura è "guidata" lungo il percorso (come fanno molti giochi di F1),
@@ -210,6 +210,13 @@ export class PitLane {
     const done = new Set();
     for (const grp of groups) if (grp) grp.traverse(o => {
       if (!o.isMesh || o.userData.tunnel) return;
+      // solo gli oggetti che toccano la zona della galleria (gli altri non serve toccarli: e così cartelli e insegne lontani restano come sono)
+      if (!o.isInstancedMesh) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        o.updateWorldMatrix(true, false);
+        const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), B = H.box;
+        if (bb.max.x < B.x || bb.max.z < B.y || bb.min.x > B.x + B.z || bb.min.z > B.y + B.w) return;
+      }
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m || done.has(m) || m.isShaderMaterial || m.userData.noHole) continue;
         done.add(m);
