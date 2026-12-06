@@ -155,7 +155,8 @@ class Trail {
       side.crossVectors(dir, toC).normalize().multiplyScalar(0.025 + (time - q.t) * 0.09);
       this.pos.set([q.p.x - side.x, q.p.y - side.y, q.p.z - side.z, q.p.x + side.x, q.p.y + side.y, q.p.z + side.z], i * 6);
       const age = Math.max(0, 1 - (time - q.t) / 0.7);
-      const a = i < m ? q.a * age * Math.min(1, k / 3) : 0;
+      const camFade = Math.min(1, Math.max(0, (toC.length() - 4) / 10));   // svanisce vicino alla camera
+      const a = i < m ? q.a * age * Math.min(1, k / 3) * camFade : 0;
       this.col.set([1, 1, 1, a, 1, 1, 1, a], i * 8);
     }
     (this.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
@@ -245,10 +246,10 @@ export class Effects {
           tr.forEach((t) => this.root.add(t.mesh));
           this.trails.set(car, tr);
         }
-        const load = Math.max(0, Math.abs(ph.latG) - 1.6) / 2.5 * Math.min(1, Math.max(0, kmh - 150) / 80);
+        const load = Math.max(0, Math.abs(ph.latG) - 2.2) / 3 * Math.min(1, Math.max(0, kmh - 190) / 80) * (ph.surfaces.every((x) => x.type === 'asphalt' || x.type === 'kerb') ? 1 : 0);
         car.visual.wingTips.forEach((tip, k) => {
           tip.getWorldPosition(wp);
-          tr![k].update(wp, Math.min(0.55, load), this.time, camPos);
+          tr![k].update(wp, Math.min(0.3, load), this.time, camPos);
         });
       }
     }
