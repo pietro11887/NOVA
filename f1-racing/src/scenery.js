@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=323';
+import { buildPitComplex } from './pitComplex.js?v=324';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=323';
-import { sponsorAt } from './trackData.js?v=323';
+import * as tex from './textures.js?v=324';
+import { sponsorAt } from './trackData.js?v=324';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=323';
+import { buildTrees } from './trees.js?v=324';
+import { hasProp, propClone, propInstances, propBox } from './props.js?v=b70df1dc';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
 // campagna a campi coltivati, lago, boschi, tribune con bandiere, paddock, paese,
@@ -191,7 +192,10 @@ export class Scenery {
   clearance(x, z) {
     const nr = this.nearest(x, z);
     const s = this.track.samples[nr.i];
-    return { d: nr.d - Math.max(s.wallLVis ?? s.wallL, s.wallRVis ?? s.wallR), nr, s };
+    // la barriera dal lato del punto (non la più lontana dei due lati: davanti ai box quella dall'altra parte
+    // della pista è molto più in là e i box venivano scartati come se fossero in pista)
+    const left = (x - s.x) * s.nx + (z - s.z) * s.nz >= 0;
+    return { d: nr.d - (left ? s.wallLVis ?? s.wallL : s.wallRVis ?? s.wallR), nr, s };
   }
 
   baseHeight(x, z) {
@@ -764,7 +768,64 @@ export class Scenery {
     buildPitComplex(this, this.track, { mergeFn: mergeGeometries, low: this.low });
   }
 
+  // portale delle luci di partenza vero: traliccio d'alluminio sopra la griglia (due piloni e la trave),
+  // due pannelli FIA da 5 colonne × 4 luci (le due file in basso si accendono rosse, una colonna alla volta)
+  gantryModel() {
+    const s = this.track.samples[0], g = new THREE.Group();
+    const L = 2.5, H = 7.4, W = 0.58, span = s.wallL + s.wallR + 1.2, zc = (s.wallR - s.wallL) / 2;
+    const M = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+    // piloni: moduli in verticale
+    for (const zp of [-s.wallL - 0.6, s.wallR + 0.6]) for (let y = 0; y < H; y += L) {
+      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); v.set(W / 2, y, zp);
+      M.push(m4.clone().compose(v, q, one));
+    }
+    // trave: moduli lungo la pista di traverso (z), una fila
+    const n = Math.ceil(span / L), k = span / (n * L);
+    for (let i = 0; i < n; i++) {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2); v.set(0, H, -span / 2 + zc + (i + 0.5) * L * k);
+      M.push(m4.clone().compose(v, q, new THREE.Vector3(k, 1, 1)));
+    }
+    g.add(propInstances('truss', M));
+    // pannelli luci appesi sotto la trave, rivolti verso la griglia (-x)
+    this.lights = [];
+    const bx = propBox('startlights'), ph = bx.max.y - bx.min.y;
+    for (const dz of [-1.15, 1.15]) {
+      const p = propClone('startlights');
+      p.rotation.y = -Math.PI / 2; p.position.set(-0.45, H - ph - 0.15, zc + dz);
+      // vetri delle luci: si accendono a colonne (coordinate del pannello: x -0,97..0,97, file in basso y < 0,75)
+      const u = { uOn: { value: 0 } };
+      p.traverse(o => {
+        if (!o.isMesh || !/glass/i.test(o.material.name)) return;
+        const mt = o.material.clone();
+        mt.onBeforeCompile = sh => {
+          sh.uniforms.uOn = u.uOn;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP; uniform float uOn;')
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+              { float col = floor((vLP.x + 0.97) / 0.388);
+                float on = step(col + 0.5, uOn) * step(vLP.y, 0.75);
+                totalEmissiveRadiance += vec3(4.0, 0.08, 0.03) * on;
+                diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.35, 0.05, 0.05), vec3(1.0, 0.1, 0.06), on); }`);
+        };
+        mt.customProgramCacheKey = () => 'startlights';
+        o.material = mt;
+      });
+      g.add(p); this.lights.push(u);
+    }
+    // cartello dello sponsor sulla trave (due facce)
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: this.brand?.gantryBrand ? tex.brandBoard(tex.BRANDS[this.brand.gantryBrand]) : tex.sponsor(this.brand?.gantry || 'NOVA GP', '#ffffff', this.brand?.gantryBg || ['#4b2fd6', '#b43adf']), roughness: 0.5 }));
+    sign.position.set(-0.32, H + W + 0.85, zc); sign.rotation.y = -Math.PI / 2; g.add(sign);
+    const sign2 = sign.clone(); sign2.position.x = 0.32; sign2.rotation.y = Math.PI / 2; g.add(sign2);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.7, 9.1), new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.6, metalness: 0.4 }));
+    back.position.set(0, H + W + 0.85, zc); g.add(back);
+    g.position.set(s.x, s.y, s.z);
+    g.rotation.y = -Math.atan2(s.tz, s.tx);
+    this.group.add(g);
+    this.lightsModel = true;
+  }
+
   gantry() {
+    if (hasProp('startlights') && hasProp('truss')) { this.gantryModel(); return; }
     const s = this.track.samples[0];
     const g = new THREE.Group();
     const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.5, metalness: 0.5 });
@@ -800,6 +861,7 @@ export class Scenery {
 
   setLights(nOn) {
     if (!this.lights) return;     // (autostrada: niente semafori di partenza)
+    if (this.lightsModel) { for (const u of this.lights) u.uOn.value = nOn; return; }
     this.lights.forEach((pair, k) => pair.forEach(m => { m.emissiveIntensity = k < nOn ? 3 : 0; }));
   }
 
@@ -992,6 +1054,8 @@ export class Scenery {
     const board = new THREE.BoxGeometry(0.15, 1.8, 1.2), post = new THREE.CylinderGeometry(0.06, 0.06, 1.2, 5);
     // inizio delle curve vere: la curvatura sale oltre la soglia dopo un tratto quasi dritto
     let lastCorner = -999;
+    // cartelli veri (modello 3D) se ci sono: in piedi accanto al muro, uno per distanza
+    const model = hasProp('brake150') && hasProp('brake100') && hasProp('brake50'), MM = { 150: [], 100: [], 50: [] };
     for (let i = 0; i < n; i++) {
       const c = Math.abs(S[i].curv), cPrev = Math.abs(S[(i - 1 + n) % n].curv);
       if (!(c > 0.012 && cPrev <= 0.012) || i - lastCorner < 60) continue;
@@ -1005,10 +1069,13 @@ export class Scenery {
         const d = (s.hw + 1.6 + 2.2) * side;
         const x = s.x + s.nx * d, z = s.z + s.nz * d, ry = Math.atan2(-s.tz, s.tx);
         if (!this.free(x, z, 0.5)) return;
+        // (il cartello guarda chi arriva: la faccia del modello è verso +z)
+        if (model) { MM[dist].push(new THREE.Matrix4().compose(new THREE.Vector3(x, s.y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-s.tx, -s.tz)), new THREE.Vector3(1.3, 2.6, 1.5))); return; }
         this.batch.add(board, mats[q], mat4(x, s.y + 1.9, z, ry + Math.PI));
         this.batch.add(post, this.colored, mat4(x, s.y + 0.6, z), 0x9aa3ae);
       });
     }
+    if (model) for (const d of [150, 100, 50]) this.group.add(propInstances('brake' + d, MM[d]));
   }
 
   // spettatori dietro le reti nelle curve lente (saltano ed esultano)

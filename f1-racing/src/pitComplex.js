@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { PIT } from './trackData.js?v=323';
-import { TEAMS } from './f1Teams.js?v=323';
-import { IS_F1 } from './vehicle.js?v=323';
-import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=323';
+import { PIT } from './trackData.js?v=324';
+import { hasProp, propInstances } from './props.js?v=b70df1dc';
+import { TEAMS } from './f1Teams.js?v=324';
+import { IS_F1 } from './vehicle.js?v=324';
+import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=324';
 
 // Corsia box come nei Gran Premi veri: un box per vettura (due affiancati per scuderia), con l'interno
 // arredato (gomme sotto le termocoperte, carrelli degli attrezzi, monitor dei tempi, banco, ala di scorta,
@@ -150,6 +151,7 @@ export function buildPitComplex(sc, track, opts) {
   // niente costruzioni sopra la pista (Monaco: la corsia box corre a pochi metri dal tracciato)
   const onTrack = (x, z, r) => sc.clearance && sc.clearance(x, z).d < r;
   const r = mulberry(31337);
+  const garageModel = hasProp('garage') && !low, garageM = [];
   for (let k = -1; k <= N_BOXES; k++) {
     const T = k >= 0 && k < N_BOXES ? teams[k] : null;
     const p = at(PIT.boxFrom + k * gap);
@@ -193,7 +195,12 @@ export function buildPitComplex(sc, track, opts) {
     plane(signTex(T), W * 0.94, W * 0.94 * 160 / 1024 * 1.4, sx, y + H - 0.7, sz, ry);
     const [bx, bz] = P(0, -D + 0.17);
     plane(wallTex(T), W * 0.86, W * 0.86 * 320 / 1024, bx, y + 3.4, bz, ry);
-    // ---- arredo del box
+    // ---- arredo del box: il modello vero (armadi degli attrezzi, gomme, caschi, monitor, cric) sul fondo
+    if (garageModel) {
+      const [gx, gz] = P(0, -D + 0.25 + 4.6);
+      garageM.push(new THREE.Matrix4().compose(new THREE.Vector3(gx, y + 0.12, gz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(Math.min(1, W / 9.4), 1, 1)));
+    }
+    if (!garageModel) {
     // gomme sotto le termocoperte (pile da 4) e qualche treno pronto con i colori della mescola
     const blanket = lum(c1) < 60 ? 0x2b2f3a : c1;
     for (let s = 0; s < (low ? 2 : 4); s++) {
@@ -231,6 +238,7 @@ export function buildPitComplex(sc, track, opts) {
     add(B, mat, 0, 1.95, -D + 1.24, 1.9, 0.66, 0.06, 0x111111);
     const [mx, mz] = P(0, -D + 1.28);
     plane(screenTex(T), 1.8, 0.58, mx, y + 1.95, mz, ry, 0, false, 0.9);
+    }
     // ---- piazzola dipinta in corsia: riquadro con i colori, linea di arresto e nome del pilota
     const cz = hw + 0.9 - 2.4;          // centro della vettura ferma rispetto alla facciata
     const stopZ = -cz;
@@ -260,6 +268,7 @@ export function buildPitComplex(sc, track, opts) {
       }
     }
     if (sc.occupied) sc.occupied.push([...P(0, -D / 2), Math.max(gap, D) * 0.7]);
+    (sc.pitZones || (sc.pitZones = [])).push([...P(0, -D / 2), Math.max(gap, D) * 0.7]);
   }
   // ---- direzione gara (torre di controllo) prima del primo box
   if (opts.tower !== false) {
@@ -315,6 +324,7 @@ export function buildPitComplex(sc, track, opts) {
     }
   }
   M.flush(g, opts.mergeFn);
+  if (garageM.length) g.add(propInstances('garage', garageM));
   for (const m of texMeshes) g.add(m);
   sc.group.add(g);
 }

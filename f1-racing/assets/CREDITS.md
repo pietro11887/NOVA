@@ -368,3 +368,19 @@ interni minuti tolti, poligoni e texture ridotti; i pannelli dell'aerodinamica a
 Fonte: https://sketchfab.com/3d-models/mercedes-amg-gt-bs-safety-car-8fda6fc1fc4741b78890d3b548b2d990
 File `gt_amgsc_hi.glb` e `gt_amgsc_mid.glb` = versioni modificate: materiali e colori rifatti dal nome dei pezzi (il file non ha
 texture: `tools/prep_amgsc.mjs`), abitacolo tolto, ruote separate, poligoni ridotti (`tools/build_gt.mjs`).
+
+## Oggetti a bordo pista (`assets/props/`)
+Preparati con `tools/build_props.mjs`: solo i pezzi che servono, in metri, poligoni e texture ridotti.
+- **Race Track Assets Pack** — autore: [alex20010804](https://sketchfab.com/alex20010804) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  Fonte: https://sketchfab.com/3d-models/race-track-assets-pack-4a863e7005d647adb2f72775cf41e808
+  File `startlights.glb` (pannello delle luci di partenza), `cone.glb`, `post.glb`, `concrete.glb`, `tyres.glb`, `catchfence.glb`,
+  `armco.glb`, `mast.glb`, `brake50/100/150/200.glb`.
+- **Square Truss Straight Segment 21** — autore: [akerStudio](https://sketchfab.com/akerStudio) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  Fonte: https://sketchfab.com/3d-models/square-truss-straight-segment-21-f43719b6267645a587a9d3959b5f2d2b
+  File `truss.glb` (traliccio del portale delle luci di partenza).
+- **F1 Garage** — autore: [kevinnavarrolazcano](https://sketchfab.com/kevinnavarrolazcano) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  Fonte: https://sketchfab.com/3d-models/f1-garage-6b2a72503e4249d3a4cc25f86d206dac
+  File `garage.glb` (arredo dei box: senza pareti, soffitto, facciata, pavimento e macchie d'olio).
+- **TECPRO Barriers** — autore: [DylanJade3D](https://sketchfab.com/DylanJade3D) (Sketchfab), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  Fonte: https://sketchfab.com/3d-models/tecpro-barriers-03701e54c27b418e9e1dfda73d69dc76
+  File `tecpro.glb`.

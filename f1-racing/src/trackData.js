@@ -747,7 +747,10 @@ export function buildTrack(points) {
     const edge = dl + PIT.halfW;
     const minWall = street ? s.hw + 0.8 : ROAD_HALF_WIDTH + KERB_WIDTH + 2.5;
     const W = side > 0 ? 'wallL' : 'wallR', WV = side > 0 ? 'wallLVis' : 'wallRVis';
-    s[WV] = Math.max(s[WV], edge + 1.2);
+    // davanti alle piazzole il bordo visibile finisce subito dietro la corsia: lì ci sono i box
+    // (le foto satellitari mettono la "barriera" oltre l'edificio e i box venivano scartati)
+    const inBoxes = PIT.boxFrom != null && ss > PIT.boxFrom - 2 * (PIT.boxGap || 12) && ss < PIT.boxFrom + 23 * (PIT.boxGap || 12);
+    s[WV] = inBoxes ? edge + 1.2 : Math.max(s[WV], edge + 1.2);
     if (dl - PIT.halfW - 1 >= minWall) {
       s[W] = Math.min(s[W], dl - PIT.halfW - 1);
       s.pitWall = true;

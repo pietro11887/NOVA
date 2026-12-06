@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=323';
-import { SpaScenery } from './scenerySpa.js?v=323';
-import { TRACK, bankAt } from './trackData.js?v=323';
+import * as tex from './textures.js?v=324';
+import { SpaScenery } from './scenerySpa.js?v=324';
+import { TRACK, bankAt } from './trackData.js?v=324';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=323';
-import { ENV } from './scenery.js?v=323';
+import { buildTrees } from './trees.js?v=324';
+import { ENV } from './scenery.js?v=324';
 import { landmarkSkip } from './landmarks.js?v=92cc6020';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
@@ -606,6 +606,8 @@ export class RealScenery extends SpaScenery {
       if (n >= maxB) break;
       const p = b.p;
       if (landmarkSkip(TRACK.id, b, p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length)) continue;
+      // dove il gioco ha già costruito i box veri (garage, hospitality) l'edificio della mappa li coprirebbe
+      if (this.pitZones && this.pitZones.some(([ox, oz, or]) => pip(p, ox, oz) || p.some(([x, z]) => (x - ox) ** 2 + (z - oz) ** 2 < or * or))) continue;
       let ok = true;
       // in città i palazzi stanno a filo del marciapiede: si scartano solo quelli che entrano in pista
       // (città vera: anche a filo del marciapiede, il limite invisibile è già prima del muro di casa)

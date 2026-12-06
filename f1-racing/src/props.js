@@ -1,0 +1,44 @@
+// Oggetti a bordo pista da modelli 3D veri (assets/props/*.glb, preparati da tools/build_props.mjs;
+// autori e licenze in assets/CREDITS.md). Si caricano prima di costruire la pista; se uno non arriva,
+// chi lo usa ripiega sulla versione semplice.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// (solo quelli già usati dal gioco: gli altri file sono pronti in assets/props per i prossimi passi)
+export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage'];
+const jobs = {}, T = {};
+
+export function loadProps(names = PROP_NAMES) {
+  return Promise.all(names.map(n => jobs[n] || (jobs[n] = fetch('assets/props/' + n + '.glb')
+    .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+    .then(buf => new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)))
+    .then(g => {
+      const s = g.scene;
+      s.updateMatrixWorld(true);
+      s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      s.userData.box = new THREE.Box3().setFromObject(s);
+      T[n] = s; return s;
+    })
+    .catch(e => { console.warn('oggetto 3D non caricato', n, e); return null; }))));
+}
+
+export const hasProp = n => !!T[n];
+// una copia (stessa geometria e materiali)
+export const propClone = n => (T[n] ? T[n].clone(true) : null);
+export const propBox = n => (T[n] ? T[n].userData.box : null);
+
+// tante copie dello stesso oggetto con un solo disegno per pezzo (matrices: Matrix4 per copia)
+export function propInstances(n, matrices, opts = {}) {
+  const g = new THREE.Group(); g.name = 'props_' + n;
+  if (!T[n] || !matrices.length) return g;
+  const m = new THREE.Matrix4();
+  T[n].traverse(o => {
+    if (!o.isMesh) return;
+    const im = new THREE.InstancedMesh(o.geometry, opts.material || o.material, matrices.length);
+    matrices.forEach((M, k) => im.setMatrixAt(k, m.multiplyMatrices(M, o.matrixWorld)));
+    im.castShadow = opts.shadow !== false; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    g.add(im);
+  });
+  return g;
+}
