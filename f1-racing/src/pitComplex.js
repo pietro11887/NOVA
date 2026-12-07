@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { PIT } from './trackData.js?v=333';
-import { hasProp, propInstances, propTinted } from './props.js?v=8b04372e';
-import { TEAMS } from './f1Teams.js?v=333';
-import { IS_F1 } from './vehicle.js?v=333';
-import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=333';
+import { PIT, TRACK } from './trackData.js?v=334';
+import { hasProp, propInstances, propTinted, propClone } from './props.js?v=935c278b';
+import { TEAMS } from './f1Teams.js?v=334';
+import { IS_F1 } from './vehicle.js?v=334';
+import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=334';
 
 // Corsia box come nei Gran Premi veri: un box per vettura (due affiancati per scuderia), con l'interno
 // arredato (gomme sotto le termocoperte, carrelli degli attrezzi, monitor dei tempi, banco, ala di scorta,
@@ -151,6 +151,8 @@ export function buildPitComplex(sc, track, opts) {
   // niente costruzioni sopra la pista (Monaco: la corsia box corre a pochi metri dal tracciato)
   const onTrack = (x, z, r) => sc.clearance && sc.clearance(x, z).d < r;
   const r = mulberry(31337);
+  // edificio dei box vero (modello 3D della pista): sopra i garage e dietro (edifici delle squadre) c'è già lui
+  const realPits = hasProp('pits_' + TRACK.id);
   const garageModel = hasProp('garage') && !low, garageM = [];
   for (let k = -1; k <= N_BOXES; k++) {
     const T = k >= 0 && k < N_BOXES ? teams[k] : null;
@@ -180,6 +182,7 @@ export function buildPitComplex(sc, track, opts) {
     add(B, mat, 0, H - 0.7, 0.2, W, 1.3, 0.45, c1);                                        // fascia sopra l'apertura
     if (!low) for (const z of [-3, -7, -11]) add(B, glow, 0, H - 0.18, z, W * 0.78, 0.06, 0.32, 0xfff6e6);   // luci al soffitto
     // ---- hospitality al piano di sopra: vetrate, terrazza, bandiere
+    if (!realPits) {
     add(B, mat, 0, H + 2.1, -D / 2 - 1.5, W + 0.6, 3.6, D - 3, 0xe9ecf1);
     add(B, glass, 0, H + 2.2, -1.2, W + 0.2, 2.6, 0.08, 0x3a4c63);
     add(B, mat, 0, H + 0.95, 0.1, W + 0.6, 0.12, 2.6, 0xd9dce2);                          // terrazza
@@ -188,6 +191,7 @@ export function buildPitComplex(sc, track, opts) {
     if (T && k % 2 === 0) {
       add(CY, mat, -W / 2 + 0.5, H + 6, -D + 2, 0.05, 4.2, 0.05, 0xcfd3da);
       add(B, mat, -W / 2 + 1.3, H + 7.5, -D + 2, 1.6, 1.0, 0.03, c1);
+    }
     }
     if (!T) continue;
     // ---- insegne e striscioni (due box per squadra: insegna larga sopra i due)
@@ -286,7 +290,7 @@ export function buildPitComplex(sc, track, opts) {
   }
   // ---- paddock dietro i box: motorhome delle squadre, camion, bandiere
   const padM = hasProp('tractor') && hasProp('trailer') && hasProp('hospitality') ? { tractor: [], trailer: [], hospitality: [] } : null;
-  if (opts.paddock !== false) {
+  if (opts.paddock !== false && !realPits) {
     const done = new Set();
     for (let k = 0; k < N_BOXES; k += 2) {
       const T = teams[k];
@@ -340,6 +344,11 @@ export function buildPitComplex(sc, track, opts) {
   }
   M.flush(g, opts.mergeFn);
   if (garageM.length) g.add(propInstances('garage', garageM));
+  if (realPits) {
+    // niente palazzi delle mappe dove c'è l'edificio vero (box ed edifici delle squadre dietro)
+    for (let ss = PIT.boxFrom - 60; ss < PIT.boxFrom + N_BOXES * gap + 60; ss += 20) { const p = at(ss); (sc.pitZones || (sc.pitZones = [])).push([p.x + p.nx * sd * (hw + 40), p.z + p.nz * sd * (hw + 40), 42]); }
+  }
+  if (realPits) { const rp = propClone('pits_' + TRACK.id); rp.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); g.add(rp); }
   if (padM) { g.add(propTinted('hospitality', padM.hospitality, /^White$/)); g.add(propTinted('trailer', padM.trailer, /^TRAILER/, { boost: 1.9 })); g.add(propTinted('tractor', padM.tractor, /^Grey$/)); }
   for (const m of texMeshes) g.add(m);
   sc.group.add(g);

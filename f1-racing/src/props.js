@@ -8,6 +8,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake150', 'garage', 'fence', 'tyres', 'tecpro', 'post', 'cabin', 'man', 'woman', 'tent', 'camper', 'turbine', 'balloon', 'stand', 'billboard', 'tvcam', 'house1', 'house2', 'house3', 'church', 'ledpanel', 'tractor', 'trailer', 'hospitality', 'scaffold', 'yashotel'];
 const jobs = {}, T = {};
 
+// piste con l'edificio dei box vero (tools/pit_building.mjs): file pits_<pista>.glb
+export const PIT_MODELS = new Set(['yasmarina']);
+
 export function loadProps(names = PROP_NAMES) {
   return Promise.all(names.map(n => jobs[n] || (jobs[n] = fetch('assets/props/' + n + '.glb')
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
@@ -23,7 +26,8 @@ export function loadProps(names = PROP_NAMES) {
         // metallo pieno senza riflessi dell'ambiente esce nero (reti, pali): tetto alla metallicità
         if (m.metalnessMap || m.metalness > 0.5) m.metalness = Math.min(m.metalness, 0.35);
         // (alphaHash: da lontano la maglia resta trasparente in proporzione, non diventa una fascia nera)
-        if (m.map && (m.transparent || m.alphaTest > 0)) { m.transparent = false; m.alphaTest = 0; m.alphaHash = true; m.depthWrite = true; m.side = THREE.DoubleSide; }
+        if (m.map && m.transparent) { m.transparent = false; m.alphaTest = 0; m.alphaHash = true; m.depthWrite = true; m.side = THREE.DoubleSide; }
+        else if (m.map && m.alphaTest > 0) m.side = THREE.DoubleSide;     // (ritaglio netto: palme e foglie dei modelli delle piste)
       });
       s.userData.box = new THREE.Box3().setFromObject(s);
       T[n] = s; return s;

@@ -5,7 +5,7 @@
 // Modelli semplici fatti di forme base; di notte si accendono (LED, finestre, fari).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { hasProp, propClone } from './props.js?v=8b04372e';
+import { hasProp, propClone } from './props.js?v=935c278b';
 
 // edifici dei dati OSM da non costruire perché li sostituisce il monumento
 const SKIP = {

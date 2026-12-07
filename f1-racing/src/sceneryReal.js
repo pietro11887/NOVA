@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=333';
-import { SpaScenery } from './scenerySpa.js?v=333';
-import { TRACK, bankAt } from './trackData.js?v=333';
+import * as tex from './textures.js?v=334';
+import { SpaScenery } from './scenerySpa.js?v=334';
+import { TRACK, bankAt } from './trackData.js?v=334';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=333';
-import { ENV } from './scenery.js?v=333';
-import { landmarkSkip } from './landmarks.js?v=333';
-import { hasProp } from './props.js?v=8b04372e';
+import { buildTrees } from './trees.js?v=334';
+import { ENV } from './scenery.js?v=334';
+import { landmarkSkip } from './landmarks.js?v=334';
+import { hasProp } from './props.js?v=935c278b';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
 // (tracciato, corsia box, edifici, strade, boschi, prati, acqua e terreno veri) con l'aspetto del posto:

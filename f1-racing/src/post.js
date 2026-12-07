@@ -204,7 +204,7 @@ export class Post {
       // le chiome degli alberi (foglie ritagliate) non devono fare "ombra quadrata"
       const ov = ao.overrideVisibility.bind(ao);
       // e nemmeno gli strati trasparenti appoggiati sull'asfalto (gomma, segni di frenata, linea guida)
-      ao.overrideVisibility = () => { ov(); scene.traverse(o => { if (o.userData.noAO || (o.material && o.material.transparent)) o.visible = false; }); };
+      ao.overrideVisibility = () => { ov(); scene.traverse(o => { if (o.userData.noAO || (o.material && (o.material.transparent || o.material.alphaTest > 0 || o.material.alphaHash))) o.visible = false; }); };   // (anche i ritagli: palme, reti, foglie; l'AO vedrebbe il quadrato intero)
       this.ao = ao;
       this.composer.addPass(ao);
     }
