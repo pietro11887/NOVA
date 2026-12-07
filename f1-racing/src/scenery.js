@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=335';
+import { buildPitComplex } from './pitComplex.js?v=336';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=335';
-import { sponsorAt, TRACK } from './trackData.js?v=335';
+import * as tex from './textures.js?v=336';
+import { sponsorAt, TRACK } from './trackData.js?v=336';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=335';
+import { buildTrees } from './trees.js?v=336';
 import { hasProp, propClone, propInstances, propBox, propTinted } from './props.js?v=935c278b';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
