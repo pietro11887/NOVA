@@ -69,6 +69,9 @@ const CFG = {
   hospitality: { src: '3f54b8d7a7064b0da523c49187efcf60.bin', keep: /./, dropMat: /^Paving$/, scale: 1, tex: 512, recolor: { Grey: [0.82, 0.83, 0.85, 1], DarkGrey: [0.62, 0.64, 0.67, 1], Black: [0.16, 0.17, 0.19, 1] } },
   // torre ad impalcatura (Meka_Canon, Ringlock Mobile Tower) per le telecamere TV: due piani con scala, alta 5,7 m nel modello
   scaffold: { src: '05e5604ed6884ba8afc4736d09c5daba.bin', keep: /./, ratio: 0.12, error: 0.004, tex: 256 },
+  // W Abu Dhabi - Yas Hotel (Tyler_Dave, "Yas Marina Circuit Abu Dhabi 2021 layout": viene dal gioco ufficiale F1;
+  // messo per scelta del proprietario del gioco, da togliere se il gioco va pubblicato davvero): i due edifici con la vela e il ponte
+  yashotel: { src: 'c41b4e19912b4d79886bcd8d7d2536af.bin', keep: /^Object_(49|50|51|52)$/, scale: 1, tex: 1024 },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

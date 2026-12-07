@@ -5,12 +5,14 @@
 // Modelli semplici fatti di forme base; di notte si accendono (LED, finestre, fari).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { hasProp, propClone } from './props.js?v=8b04372e';
 
 // edifici dei dati OSM da non costruire perché li sostituisce il monumento
 const SKIP = {
   singapore: [/^SkyPark$/, /^Marina Bay Sands Tower/, /^Singapore Flyer$/],
   lasvegas: [/^Sphere$/, /^Eiffel Tower$/, /^High Roller$/],
   montreal: [/^Biosphère$/],
+  yasmarina: [/^W Abu Dhabi/],
   austin: [[311, -161, 14]],
   nordschleife: [[-816, 919, 60]],
 };
@@ -390,6 +392,18 @@ function yasCanopy(night, a, b, yb) {
   return { obj: grp, update: (dt, t) => { mat.uniforms.t.value = t; } };
 }
 
+// ---------------------------------------------------------------- Yas Hotel (modello 3D): i due edifici, il ponte sopra la pista e la vela
+// messo al suo posto confrontando la pianta del modello con quella di OpenStreetMap (le due ali e il ponte): il modello è
+// specchiato, in scala 1:2, ruotato; in altezza un po' di più (circa 40 m come l'hotel vero). Di notte la vela cambia colore.
+function yasHotel(night) {
+  const grp = new THREE.Group(), m = propClone('yashotel');
+  m.scale.set(-2, 2.2, 2); m.rotation.y = -4.10152; grp.add(m);
+  let shell = null;
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.name === 'tentrail_44') { o.material = o.material.clone(); shell = o.material; } } });
+  if (night && shell) { shell.emissive = new THREE.Color(); shell.emissiveIntensity = 0.6; }
+  return { obj: grp, update: (dt, t) => { if (night && shell) shell.emissive.setHSL((t * 0.03) % 1, 0.85, 0.45); } };
+}
+
 // ---------------------------------------------------------------- castello di Nürburg
 function castle(sc, cx, cz) {
   const grp = new THREE.Group();
@@ -463,7 +477,8 @@ export function addLandmarks(scene, id, sc, track, night) {
     const x = -1222, z = 1102;
     const L = flameTowers(night, 0); put(L, x, z);
   } else if (id === 'yasmarina') {
-    put(yasCanopy(night, 145, 62, 0), 262, -22, 0, gy(262, -22));
+    if (hasProp('yashotel')) put(yasHotel(night), 322.14, -6.3, 0, gy(322, -6) - 0.1);
+    else put(yasCanopy(night, 145, 62, 0), 262, -22, 0, gy(262, -22));
   } else if (id === 'nordschleife') {
     const L = castle(sc, -816, 919); scene.add(L.obj); list.push(L);
   }

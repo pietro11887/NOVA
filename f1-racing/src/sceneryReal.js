@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=330';
-import { SpaScenery } from './scenerySpa.js?v=330';
-import { TRACK, bankAt } from './trackData.js?v=330';
+import * as tex from './textures.js?v=331';
+import { SpaScenery } from './scenerySpa.js?v=331';
+import { TRACK, bankAt } from './trackData.js?v=331';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=330';
-import { ENV } from './scenery.js?v=330';
-import { landmarkSkip } from './landmarks.js?v=92cc6020';
+import { buildTrees } from './trees.js?v=331';
+import { ENV } from './scenery.js?v=331';
+import { landmarkSkip } from './landmarks.js?v=331';
+import { hasProp } from './props.js?v=8b04372e';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
 // (tracciato, corsia box, edifici, strade, boschi, prati, acqua e terreno veri) con l'aspetto del posto:
@@ -422,6 +423,7 @@ export class RealScenery extends SpaScenery {
   tunnels() {
     const T = this.data.tunnels || [];
     if (!T.length) return;
+    if (TRACK.id === 'yasmarina' && hasProp('yashotel')) return;   // (sotto lo Yas Hotel c'è il ponte vero del modello 3D)
     const L = this.data.points.length * 4, S = this.track.samples, n = S.length;
     const wall = new THREE.MeshStandardMaterial({ color: 0xc9c2b4, roughness: 0.85 });
     const roof = new THREE.MeshStandardMaterial({ color: 0x55524d, roughness: 0.95 });
