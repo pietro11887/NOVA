@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import * as tex from './textures.js?v=331';
-import { SpaScenery } from './scenerySpa.js?v=331';
-import { TRACK, bankAt } from './trackData.js?v=331';
+import * as tex from './textures.js?v=332';
+import { SpaScenery } from './scenerySpa.js?v=332';
+import { TRACK, bankAt } from './trackData.js?v=332';
 import { meadow, triplanar } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=331';
-import { ENV } from './scenery.js?v=331';
-import { landmarkSkip } from './landmarks.js?v=331';
+import { buildTrees } from './trees.js?v=332';
+import { ENV } from './scenery.js?v=332';
+import { landmarkSkip } from './landmarks.js?v=332';
 import { hasProp } from './props.js?v=8b04372e';
 
 // Circuiti veri del calendario costruiti dalla "fabbrica di piste" (tools/build_track.py): stessi dati di Spa
@@ -47,6 +47,9 @@ export const CLIMATES = {
   urban: { grass: 0x667a4c, meadow: 0x6d8650, forest: 0x3d5a32, far: 0x8f949a, walls: [0xeae6dc, 0xdcd6ca, 0xf2efe8, 0xcfc8ba, 0xe6d2b6, 0xbfc5cc], roof: 0x6b6f75, trees: 'broad', palms: 0.3 },
 };
 
+// piste su isole basse dove il modello del terreno non distingue terra e mare (vedi landFix)
+const LAND_FIX = new Set(['yasmarina']);
+
 export class RealScenery extends SpaScenery {
   constructor(scene, track, renderer, quality) {
     super(scene, track, renderer, quality);
@@ -60,7 +63,25 @@ export class RealScenery extends SpaScenery {
     // mare: dove il modello del terreno scende sotto lo zero (fondale) c'è acqua
     const G = this.data.grid;
     this.seaY = -this.data.base;
-    this.hasSea = G.h.some(h => h < this.seaY - 1.5);
+    if (LAND_FIX.has(TRACK.id)) this.landFix();
+    this.hasSea = this.dem.h.some(h => h < this.seaY - 1.5);
+  }
+
+  // isole basse (Yas): il modello del terreno è quasi tutto a quota zero e col suo rumore mette mare finto a chiazze
+  // su strade e palazzi. Le celle con pista, strade o palazzi vicini (e non nel porto delle mappe) diventano terra.
+  landFix() {
+    const G = this.dem, H = G.h.slice(), W = G.nx, land = new Uint8Array(G.nx * G.nz), lift = this.seaY + 1.0;
+    const mark = (x, z) => { const i = Math.round((x - G.x0) / G.step), j = Math.round((z - G.z0) / G.step);
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = i + di, b = j + dj; if (a >= 0 && a < G.nx && b >= 0 && b < G.nz) land[b * W + a] = 1; } };
+    const line = p => { for (let k = 0; k + 1 < p.length; k++) { const [x0, z0] = p[k], [x1, z1] = p[k + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 15)); for (let t = 0; t <= n; t++) mark(x0 + (x1 - x0) * t / n, z0 + (z1 - z0) * t / n); } };
+    for (const r of this.data.roads || []) line(r.p);
+    for (const b of this.data.buildings || []) line([...b.p, b.p[0]]);
+    for (const s of this.track.samples) mark(s.x, s.z);
+    for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
+      const k = j * W + i, x = G.x0 + i * G.step, z = G.z0 + j * G.step;
+      if (land[k] && H[k] < lift && !this.inWater(x, z)) H[k] = lift;
+    }
+    this.dem = { ...G, h: H };
   }
 
   // rally d'inverno (Monte Carlo): sopra i 1250 m la neve sui prati (a chiazze), meno nei boschi
@@ -76,7 +97,22 @@ export class RealScenery extends SpaScenery {
     if (!super.free(x, z, r)) return false;
     if (this.hasSea && this.demAt(x, z) < this.seaY + 0.8 && this.clearance(x, z).d > 20) return false;
     if (this.waters.length && this.inWater(x, z)) return false;
+    if (this.inBuilding(x, z, r || 0)) return false;
     return true;
+  }
+
+  // dentro (o a meno di r metri da) un palazzo delle mappe: lì niente torri TV, cabine, alberi
+  inBuilding(x, z, r = 0) {
+    // (lo Yas Hotel ha la vela che sporge di una decina di metri oltre la pianta)
+    if (!this._bld) this._bld = (this.data.buildings || []).filter(b => b.p.length > 2).map(b => ({ p: b.p, b: bbox(b.p), m: /^W Abu Dhabi/.test(b.n || '') ? 12 : 0 }));
+    for (const B of this._bld) {
+      const r0 = r; r = r0 + B.m;
+      if (x < B.b.x0 - r || x > B.b.x1 + r || z < B.b.z0 - r || z > B.b.z1 + r) { r = r0; continue; }
+      if (pip(B.p, x, z)) return true;
+      if (r > 0) for (let a = 0; a < 8; a++) if (pip(B.p, x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return true;
+      r = r0;
+    }
+    return false;
   }
 
   inWater(x, z) { for (const w of this.waters) if (x > w.b.x0 && x < w.b.x1 && z > w.b.z0 && z < w.b.z1 && pip(w.p, x, z)) return true; return false; }

@@ -399,7 +399,13 @@ function yasHotel(night) {
   const grp = new THREE.Group(), m = propClone('yashotel');
   m.scale.set(-2, 2.2, 2); m.rotation.y = -4.10152; grp.add(m);
   let shell = null;
-  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.name === 'tentrail_44') { o.material = o.material.clone(); shell = o.material; } } });
+  m.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    if (o.material.name === 'tentrail_44') { o.material = o.material.clone(); shell = o.material; }
+    // vetrate delle camere: di notte accese, luce calda dalla texture stessa (le fasce chiare sono i vetri)
+    else if (night && /^tentrail_4[12]$/.test(o.material.name)) { const mt = o.material.clone(); mt.emissive = new THREE.Color(0xffc985); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.55; o.material = mt; }
+  });
   if (night && shell) { shell.emissive = new THREE.Color(); shell.emissiveIntensity = 0.6; }
   return { obj: grp, update: (dt, t) => { if (night && shell) shell.emissive.setHSL((t * 0.03) % 1, 0.85, 0.45); } };
 }
