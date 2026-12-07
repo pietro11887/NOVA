@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { PIT } from './trackData.js?v=332';
+import { PIT } from './trackData.js?v=333';
 import { hasProp, propInstances, propTinted } from './props.js?v=8b04372e';
-import { TEAMS } from './f1Teams.js?v=332';
-import { IS_F1 } from './vehicle.js?v=332';
-import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=332';
+import { TEAMS } from './f1Teams.js?v=333';
+import { IS_F1 } from './vehicle.js?v=333';
+import { DRIVERS, N_BOXES, GT_PLAYER_BOX } from './race.js?v=333';
 
 // Corsia box come nei Gran Premi veri: un box per vettura (due affiancati per scuderia), con l'interno
 // arredato (gomme sotto le termocoperte, carrelli degli attrezzi, monitor dei tempi, banco, ala di scorta,

@@ -393,11 +393,11 @@ function yasCanopy(night, a, b, yb) {
 }
 
 // ---------------------------------------------------------------- Yas Hotel (modello 3D): i due edifici, il ponte sopra la pista e la vela
-// messo al suo posto confrontando la pianta del modello con quella di OpenStreetMap (le due ali e il ponte): il modello è
-// specchiato, in scala 1:2, ruotato; in altezza un po' di più (circa 40 m come l'hotel vero). Di notte la vela cambia colore.
+// messo al suo posto in due passi: tutto il circuito del modello allineato alla pista del gioco (scala e rotazione),
+// poi l'hotel rifinito sulla pianta di OpenStreetMap (le due ali e il ponte); in altezza circa 38 m. Di notte la vela cambia colore.
 function yasHotel(night) {
   const grp = new THREE.Group(), m = propClone('yashotel');
-  m.scale.set(-2, 2.2, 2); m.rotation.y = -4.10152; grp.add(m);
+  m.scale.set(1.8348, 2.1, 1.8348); m.rotation.y = -4.97266; grp.add(m);
   let shell = null;
   m.traverse(o => {
     if (!o.isMesh) return;
@@ -483,7 +483,7 @@ export function addLandmarks(scene, id, sc, track, night) {
     const x = -1222, z = 1102;
     const L = flameTowers(night, 0); put(L, x, z);
   } else if (id === 'yasmarina') {
-    if (hasProp('yashotel')) put(yasHotel(night), 322.14, -6.3, 0, gy(322, -6) - 0.1);
+    if (hasProp('yashotel')) put(yasHotel(night), 321.13, -41.54, 0, gy(321, -41) - 0.1);
     else put(yasCanopy(night, 145, 62, 0), 262, -22, 0, gy(262, -22));
   } else if (id === 'nordschleife') {
     const L = castle(sc, -816, 919); scene.add(L.obj); list.push(L);
