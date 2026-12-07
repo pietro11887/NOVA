@@ -62,11 +62,11 @@ const hist = new Float64Array(400);   // da -10 a +30 m, passo 0,1
 for (const p of prims) {
   const P = p.getAttribute('POSITION'), a = p.getIndices().getArray();
   for (let t = 0; t < a.length; t += 3) {
-    const [A, B, C] = tri(P, a, t), cy = (A[1] + B[1] + C[1]) / 3; if (cy < 1 || cy > 5) continue;
+    const [A, B, C] = tri(P, a, t), cy = (A[1] + B[1] + C[1]) / 3;
     const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, ar = Math.hypot(nx, ny, nz);
     if (!ar || Math.abs(ny) / ar > 0.2) continue;
-    const L = locate((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3); if (L.ends) continue;
+    const L = locate((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3); if (L.ends || cy < L.p[1] + 1 || cy > L.p[1] + 5) continue;
     const k = Math.round((L.l + 10) * 10); if (k >= 0 && k < 400) hist[k] += ar;
   }
 }
