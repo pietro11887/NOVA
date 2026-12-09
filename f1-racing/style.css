@@ -757,6 +757,7 @@ body.touch .navMini button.touchOnly { display: inline-block; }
 .trackCardBig em { font-style: normal; font-size: 12px; color: rgba(255,255,255,0.6); line-height: 1.3; }
 .tcFlag { position: absolute; top: 14px; right: 14px; width: 32px; height: 21px; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
 .tcFlag i { flex: 1; }
+.flagImg { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tcMeta { display: flex; gap: 18px; font-size: 10.5px; color: var(--muted); font-weight: 800; letter-spacing: 1.5px; }
 .tcMeta b { display: block; color: #fff; font-size: 17px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .tcMeta .tcRec b { color: #c48bff; }
@@ -1064,7 +1065,7 @@ body.touch .notes { top: calc(max(12px, env(safe-area-inset-top)) + 118px); }
 .chChamp b { display: block; font-size: 26px; font-style: italic; font-weight: 900; letter-spacing: 1px; }
 @media (max-width: 760px) { .champBody { grid-template-columns: 1fr; } }
 
-.trackCardBig .tcRound { position: absolute; top: 16px; right: 16px; font-size: 10px; font-weight: 900; letter-spacing: 2px; color: rgba(255,255,255,0.55); }
+.trackCardBig .tcRound { position: absolute; top: 19px; right: 56px; font-size: 10px; font-weight: 900; letter-spacing: 2px; color: rgba(255,255,255,0.55); }
 /* MACCHINE SPECIALI: scheda a tutta larghezza sotto le categorie */
 .gTabs button[data-cat="r26"] { grid-column: 1 / -1; letter-spacing: 0.08em; }
 

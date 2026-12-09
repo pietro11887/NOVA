@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=337';
+import { buildPitComplex } from './pitComplex.js?v=338';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=337';
-import { sponsorAt, TRACK } from './trackData.js?v=337';
+import * as tex from './textures.js?v=338';
+import { sponsorAt, TRACK } from './trackData.js?v=338';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=337';
+import { buildTrees } from './trees.js?v=338';
+import { drawFlag } from './flags.js?v=4a67e688';
 import { hasProp, propClone, propInstances, propBox, propTinted } from './props.js?v=935c278b';
 
 // Ambientazione attorno al circuito: cielo con nuvole e sole, montagne all'orizzonte,
@@ -62,34 +63,7 @@ const mat4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => {
 function mulberryS(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-// bandiere dei paesi disegnate (una striscia di riquadri: ogni tifoso ne prende una)
-const FLAG_DRAW = {
-  ita: g => { ['#009246', '#fff', '#ce2b37'].forEach((c, k) => { g.fillStyle = c; g.fillRect(k * 21.3, 0, 22, 64); }); },
-  ned: g => { ['#ae1c28', '#fff', '#21468b'].forEach((c, k) => { g.fillStyle = c; g.fillRect(0, k * 21.3, 64, 22); }); },
-  ger: g => { ['#000', '#dd0000', '#ffce00'].forEach((c, k) => { g.fillStyle = c; g.fillRect(0, k * 21.3, 64, 22); }); },
-  fra: g => { ['#0055a4', '#fff', '#ef4135'].forEach((c, k) => { g.fillStyle = c; g.fillRect(k * 21.3, 0, 22, 64); }); },
-  esp: g => { g.fillStyle = '#c60b1e'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffc400'; g.fillRect(0, 16, 64, 32); },
-  gbr: g => { g.fillStyle = '#012169'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.stroke();
-    g.strokeStyle = '#c8102e'; g.lineWidth = 5; g.stroke(); g.fillStyle = '#fff'; g.fillRect(24, 0, 16, 64); g.fillRect(0, 24, 64, 16); g.fillStyle = '#c8102e'; g.fillRect(27, 0, 10, 64); g.fillRect(0, 27, 64, 10); },
-  bra: g => { g.fillStyle = '#009c3b'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffdf00'; g.beginPath(); g.moveTo(32, 8); g.lineTo(58, 32); g.lineTo(32, 56); g.lineTo(6, 32); g.fill(); g.fillStyle = '#002776'; g.beginPath(); g.arc(32, 32, 11, 0, 7); g.fill(); },
-  mex: g => { ['#006847', '#fff', '#ce1126'].forEach((c, k) => { g.fillStyle = c; g.fillRect(k * 21.3, 0, 22, 64); }); g.fillStyle = '#8b5a2b'; g.beginPath(); g.arc(32, 32, 6, 0, 7); g.fill(); },
-  mon: g => { g.fillStyle = '#ce1126'; g.fillRect(0, 0, 64, 32); g.fillStyle = '#fff'; g.fillRect(0, 32, 64, 32); },
-  jpn: g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#bc002d'; g.beginPath(); g.arc(32, 32, 13, 0, 7); g.fill(); },
-  can: g => { g.fillStyle = '#d52b1e'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(16, 0, 32, 64); g.fillStyle = '#d52b1e'; g.beginPath(); g.moveTo(32, 18); g.lineTo(40, 34); g.lineTo(34, 33); g.lineTo(34, 44); g.lineTo(30, 44); g.lineTo(30, 33); g.lineTo(24, 34); g.fill(); },
-  aus: g => { g.fillStyle = '#00008b'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const [x, y] of [[44, 18], [52, 34], [40, 46], [48, 54], [16, 48]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } },
-  aze: g => { ['#0092bc', '#e4002b', '#00af66'].forEach((c, k) => { g.fillStyle = c; g.fillRect(0, k * 21.3, 64, 22); }); g.fillStyle = '#fff'; g.beginPath(); g.arc(30, 32, 7, 0, 7); g.fill(); g.fillStyle = '#e4002b'; g.beginPath(); g.arc(32, 32, 6, 0, 7); g.fill(); },
-  bel: g => { ['#000', '#fdda24', '#ef3340'].forEach((c, k) => { g.fillStyle = c; g.fillRect(k * 21.3, 0, 22, 64); }); },
-  chn: g => { g.fillStyle = '#de2910'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffde00'; g.beginPath(); g.arc(14, 16, 7, 0, 7); g.fill(); for (const [x, y] of [[28, 8], [33, 15], [33, 24], [28, 30]]) { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); } },
-  bhr: g => { g.fillStyle = '#ce1126'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 0); g.lineTo(22, 0); for (let k = 0; k < 5; k++) { g.lineTo(32, k * 12.8 + 6.4); g.lineTo(22, (k + 1) * 12.8); } g.lineTo(0, 64); g.fill(); },
-  ksa: g => { g.fillStyle = '#006c35'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(14, 22, 36, 4); g.fillRect(16, 38, 32, 3); },
-  usa: g => { for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#fff' : '#b22234'; g.fillRect(0, k * 9.2, 64, 9.2); } g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, 28, 28); },
-  aut: g => { ['#ed2939', '#fff', '#ed2939'].forEach((c, k) => { g.fillStyle = c; g.fillRect(0, k * 21.3, 64, 22); }); },
-  hun: g => { ['#ce2939', '#fff', '#477050'].forEach((c, k) => { g.fillStyle = c; g.fillRect(0, k * 21.3, 64, 22); }); },
-  sgp: g => { g.fillStyle = '#ef3340'; g.fillRect(0, 0, 64, 32); g.fillStyle = '#fff'; g.fillRect(0, 32, 64, 32); g.beginPath(); g.arc(14, 16, 8, 0, 7); g.fill(); g.fillStyle = '#ef3340'; g.beginPath(); g.arc(17, 16, 7, 0, 7); g.fill(); },
-  qat: g => { g.fillStyle = '#8a1538'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 0); g.lineTo(18, 0); for (let k = 0; k < 9; k++) { g.lineTo(26, k * 7.1 + 3.5); g.lineTo(18, (k + 1) * 7.1); } g.lineTo(0, 64); g.fill(); },
-  uae: g => { ['#00732f', '#fff', '#000'].forEach((c, k) => { g.fillStyle = c; g.fillRect(16, k * 21.3, 48, 22); }); g.fillStyle = '#ff0000'; g.fillRect(0, 0, 16, 64); },
-  chk: g => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); } },
-};
+// bandiere dei paesi (src/flags.js): una striscia di riquadri, ogni tifoso ne prende una
 const FLAG_SETS = { def: ['ita', 'ned', 'gbr', 'esp', 'ger', 'fra', 'bra', 'mex', 'mon', 'jpn', 'can', 'aus', 'chk', 'ita', 'ned', 'gbr'] };
 const atlasCache = new Map();
 function flagAtlas(list) {
@@ -97,7 +71,7 @@ function flagAtlas(list) {
   if (atlasCache.has(key)) return atlasCache.get(key);
   const c = document.createElement('canvas'); c.width = 64 * L.length; c.height = 64;
   const g = c.getContext('2d');
-  L.forEach((k, i) => { g.save(); g.translate(i * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); (FLAG_DRAW[k] || FLAG_DRAW.chk)(g); g.restore(); });
+  L.forEach((k, i) => { g.save(); g.translate(i * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); drawFlag(g, k, 0, 0, 64, 64); g.restore(); });
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const a = { tex, n: L.length }; atlasCache.set(key, a); return a;
 }
