@@ -354,6 +354,8 @@ export interface Standings {
   /** Una tabella per girone (Champions League fase a campionato = 1, coppe con gironi = più tabelle). */
   groups: { name: string; rows: StandingRow[] }[];
   zones: { from: number; to: number; label: string; color: string }[];
+  /** Avviso sulla fonte (es. stagione ripiegata per limiti del piano). */
+  note: string | null;
 }
 
 export interface PastMatch {
@@ -375,6 +377,7 @@ export interface TeamProfile {
   recent: PastMatch[];
   upcoming: PastMatch[];
   live: MatchSummary[];
+  note: string | null;
   position: number | null;
   squadValue: number | null;
   avgAge: number | null;
@@ -386,11 +389,13 @@ export interface PlayerProfile {
   league: League | null;
   nationalTeam: TeamRef | null;
   similar: PlayerRef[];
+  note: string | null;
 }
 
 export interface RefereeProfile {
   referee: Referee;
   matches: PastMatch[];
+  note: string | null;
 }
 
 export type SearchKind = 'player' | 'team' | 'league' | 'referee';
