@@ -9,7 +9,7 @@ export const PROP_NAMES = ['startlights', 'truss', 'brake50', 'brake100', 'brake
 const jobs = {}, T = {};
 
 // piste con l'edificio dei box vero (tools/pit_building.mjs): file pits_<pista>.glb
-export const PIT_MODELS = new Set(['yasmarina']);
+export const PIT_MODELS = new Set(['yasmarina', 'monza']);
 
 export function loadProps(names = PROP_NAMES) {
   return Promise.all(names.map(n => jobs[n] || (jobs[n] = fetch('assets/props/' + n + '.glb')
