@@ -150,6 +150,13 @@ export function makePart(found, widthMM, name = 'Pezzo') {
     slot: 'rear', x: null, y: null, z: 0, pitch: 0, scale: 100, pair: false, flip: false };
 }
 
+// pezzo da tre sagome già allineate (dal CAD): ogni maschera copre esattamente l'ingombro del pezzo
+// (prospetto: largo × alto; profilo: lungo × alto, davanti a destra; pianta: largo × lungo, davanti in basso); misure in mm
+export function partFromViews(front, side, top, W, H, L, name = 'Pezzo') {
+  return { v: 1, name, W, H, L, front: shrink(front, 128), side: shrink(side, 128), top: shrink(top, 128),
+    slot: 'rear', x: null, y: null, z: 0, pitch: 0, scale: 100, pair: false, flip: false };
+}
+
 // griglia di voxel: dentro se sta dentro tutte e tre le sagome
 function voxels(p) {
   // risoluzione separata per ogni direzione (anche i pezzi sottili hanno abbastanza punti nello spessore)
@@ -316,6 +323,8 @@ function addCss() {
   document.head.appendChild(st);
 }
 
+// riscala il disegno del CAD (quando cambi la larghezza vera nel laboratorio)
+function scaleCad(D, k) { for (const e of D.ents) { if (e.c) { e.c = e.c.map(v => v * k); e.r *= k; } if (e.p) e.p = e.p.map(q => q.map(v => v * k)); if (e.off) e.off *= k; } }
 export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   addCss();
   let P = part ? JSON.parse(JSON.stringify(part)) : null, sheetURL = null, G = null, st = null;
@@ -323,7 +332,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   box.innerHTML = `<h3>LABORATORIO · PEZZO DISEGNATO</h3>
   <div class="lbSub">Disegna il pezzo in proiezioni ortogonali (metodo europeo): <b>prospetto</b> (vista da davanti) in alto a sinistra, <b>profilo</b> a destra, <b>pianta</b> sotto. Contorni chiusi, scuri e spessi, foglio bianco, foto dall'alto.</div>
   <div class="lbGrid"><div class="lbPanel"><canvas class="lb3d" id="lb3d"></canvas>
-    <div class="lbBtns"><label class="lbFile">📷 FOTO DEL FOGLIO<input type="file" accept="image/*" capture="environment" id="lbCam"></label><label class="lbFile">🖼 SCEGLI UNA FOTO<input type="file" accept="image/*" id="lbPick"></label><button id="lbDemo">PROVA CON L'ESEMPIO</button></div>
+    <div class="lbBtns"><label class="lbFile">📷 FOTO DEL FOGLIO<input type="file" accept="image/*" capture="environment" id="lbCam"></label><label class="lbFile">🖼 SCEGLI UNA FOTO<input type="file" accept="image/*" id="lbPick"></label><button id="lbDemo">PROVA CON L'ESEMPIO</button><button id="lbCad" class="lbCadB">📐 DISEGNA SUL PC</button></div>
     <div class="lbMsg" id="lbMsg"></div><img class="lbSheet" id="lbSheet" alt="" style="display:none"></div>
   <div class="lbPanel" id="lbCtl"></div></div>`;
   const $ = id => box.querySelector('#' + id);
@@ -376,7 +385,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
     c.oninput = ev => {
       const i = ev.target;
       if (i.id === 'lbName') { P.name = i.value; return; }
-      if (i.id === 'lbW') { const v = +i.value; if (v > 10) { const k = v / P.W; P.W = v; P.H *= k; P.L *= k; rebuild(); nums(); } return; }
+      if (i.id === 'lbW') { const v = +i.value; if (v > 10) { const k = v / P.W; P.W = v; P.H *= k; P.L *= k; if (P.cad) scaleCad(P.cad, k); rebuild(); nums(); } return; }
       const k = i.dataset.k || i.dataset.n; if (!k) return; const v = +i.value; if (!Number.isFinite(v)) return;
       P[k] = v;
       if (i.dataset.k) c.querySelector(`input[data-n="${k}"]`).value = +v.toFixed(2); else c.querySelector(`input[data-k="${k}"]`).value = v;
@@ -421,6 +430,16 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   $('lbCam').onchange = e => e.target.files[0] && load(e.target.files[0]);
   $('lbPick').onchange = e => e.target.files[0] && load(e.target.files[0]);
   $('lbDemo').onclick = async () => { await load(sampleSheet()); if (P) { P.name = 'Ala d\'esempio'; P.W = 1600; P.H = P.H * 1600 / 1000; P.L = P.L * 1600 / 1000; rebuild(); ctl(); } };
+  // CAD (solo con mouse): disegno sul PC, o modifica del disegno del pezzo
+  const cadBtn = () => { const b = $('lbCad'); b.style.display = matchMedia('(pointer: fine)').matches ? '' : 'none'; b.textContent = P && P.cad ? '📐 MODIFICA IL DISEGNO' : '📐 DISEGNA SUL PC'; };
+  $('lbCad').onclick = async () => {
+    const { openCad } = await import('./cad.js?v=342');
+    box.style.display = 'none';
+    openCad({ drawing: P && P.cad, name: P ? P.name : 'Il mio pezzo', onClose: () => { box.style.display = ''; draw(); },
+      onDone: np => { const old = P; P = np; if (old) Object.assign(P, { name: old.name, slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair, flip: old.flip });
+        $('lbSheet').style.display = 'none'; $('lbMsg').textContent = 'Pezzo dal disegno: scegli dove montarlo.'; rebuild(); ctl(); cadBtn(); } });
+  };
+  cadBtn();
   addEventListener('resize', draw);
   rebuild(); ctl();
   return { close };
