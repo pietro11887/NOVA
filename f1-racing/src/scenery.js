@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=343';
+import { buildPitComplex } from './pitComplex.js?v=344';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=343';
-import { sponsorAt, TRACK } from './trackData.js?v=343';
+import * as tex from './textures.js?v=344';
+import { sponsorAt, TRACK } from './trackData.js?v=344';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=343';
+import { buildTrees } from './trees.js?v=344';
 import { drawFlag } from './flags.js?v=4a67e688';
 import { hasProp, propClone, propInstances, propBox, propTinted } from './props.js?v=f2335d6b';
 

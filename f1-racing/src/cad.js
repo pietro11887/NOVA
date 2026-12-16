@@ -10,8 +10,9 @@
 // M sposta, CO copia, MI specchia, RO ruota, E cancella, U annulla (Ctrl+Z / Ctrl+Y); F8 ortogonale (o Maiusc),
 // F3 aggancio, F9 griglia. Mentre disegni puoi scrivere una lunghezza (verso il cursore) o "dx,dy" e premere Invio.
 import * as THREE from 'three';
-import { partFromViews, partObject, partAero } from './partLab.js?v=343';
+import { partFromViews, partObject, partAero } from './partLab.js?v=344';
 
+const BODY_FILL = ['rgba(40,120,220,0.08)', 'rgba(30,170,90,0.16)', 'rgba(150,70,200,0.14)', 'rgba(220,150,20,0.16)'], BODY_LINE = ['#111', '#137a3d', '#6b2fa0', '#a86a00'];
 const VIEWS = { front: 'PROSPETTO', side: 'PROFILO', top: 'PIANTA' };
 const viewOf = (x, y) => (y >= 0 ? (x < 0 ? 'front' : 'side') : (x < 0 ? 'top' : null));
 const TOOLS = [
@@ -53,29 +54,47 @@ function entDist(e, p) {
 }
 
 // ---- disegno → sagome delle tre viste → pezzo
+// ogni forma chiusa ha un corpo (1 = il principale, 2, 3, 4 = pezzi in più come alette e supporti) e può essere un FORO:
+// il foro attraversa il suo corpo da parte a parte nella direzione della vista dove è disegnato.
+// Il corpo 1 va disegnato in tutte e tre le viste; gli altri in almeno due (la vista mancante non li limita).
 export function drawingToPart(D, name) {
-  const shapes = { front: [], side: [], top: [] };
-  for (const e of D.ents) { const o = outline(e); if (!o.closed || o.pts.length < 3) continue; const v = viewOf(...centroid(e)); if (v) shapes[v].push(o.pts); }
-  const miss = Object.entries(shapes).filter(([, s]) => !s.length).map(([k]) => VIEWS[k]);
-  if (miss.length) return { err: `Manca una forma chiusa in: ${miss.join(', ')}. Il pezzo si ricava dalle forme chiuse di tutte e tre le viste.` };
-  const bb = list => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const P of list) for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1 }; };
-  const F = bb(shapes.front), S = bb(shapes.side), T = bb(shapes.top);
-  // ingombro comune: larghezza (prospetto, pianta), altezza (prospetto, profilo), lunghezza (profilo x, pianta -y)
-  const X0 = Math.min(F.x0, T.x0), X1 = Math.max(F.x1, T.x1), Y0 = Math.min(F.y0, S.y0), Y1 = Math.max(F.y1, S.y1), D0 = Math.min(S.x0, -T.y1), D1 = Math.max(S.x1, -T.y0);
+  const B = {};                                                       // corpo → { solid: {front,side,top}, hole: {...} }
+  for (const e of D.ents) {
+    const o = outline(e); if (!o.closed || o.pts.length < 3) continue; const v = viewOf(...centroid(e)); if (!v) continue;
+    const b = e.body || 1; B[b] = B[b] || { solid: { front: [], side: [], top: [] }, hole: { front: [], side: [], top: [] } };
+    B[b][e.hole ? 'hole' : 'solid'][v].push(o.pts);
+  }
+  const main = B[1];
+  const miss = main ? Object.entries(main.solid).filter(([, s]) => !s.length).map(([k]) => VIEWS[k]) : Object.values(VIEWS);
+  if (miss.length) return { err: `Manca una forma chiusa (piena, corpo 1) in: ${miss.join(', ')}. Il pezzo principale si ricava dalle forme chiuse di tutte e tre le viste.` };
+  const others = Object.keys(B).map(Number).filter(b => b !== 1).sort();
+  for (const b of others) { const n = Object.values(B[b].solid).filter(l => l.length).length; if (n < 2) return { err: `Il corpo ${b} va disegnato (pieno) in almeno due viste.` }; }
+  // ingombro comune di tutti i corpi pieni: larghezza (prospetto, pianta), altezza (prospetto, profilo), lunghezza (profilo x, pianta -y)
+  let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity, D0 = Infinity, D1 = -Infinity;
+  for (const b of Object.values(B)) {
+    for (const P of b.solid.front) for (const [x, y] of P) { X0 = Math.min(X0, x); X1 = Math.max(X1, x); Y0 = Math.min(Y0, y); Y1 = Math.max(Y1, y); }
+    for (const P of b.solid.side) for (const [x, y] of P) { D0 = Math.min(D0, x); D1 = Math.max(D1, x); Y0 = Math.min(Y0, y); Y1 = Math.max(Y1, y); }
+    for (const P of b.solid.top) for (const [x, y] of P) { X0 = Math.min(X0, x); X1 = Math.max(X1, x); D0 = Math.min(D0, -y); D1 = Math.max(D1, -y); }
+  }
   const W = X1 - X0, H = Y1 - Y0, L = D1 - D0;
-  if (W < 1 || H < 1 || L < 1) return { err: 'Il pezzo è troppo piccolo.' };
+  if (!(W >= 1 && H >= 1 && L >= 1)) return { err: 'Il pezzo è troppo piccolo.' };
   // ogni vista disegnata in un'immagine che copre esattamente l'ingombro (riempimento: le forme unite)
   const raster = (list, u0, u1, v0, v1, map) => {
-    const k = 256 / Math.max(u1 - u0, v1 - v0), w = Math.max(4, Math.round((u1 - u0) * k)), h = Math.max(4, Math.round((v1 - v0) * k));
+    const k = 400 / Math.max(u1 - u0, v1 - v0), w = Math.max(4, Math.round((u1 - u0) * k)), h = Math.max(4, Math.round((v1 - v0) * k));
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#000';
     for (const P of list) { g.beginPath(); P.forEach((p, i) => { const [u, v] = map(p), X = (u - u0) / (u1 - u0) * w, Y = (v - v0) / (v1 - v0) * h; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); }
     const d = g.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h); for (let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3] > 127 ? 1 : 0;
     return { w, h, mask };
   };
-  const front = raster(shapes.front, X0, X1, -Y1, -Y0, ([x, y]) => [x, -y]);                 // righe dall'alto verso il basso
-  const side = raster(shapes.side, D0, D1, -Y1, -Y0, ([x, y]) => [x, -y]);                   // davanti (lunghezza alta) a destra
-  const top = raster(shapes.top, X0, X1, D0, D1, ([x, y]) => [x, -y]);                       // dall'alto: righe = lunghezza, davanti in basso
-  const part = partFromViews(front, side, top, W, H, L, name);
+  const R = {
+    front: l => raster(l, X0, X1, -Y1, -Y0, ([x, y]) => [x, -y]),       // righe dall'alto verso il basso
+    side: l => raster(l, D0, D1, -Y1, -Y0, ([x, y]) => [x, -y]),        // davanti (lunghezza alta) a destra
+    top: l => raster(l, X0, X1, D0, D1, ([x, y]) => [x, -y]),           // dall'alto: righe = lunghezza, davanti in basso
+  };
+  const ids = [1, ...others], holes = [];
+  ids.forEach((b, i) => { for (const v of ['front', 'side', 'top']) if (B[b].hole[v].length) holes.push({ b: i, v, mask: R[v](B[b].hole[v]) }); });
+  const bodies = others.map(b => Object.fromEntries(['front', 'side', 'top'].map(v => [v, B[b].solid[v].length ? R[v](B[b].solid[v]) : null])));
+  const part = partFromViews(R.front(main.solid.front), R.side(main.solid.side), R.top(main.solid.top), W, H, L, name, { bodies, holes });
   part.cad = JSON.parse(JSON.stringify(D));
   return { part };
 }
@@ -98,6 +117,7 @@ function addCss() {
 #cadBox .cadBar{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:6px 12px;border-top:1px solid #232a36;font-size:12px}
 #cadBox .cadBar input{background:#0e1117;color:#fff;border:1px solid #344055;border-radius:5px;padding:5px 8px;font:600 13px monospace;width:220px}
 #cadBox .cadPrompt{color:#ffc16b;font-weight:700;min-width:260px}#cadBox .tog{padding:3px 7px;border-radius:4px;background:#1a2029;border:1px solid #2f3a4b;cursor:pointer}#cadBox .tog.on{background:#2b5d8a;border-color:#4b8fd0}
+#cadBox .cadKind{font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:5px}#cadBox .cadKind small{opacity:.6;font-weight:600}#cadBox .kRow{display:flex;gap:6px;align-items:center}#cadBox .kb{padding:4px 9px;border-radius:5px;background:#1a2029;border:1px solid #2f3a4b;cursor:pointer}#cadBox .kb.on{background:#ff8a1c;color:#111}
 #cadBox .cadNums{font-size:12px;line-height:1.5}#cadBox .cadNums b{font-size:15px}#cadBox .cadHelp{font-size:11px;opacity:.7;line-height:1.45}`;
   document.head.appendChild(st);
 }
@@ -111,7 +131,10 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
       <div class="cadHelp" style="margin-top:8px">Clic: punto · clic destro o Invio: fine · Esc: annulla<br>Rotellina: zoom · tasto centrale o Spazio+trascina: sposta il foglio<br>Polilinea: clic sul primo punto o C per chiudere</div></div>
     <canvas class="cadC" id="cadC"></canvas>
     <div class="cadSide"><canvas class="cad3d" id="cad3d"></canvas><div class="cadNums" id="cadNums"></div>
-      <div class="cadHelp">Il pezzo 3D nasce dalle <b>forme chiuse</b> (polilinee chiuse, curve, rettangoli, cerchi) nelle tre viste: un punto fa parte del pezzo se sta dentro tutte e tre. Le linee semplici sono di costruzione. Le linee di richiamo (e il raccordo a 45°) tengono allineate le viste.</div></div>
+      <div class="cadKind"><div>TIPO DI FORMA <small>(per le nuove e per quelle selezionate)</small></div>
+        <div class="kRow"><span class="kb" data-hole="0">▮ PIENO</span><span class="kb" data-hole="1">▨ FORO</span></div>
+        <div class="kRow">CORPO ${[1, 2, 3, 4].map(n => `<span class="kb" data-body="${n}" style="border-color:${BODY_LINE[n - 1]}">${n}</span>`).join('')}</div></div>
+      <div class="cadHelp">Il pezzo 3D nasce dalle <b>forme chiuse</b> (polilinee chiuse, curve, rettangoli, cerchi) nelle tre viste: un punto fa parte del pezzo se sta dentro tutte e tre. Le linee semplici sono di costruzione. Le linee di richiamo (e il raccordo a 45°) tengono allineate le viste.<br><b>FORO</b>: la forma buca il suo corpo da parte a parte, nella direzione di quella vista. <b>CORPO 2, 3, 4</b>: pezzi in più (alette, supporti…) disegnati in almeno due viste; si uniscono al corpo 1 e non vengono bucati dai suoi fori.</div></div>
     <div class="cadBar"><span class="cadPrompt" id="cadPrompt"></span><input id="cadIn" placeholder="comando o misura (es. L, 200, 50,30)"><span id="cadXY" style="min-width:210px;opacity:.8"></span>
       <span class="tog" id="tOrtho">ORTO F8</span><span class="tog on" id="tSnap">AGGANCIO F3</span><span class="tog on" id="tGrid">GRIGLIA F9</span></div>`;
   const $ = id => box.querySelector('#' + id), cv = $('cadC'), g = cv.getContext('2d'), inp = $('cadIn');
@@ -122,7 +145,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   const commit = () => { undo.push(JSON.stringify(D)); if (undo.length > 200) undo.shift(); redo.length = 0; };
   let view = { cx: 0, cy: 0, z: 1.2 };     // centro (mm) e pixel per mm
   let tool = 'select', pts = [], mouse = [0, 0], snapPt = null, guides = [], sel = new Set(), boxSel = null, pan = null, spaceDown = false;
-  let ortho = false, snapOn = true, gridOn = true;
+  let ortho = false, snapOn = true, gridOn = true, curBody = 1, curHole = false;
 
   // ---- trasformazioni
   const W = () => cv.clientWidth, H = () => cv.clientHeight;
@@ -189,7 +212,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
     if (['move', 'copy', 'rotate', 'mirror'].includes(tool) && sel.size) s = tool === 'mirror' ? (pts.length ? 'Secondo punto dell\'asse' : 'Primo punto dell\'asse') : tool === 'rotate' ? (pts.length ? 'Angolo (clic o scrivi i gradi)' : 'Centro della rotazione') : (pts.length ? 'Punto di arrivo (o scrivi la distanza)' : 'Punto base');
     $('cadPrompt').textContent = s;
   };
-  const add = e => { commit(); D.ents.push(e); preview(); };
+  const add = e => { if (['rect', 'circle'].includes(e.t) || e.closed) { if (curBody > 1) e.body = curBody; if (curHole) e.hole = true; } commit(); D.ents.push(e); preview(); };
   function place(p) {
     const last = pts[pts.length - 1];
     if (tool === 'line') { if (last) add({ t: 'line', p: [last, p] }); pts = [p]; }
@@ -247,6 +270,13 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   const doRedo = () => { if (!redo.length) return; undo.push(JSON.stringify(D)); D = JSON.parse(redo.pop()); sel = new Set(); preview(); draw(); };
 
   // ---- disegno del foglio
+  const lay = e => (e.hole ? 1 : (e.body || 1) > 1 ? 2 : 0);        // ordine: corpo 1, fori, altri corpi
+  function hatch(P) {
+    g.save(); g.beginPath(); P.forEach((p, k) => { const [X, Y] = toS(p); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.clip();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of P) { const [X, Y] = toS(p); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    g.strokeStyle = 'rgba(192,57,43,0.45)'; g.lineWidth = 1; g.setLineDash([]); g.beginPath();
+    for (let t = x0 - (y1 - y0); t < x1; t += 9) { g.moveTo(t, y1); g.lineTo(t + (y1 - y0), y0); } g.stroke(); g.restore();
+  }
   function draw() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = W(), h = H();
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
@@ -262,14 +292,17 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
     g.fillStyle = '#7d8796'; g.font = '800 12px Titillium Web, Arial'; g.fillText('PROSPETTO (da davanti)', Math.max(8, ox - 240), Math.max(16, oy - 10)); g.fillText('PROFILO (da sinistra) · davanti →', Math.min(w - 230, ox + 10), Math.max(16, oy - 10));
     g.fillText('PIANTA (dall\'alto) · davanti ↓', Math.max(8, ox - 240), Math.min(h - 8, oy + 20)); g.fillText('raccordo 45°', Math.min(w - 90, ox + 60), Math.min(h - 8, oy + 75));
     // entità
-    D.ents.forEach((e, i) => {
+    const order = D.ents.map((e, i) => i).sort((a, b) => lay(D.ents[a]) - lay(D.ents[b]));
+    order.forEach(i => { const e = D.ents[i];
       const s = sel.has(i), o = outline(e);
       g.strokeStyle = s ? '#ff8a1c' : e.t === 'line' ? '#5c6676' : '#111'; g.lineWidth = s ? 3 : e.t === 'line' ? 1.2 : 2.2;
       if (e.t === 'dim') return drawDim(e, s);
       if (e.dash) { g.setLineDash([7, 5]); g.lineWidth = s ? 2.4 : 1.6; }                 // linea nascosta (tratteggiata)
       if (e.thin) { g.strokeStyle = s ? '#ff8a1c' : '#9aa3b0'; g.lineWidth = 1; }         // linea di costruzione (richiamo)
       g.beginPath(); o.pts.forEach((p, k) => { const [X, Y] = toS(p); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); if (o.closed) g.closePath();
-      if (o.closed) { g.fillStyle = s ? 'rgba(255,138,28,0.16)' : 'rgba(40,120,220,0.08)'; g.fill(); } g.stroke(); g.setLineDash([]);
+      if (o.closed) { g.fillStyle = s ? 'rgba(255,138,28,0.16)' : e.hole ? 'rgba(247,246,241,0.92)' : BODY_FILL[(e.body || 1) - 1]; g.fill(); }
+      if (o.closed && !s) g.strokeStyle = e.hole ? '#c0392b' : BODY_LINE[(e.body || 1) - 1];
+      g.stroke(); g.setLineDash([]); if (o.closed && e.hole) hatch(o.pts);
     });
     // anteprima di quello che stai disegnando
     const c = cursor(); const last = pts[pts.length - 1];
@@ -368,6 +401,11 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   box.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { setTool(b.dataset.tool); cv.focus(); });
   $('tOrtho').onclick = () => { ortho = !ortho; $('tOrtho').classList.toggle('on', ortho); };
   $('tSnap').onclick = () => { snapOn = !snapOn; $('tSnap').classList.toggle('on', snapOn); };
+  const kindUI = () => { box.querySelectorAll('[data-hole]').forEach(b => b.classList.toggle('on', +b.dataset.hole === (curHole ? 1 : 0))); box.querySelectorAll('[data-body]').forEach(b => b.classList.toggle('on', +b.dataset.body === curBody)); };
+  const applyKind = () => { const S = [...sel].filter(i => { const e = D.ents[i]; return ['rect', 'circle'].includes(e.t) || e.closed; }); if (S.length) { commit(); for (const i of S) { const e = D.ents[i]; if (curBody > 1) e.body = curBody; else delete e.body; if (curHole) e.hole = true; else delete e.hole; } preview(); } kindUI(); draw(); };
+  box.querySelectorAll('[data-hole]').forEach(b => b.onclick = () => { curHole = b.dataset.hole === '1'; applyKind(); });
+  box.querySelectorAll('[data-body]').forEach(b => b.onclick = () => { curBody = +b.dataset.body; applyKind(); });
+  kindUI();
   $('tGrid').onclick = () => { gridOn = !gridOn; $('tGrid').classList.toggle('on', gridOn); draw(); };
   $('cadUndo').onclick = doUndo; $('cadRedo').onclick = doRedo;
   $('cadClear').onclick = () => { if (D.ents.length && !confirm('Foglio nuovo? Il disegno attuale si cancella (puoi annullare).')) return; commit(); D = { ents: [] }; sel = new Set(); preview(); draw(); };
@@ -397,8 +435,8 @@ export function sampleDrawing() {
   ] };
 }
 
-// l'ala disegnata sul quaderno (1 quadretto = 100 mm), con la pianta completata:
-// prospetto 1000 × 450, profilo curvo (spesso, chiuso) lungo 700, pianta 1000 × 700; supporti sotto l'ala = linee nascoste
+// l'ala disegnata sul quaderno (1 quadretto = 100 mm), con la pianta completata: ala curva 1000 × 712 × 460 con due FORI
+// passanti; in alto in ogni foro un'aletta (corpo 2) incernierata, aperta all'indietro come una porta basculante del garage
 export function notebookWing() {
   const out = [], inn = [], cx = 800, cy = 550, a = 700, b = 450, N = 24;
   for (let i = 0; i <= N; i++) {
@@ -408,23 +446,30 @@ export function notebookWing() {
     out.push(p); inn.push([p[0] + nx / nl * t, p[1] + ny / nl * t]);
   }
   const prof = [...out, [cx + 12, 100 + 20], ...inn.reverse()];                               // bordo d'attacco arrotondato davanti
-  const hid = (x0, y0, x1, y1) => ({ t: 'pline', p: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], closed: false, dash: true });
+  const R = (x0, y0, x1, y1, o = {}) => ({ t: 'rect', p: [[x0, y0], [x1, y1]], ...o });
+  const PL = (p, o = {}) => ({ t: 'pline', p, closed: true, ...o });
   const L = (a2, b2) => ({ t: 'line', p: [a2, b2], thin: true });
-  return { ents: [
-    // prospetto: l'ala vista da davanti + i due supporti dietro (nascosti)
-    { t: 'rect', p: [[-1100, 100], [-100, 560]] },
-    hid(-980, 240, -780, 380), hid(-440, 240, -240, 380),
-    // profilo: ala curva (davanti a destra, bassa; dietro a sinistra, alta) + supporto sotto
+  const HX = [[-980, -780], [-440, -240]];                       // i due fori (larghezza)
+  const ents = [
+    // PROSPETTO: l'ala vista da davanti, i due fori e dentro le alette (corpo 2) appese in alto
+    R(-1100, 100, -100, 560),
+    ...HX.map(([x0, x1]) => R(x0, 240, x1, 380, { hole: true })),
+    ...HX.map(([x0, x1]) => PL([[x0 + 5, 390], [x1 - 5, 390], [x1 - 35, 288], [x0 + 35, 288]], { body: 2 })),
+    // PROFILO: ala curva (davanti a destra, bassa; dietro a sinistra, alta) e l'aletta aperta all'indietro, incernierata in alto nel foro
     { t: 'spline', p: prof, closed: true },
-    { t: 'pline', p: [[130, 240], [200, 260], [175, 380], [105, 360], [130, 240]], closed: false, dash: true },
-    // pianta: ala vista dall'alto (dietro in alto, davanti in basso) + supporti sotto (nascosti)
-    { t: 'rect', p: [[-1100, -100], [-100, -812]] },
-    hid(-980, -105, -780, -200), hid(-440, -105, -240, -200),
-    // richiami: dal profilo giù al raccordo a 45°, poi a sinistra nella pianta
+    PL([[150, 382], [108, 290], [88, 299], [130, 391]], { body: 2 }),
+    // PIANTA: ala vista dall'alto (dietro in alto, davanti in basso), i fori e sotto le alette (nascoste: tratteggiate)
+    R(-1100, -100, -100, -812),
+    ...HX.map(([x0, x1]) => R(x0, -152, x1, -293, { hole: true })),
+    ...HX.map(([x0, x1]) => ({ t: 'pline', p: [[x0 + 5, -130], [x1 - 5, -130], [x1 - 35, -88], [x0 + 35, -88], [x0 + 5, -130]], closed: false, dash: true })),
+    // richiami: prospetto → profilo (altezze del foro), profilo → raccordo a 45° → pianta
+    L([-240, 380], [152, 380]), L([-240, 240], [293, 240]),
+    L([152, 380], [152, -152]), L([152, -152], [-240, -152]), L([293, 240], [293, -293]), L([293, -293], [-240, -293]),
     L([100, 100], [100, -100]), L([100, -100], [-100, -100]), L([812, 100], [812, -812]), L([812, -812], [-100, -812]),
-    L([200, 260], [200, -200]), L([200, -200], [-240, -200]),
     // quote
     { t: 'dim', p: [[-1100, 560], [-100, 560]], off: 60 }, { t: 'dim', p: [[100, 560], [812, 560]], off: 60 },
     { t: 'dim', p: [[-1100, 100], [-1100, 560]], off: 60 }, { t: 'dim', p: [[-1100, -100], [-1100, -812]], off: -60 },
-  ] };
+    { t: 'dim', p: [[-980, 240], [-780, 240]], off: -40 }, { t: 'dim', p: [[-780, 240], [-780, 380]], off: -30 },
+  ];
+  return { ents };
 }

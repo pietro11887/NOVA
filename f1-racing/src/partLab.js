@@ -152,27 +152,44 @@ export function makePart(found, widthMM, name = 'Pezzo') {
 
 // pezzo da tre sagome già allineate (dal CAD): ogni maschera copre esattamente l'ingombro del pezzo
 // (prospetto: largo × alto; profilo: lungo × alto, davanti a destra; pianta: largo × lungo, davanti in basso); misure in mm
-export function partFromViews(front, side, top, W, H, L, name = 'Pezzo') {
-  return { v: 1, name, W, H, L, front: shrink(front, 128), side: shrink(side, 128), top: shrink(top, 128),
+// extra (facoltativo): { bodies: [{ front, side, top }] corpi in più (una vista non disegnata = nessun limite),
+//   holes: [{ b, v, mask }] fori del corpo b (0 = principale) passanti nella direzione della vista v }; maschere sull'ingombro intero
+export function partFromViews(front, side, top, W, H, L, name = 'Pezzo', extra = null) {
+  const R = 160, P = { v: 1, name, W, H, L, front: shrink(front, R), side: shrink(side, R), top: shrink(top, R),
     slot: 'rear', x: null, y: null, z: 0, pitch: 0, scale: 100, pair: false, flip: false };
+  if (extra && (extra.bodies?.length || extra.holes?.length)) {
+    P.bodies = (extra.bodies || []).map(b => Object.fromEntries(['front', 'side', 'top'].map(k => [k, b[k] ? shrink(b[k], R) : null])));
+    P.holes = (extra.holes || []).map(h => ({ b: h.b, v: h.v, m: shrink(h.mask, R) }));
+  }
+  return P;
 }
 
 // griglia di voxel: dentro se sta dentro tutte e tre le sagome
 function voxels(p) {
   // risoluzione separata per ogni direzione (anche i pezzi sottili hanno abbastanza punti nello spessore)
-  const big = Math.max(p.W, p.H, p.L), res = d => Math.max(16, Math.min(64, Math.round(64 * d / big)));
+  // (i pezzi con fori e corpi in più hanno dettagli piccoli: griglia più fitta)
+  const top = p.bodies || p.holes ? 104 : 64, big = Math.max(p.W, p.H, p.L), res = d => Math.max(16, Math.min(top, Math.round(top * d / big)));
   const nx = res(p.W), ny = res(p.H), nz = res(p.L);
-  const mf = dec(p.front.m, p.front.w * p.front.h), ms = dec(p.side.m, p.side.w * p.side.h), mt = dec(p.top.m, p.top.w * p.top.h);
-  const at = (V, M, u, v) => M[Math.min(V.h - 1, Math.floor(v * V.h)) * V.w + Math.min(V.w - 1, Math.floor(u * V.w))];
-  const occ = new Uint8Array(nx * ny * nz);
+  const D = V => (V ? { V, M: dec(V.m, V.w * V.h) } : null);
+  const at = (A, u, v) => !A || A.M[Math.min(A.V.h - 1, Math.floor(v * A.V.h)) * A.V.w + Math.min(A.V.w - 1, Math.floor(u * A.V.w))];
+  // corpi: 0 = il principale (le tre viste), poi quelli in più; ciascuno con i suoi fori
+  const bodies = [{ f: D(p.front), s: D(p.side), t: D(p.top) }, ...(p.bodies || []).map(b => ({ f: D(b.front), s: D(b.side), t: D(b.top) }))];
+  for (const b of bodies) b.h = [];
+  for (const h of p.holes || []) if (bodies[h.b]) bodies[h.b].h.push({ v: h.v, A: D(h.m) });
+  const occ = new Uint8Array(nx * ny * nz), main = bodies.length > 1 ? new Uint8Array(nx * ny * nz) : occ;   // main: solo il corpo principale (per il profilo d'ala)
   for (let k = 0; k < nz; k++) {
     let d = (k + 0.5) / nz; if (p.flip) d = 1 - d;               // d: 0 = dietro, 1 = davanti
     for (let j = 0; j < ny; j++) { const up = 1 - (j + 0.5) / ny;
-      if (!at(p.side, ms, d, up)) continue;                         // profilo: davanti a destra
-      for (let i = 0; i < nx; i++) { const u = (i + 0.5) / nx; if (at(p.front, mf, u, up) && at(p.top, mt, u, d)) occ[i + nx * (j + ny * k)] = 1; }   // pianta: davanti in basso
+      for (const b of bodies) {
+        if (!at(b.s, d, up)) continue;                              // profilo: davanti a destra
+        for (let i = 0; i < nx; i++) { const u = (i + 0.5) / nx, o = i + nx * (j + ny * k);
+          if (occ[o] || !at(b.f, u, up) || !at(b.t, u, d)) continue;   // pianta: davanti in basso
+          if (b.h.some(h => (h.v === 'front' ? at(h.A, u, up) : h.v === 'side' ? at(h.A, d, up) : at(h.A, u, d)))) continue;   // foro passante
+          occ[o] = 1; if (b === bodies[0]) main[o] = 1; }
+      }
     }
   }
-  return { occ, nx, ny, nz, vx: p.W / nx / 1000, vy: p.H / ny / 1000, vz: p.L / nz / 1000 };      // lati dei cubetti in metri
+  return { occ, main, nx, ny, nz, vx: p.W / nx / 1000, vy: p.H / ny / 1000, vz: p.L / nz / 1000 };      // lati dei cubetti in metri
 }
 
 // superficie liscia dalla griglia (surface nets) in coordinate del pezzo: x avanti, y su, z di lato (metri, centrata, base a 0)
@@ -212,12 +229,13 @@ function surface(G) {
 
 // numeri della forma (non dipendono da dove è montato)
 function shapeStats(G) {
-  const { occ, nx, ny, nz, vx, vy, vz } = G;
+  const { occ, nx, ny, nz, vx, vy, vz } = G, main = G.main || occ;      // il profilo d'ala si legge sul corpo principale
   let Af = 0, Sp = 0, vol = 0; const colF = new Uint8Array(nx * ny), colT = new Uint8Array(nx * nz);
   const midY = new Float64Array(nz), cnt = new Float64Array(nz), thick = new Float64Array(nz);
   let i0 = nx, i1 = -1, k0 = nz, k1 = -1;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (occ[i + nx * (j + ny * k)]) {
-    vol++; colF[i + nx * j] = 1; colT[i + nx * k] = 1; midY[k] += j; cnt[k]++; i0 = Math.min(i0, i); i1 = Math.max(i1, i); k0 = Math.min(k0, k); k1 = Math.max(k1, k);
+    vol++; colF[i + nx * j] = 1; colT[i + nx * k] = 1;
+    if (main[i + nx * (j + ny * k)]) { midY[k] += j; cnt[k]++; i0 = Math.min(i0, i); i1 = Math.max(i1, i); k0 = Math.min(k0, k); k1 = Math.max(k1, k); }
   }
   for (const v of colF) Af += v; for (const v of colT) Sp += v;
   for (let k = 0; k < nz; k++) { let n = 0; for (let i = 0; i < nx; i++) if (colT[i + nx * k]) n++; thick[k] = n ? cnt[k] / n : 0; if (cnt[k]) midY[k] /= cnt[k]; }
@@ -433,7 +451,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   // CAD (solo con mouse): disegno sul PC, o modifica del disegno del pezzo
   const cadBtn = () => { const b = $('lbCad'); b.style.display = matchMedia('(pointer: fine)').matches ? '' : 'none'; b.textContent = P && P.cad ? '📐 MODIFICA IL DISEGNO' : '📐 DISEGNA SUL PC'; };
   $('lbCad').onclick = async () => {
-    const { openCad } = await import('./cad.js?v=343');
+    const { openCad } = await import('./cad.js?v=344');
     box.style.display = 'none';
     openCad({ drawing: P && P.cad, name: P ? P.name : 'Il mio pezzo', onClose: () => { box.style.display = ''; draw(); },
       onDone: np => { const old = P; P = np; if (old) Object.assign(P, { name: old.name, slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair, flip: old.flip });
