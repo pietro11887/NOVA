@@ -10,7 +10,7 @@
 // M sposta, CO copia, MI specchia, RO ruota, E cancella, U annulla (Ctrl+Z / Ctrl+Y); F8 ortogonale (o Maiusc),
 // F3 aggancio, F9 griglia. Mentre disegni puoi scrivere una lunghezza (verso il cursore) o "dx,dy" e premere Invio.
 import * as THREE from 'three';
-import { partFromViews, partObject, partAero, aeroNotes } from './partLab.js?v=348';
+import { partFromViews, partObject, partAero, aeroNotes } from './partLab.js?v=349';
 
 const BODY_FILL = ['rgba(40,120,220,0.08)', 'rgba(30,170,90,0.16)', 'rgba(150,70,200,0.14)', 'rgba(220,150,20,0.16)'], BODY_LINE = ['#111', '#137a3d', '#6b2fa0', '#a86a00'];
 const VIEWS = { front: 'PROSPETTO', side: 'PROFILO', top: 'PIANTA' };
@@ -127,7 +127,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   addCss();
   const box = document.createElement('div'); box.id = 'cadBox'; document.body.appendChild(box);
   box.innerHTML = `<div class="cadTop"><b>CAD · DISEGNO DEL PEZZO</b><span class="cadSubT" style="opacity:.6;font-weight:600">metodo europeo · misure in mm</span><span class="sp"></span>
-    <button id="cadUndo">↶ ANNULLA</button><button id="cadRedo">↷ RIPETI</button><button id="cadSample">ESEMPIO: ALA</button><button id="cadSample2">ALA DEL QUADERNO</button><button id="cadSample3">ALA MIGLIORATA</button><button id="cadClear">🗑 FOGLIO NUOVO</button><button id="cadCancel">CHIUDI</button><button class="go" id="cadDone">✔ FATTO: USA IL PEZZO</button></div>
+    <button id="cadUndo">↶ ANNULLA</button><button id="cadRedo">↷ RIPETI</button><button id="cadSample">ESEMPIO: ALA</button><button id="cadSample2">ALA DEL QUADERNO</button><button id="cadSample3">ALA MIGLIORATA</button><button id="cadSample4">ALA SNELLA</button><button id="cadClear">🗑 FOGLIO NUOVO</button><button id="cadCancel">CHIUDI</button><button class="go" id="cadDone">✔ FATTO: USA IL PEZZO</button></div>
     <div class="cadTools">${TOOLS.map(([k, n, s]) => `<button data-tool="${k}">${n}<em>${s}</em></button>`).join('')}
       <div class="cadHelp" style="margin-top:8px">Clic: punto · clic destro o Invio: fine · Esc: annulla<br>Rotellina: zoom · tasto centrale o Spazio+trascina: sposta il foglio<br>Polilinea: clic sul primo punto o C per chiudere</div></div>
     <canvas class="cadC" id="cadC"></canvas>
@@ -413,6 +413,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   $('cadSample').onclick = () => { commit(); D = sampleDrawing(); sel = new Set(); fit(); preview(); draw(); };
   $('cadSample2').onclick = () => { commit(); D = notebookWing(); sel = new Set(); fit(); preview(); draw(); };
   $('cadSample3').onclick = () => { commit(); D = notebookWing2(); sel = new Set(); fit(); preview(); draw(); };
+  $('cadSample4').onclick = () => { commit(); D = notebookWing3(); sel = new Set(); fit(); preview(); draw(); };
   const close = () => { removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); removeEventListener('resize', draw); R.dispose(); box.remove(); onClose && onClose(); };
   $('cadCancel').onclick = () => { if (undo.length && !confirm('Chiudere senza usare il disegno?')) return; close(); };
   $('cadDone').onclick = () => { const r = drawingToPart(D, name); if (r.err) { $('cadPrompt').textContent = r.err; return; } onDone && onDone(r.part); close(); };
@@ -478,9 +479,14 @@ export function notebookWing() {
 
 // l'ala del quaderno migliorata: curva meno ripida (bordo d'uscita 140 mm più alto del bordo d'attacco), stessi due fori
 // con l'aletta basculante (ora sono vere fessure), e le PARATIE ai lati (corpo 3)
-export function notebookWing2() {
-  const c = 700, LE = 800, mid = u => 100 + 140 * u ** 1.8;                                   // u: 0 = bordo d'attacco (davanti), 1 = bordo d'uscita
-  const yt = u => 0.07 * c * 5 * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1036 * u ** 4) + 1.5;
+export function notebookWing2() { return wingDrawing({ span: 1000, chord: 700, rise: 140, thick: 0.07 }); }
+// la stessa ala (due fori con l'aletta basculante, paratie) resa SNELLA: più larga, più corta da davanti a dietro, più bassa
+export function notebookWing3() { return wingDrawing({ span: 1600, chord: 420, rise: 80, thick: 0.065 }); }
+// disegno dell'ala del quaderno con le misure date (mm): larghezza, corda, quanto è più alto il bordo d'uscita, spessore relativo
+export function wingDrawing({ span, chord: c, rise, thick }) {
+  const TE = 100, LE = TE + c, X0 = -100 - span, k = c / 700;            // k: le misure del vecchio disegno in proporzione alla corda
+  const mid = u => 100 + rise * u ** 1.8;                                   // u: 0 = bordo d'attacco (davanti), 1 = bordo d'uscita
+  const yt = u => thick * c * 5 * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1036 * u ** 4) + 1.5;
   const up = [], lo = [];
   for (let i = 0; i <= 30; i++) { const u = (1 - Math.cos(Math.PI * i / 30)) / 2, d = LE - u * c; up.push([d, mid(u) + yt(u)]); lo.push([d, mid(u) - yt(u)]); }
   const prof = [...up, ...lo.reverse().slice(1, -1)];
@@ -489,32 +495,36 @@ export function notebookWing2() {
   const PL = (p, o = {}) => ({ t: 'pline', p, closed: true, ...o });
   const OPEN = (p, o = {}) => ({ t: 'pline', p: [...p, p[0]], closed: false, ...o });
   const L = (a2, b2) => ({ t: 'line', p: [a2, b2], thin: true });
-  const HX = [[-980, -780], [-440, -240]], d0 = 300, d1 = 470;          // fori: larghezza e lunghezza (da 300 a 470 mm dal dietro)
-  const fTop = Math.round(hL(d0)), fBot = fTop - 75;                         // aletta: cerniera sul bordo dietro del foro, aperta indietro e in giù
-  const fl = [[d0, fTop + 3], [d0 - 85, fBot], [d0 - 97, fBot + 13], [d0 - 12, fTop + 16]];
-  const top = Math.ceil(hU(100)) + 45, EP = [[-1120, -1100], [-100, -80]];
-  const epProf = [[60, 60], [850, 60], [850, 160], [420, 225], [60, top]];
+  const r0 = v => Math.round(v);
+  // fori: al 12–32 % e al 66–86 % della larghezza; da 29 % a 53 % della corda (dal dietro)
+  const HX = [[0.12, 0.32], [0.66, 0.86]].map(([a, b]) => [r0(X0 + a * span), r0(X0 + b * span)]);
+  const d0 = r0(TE + 0.286 * c), d1 = r0(TE + 0.529 * c);
+  const fTop = r0(hL(d0)), fBot = r0(fTop - 75 * k), fa = r0(85 * k), fb = r0(97 * k), fc = r0(12 * k), fd = r0(13 * k), fe = r0(16 * k);
+  const fl = [[d0, fTop + 3], [d0 - fa, fBot], [d0 - fb, fBot + fd], [d0 - fc, fTop + fe]];
+  const nar = r0(30 * k);                                                     // l'aletta si stringe in basso
+  const top = Math.ceil(hU(TE)) + r0(45 * k), EP = [[X0 - 20, X0], [-100, -80]];
+  const epProf = [[TE - 40, 60], [LE + 50, 60], [LE + 50, 60 + r0(100 * k)], [r0(TE + 0.46 * c), r0(mid(0.55) + 75 * k)], [TE - 40, top]];
   return { ents: [
     // PROSPETTO: ala, fori (si vedono schiacciati perché l'ala è poco inclinata), alette (corpo 2), paratie (corpo 3)
-    R(-1100, Math.round(hL(LE - 2)) - 4, -100, Math.ceil(hU(100))),
-    ...HX.map(([x0, x1]) => OPEN([[x0, Math.round(hL(d1))], [x1, Math.round(hL(d1))], [x1, Math.round(hU(d0))], [x0, Math.round(hU(d0))]])),
-    ...HX.map(([x0, x1]) => PL([[x0 + 5, fTop + 16], [x1 - 5, fTop + 16], [x1 - 35, fBot], [x0 + 35, fBot]], { body: 2 })),
+    R(X0, r0(hL(LE - 2)) - 4, -100, Math.ceil(hU(TE))),
+    ...HX.map(([x0, x1]) => OPEN([[x0, r0(hL(d1))], [x1, r0(hL(d1))], [x1, r0(hU(d0))], [x0, r0(hU(d0))]])),
+    ...HX.map(([x0, x1]) => PL([[x0 + 5, fTop + fe], [x1 - 5, fTop + fe], [x1 - nar, fBot], [x0 + nar, fBot]], { body: 2 })),
     ...EP.map(([x0, x1]) => R(x0, 60, x1, top, { body: 3 })),
     // PROFILO: ala (davanti a destra), aletta, paratia che copre tutto il profilo
     { t: 'spline', p: prof, closed: true },
     PL(fl, { body: 2 }),
     PL(epProf, { body: 3 }),
     // PIANTA: ala, i due FORI (qui si vedono bene), alette sotto (nascoste), paratie
-    R(-1100, -100, -100, -800),
+    R(X0, -TE, -100, -LE),
     ...HX.map(([x0, x1]) => R(x0, -d0, x1, -d1, { hole: true })),
-    ...HX.map(([x0, x1]) => OPEN([[x0 + 5, -d0], [x1 - 5, -d0], [x1 - 35, -(d0 - 97)], [x0 + 35, -(d0 - 97)]], { dash: true })),
-    ...EP.map(([x0, x1]) => R(x0, -60, x1, -850, { body: 3 })),
+    ...HX.map(([x0, x1]) => OPEN([[x0 + 5, -d0], [x1 - 5, -d0], [x1 - nar, -(d0 - fb)], [x0 + nar, -(d0 - fb)]], { dash: true })),
+    ...EP.map(([x0, x1]) => R(x0, -(TE - 40), x1, -(LE + 50), { body: 3 })),
     // richiami
-    L([100, 80], [100, -100]), L([100, -100], [-100, -100]), L([800, 80], [800, -800]), L([800, -800], [-100, -800]),
-    L([d0, 60], [d0, -d0]), L([d0, -d0], [-240, -d0]), L([d1, 60], [d1, -d1]), L([d1, -d1], [-240, -d1]),
+    L([TE, 80], [TE, -TE]), L([TE, -TE], [-100, -TE]), L([LE, 80], [LE, -LE]), L([LE, -LE], [-100, -LE]),
+    L([d0, 60], [d0, -d0]), L([d0, -d0], [HX[1][1], -d0]), L([d1, 60], [d1, -d1]), L([d1, -d1], [HX[1][1], -d1]),
     // quote
-    { t: 'dim', p: [[-1100, top], [-100, top]], off: 50 }, { t: 'dim', p: [[100, top], [800, top]], off: 50 },
-    { t: 'dim', p: [[-980, -d0], [-780, -d0]], off: 30 }, { t: 'dim', p: [[-780, -d0], [-780, -d1]], off: 30 },
-    { t: 'dim', p: [[-100, -60], [-100, -850]], off: -60 },
+    { t: 'dim', p: [[X0, top], [-100, top]], off: 50 }, { t: 'dim', p: [[TE, top], [LE, top]], off: 50 },
+    { t: 'dim', p: [[HX[0][0], -d0], [HX[0][1], -d0]], off: 30 }, { t: 'dim', p: [[HX[0][1], -d0], [HX[0][1], -d1]], off: 30 },
+    { t: 'dim', p: [[-100, -(TE - 40)], [-100, -(LE + 50)]], off: -60 }, { t: 'dim', p: [[X0 - 20, 60], [X0 - 20, top]], off: 50 },
   ] };
 }
