@@ -388,7 +388,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   box.innerHTML = `<h3>LABORATORIO · PEZZO DISEGNATO</h3>
   <div class="lbSub">Disegna il pezzo in proiezioni ortogonali (metodo europeo): <b>prospetto</b> (vista da davanti) in alto a sinistra, <b>profilo</b> a destra, <b>pianta</b> sotto. Contorni chiusi, scuri e spessi, foglio bianco, foto dall'alto.</div>
   <div class="lbGrid"><div class="lbPanel"><canvas class="lb3d" id="lb3d"></canvas>
-    <div class="lbBtns"><label class="lbFile">📷 FOTO DEL FOGLIO<input type="file" accept="image/*" capture="environment" id="lbCam"></label><label class="lbFile">🖼 SCEGLI UNA FOTO<input type="file" accept="image/*" id="lbPick"></label><button id="lbDemo">PROVA CON L'ESEMPIO</button><button id="lbCad" class="lbCadB">📐 DISEGNA SUL PC</button></div>
+    <div class="lbBtns"><label class="lbFile">📷 FOTO DEL FOGLIO<input type="file" accept="image/*" capture="environment" id="lbCam"></label><label class="lbFile">🖼 SCEGLI UNA FOTO<input type="file" accept="image/*" id="lbPick"></label><button id="lbDemo">PROVA CON L'ESEMPIO</button><button id="lbCad" class="lbCadB">📐 DISEGNA SUL PC</button><button id="lbReady">⭐ ALA MIGLIORATA (PRONTA)</button></div>
     <div class="lbMsg" id="lbMsg"></div><img class="lbSheet" id="lbSheet" alt="" style="display:none"></div>
   <div class="lbPanel" id="lbCtl"></div></div>`;
   const $ = id => box.querySelector('#' + id);
@@ -490,13 +490,20 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   // CAD (solo con mouse): disegno sul PC, o modifica del disegno del pezzo
   const cadBtn = () => { const b = $('lbCad'); b.style.display = matchMedia('(pointer: fine)').matches ? '' : 'none'; b.textContent = P && P.cad ? '📐 MODIFICA IL DISEGNO' : '📐 DISEGNA SUL PC'; };
   $('lbCad').onclick = async () => {
-    const { openCad } = await import('./cad.js?v=346');
+    const { openCad } = await import('./cad.js?v=347');
     box.style.display = 'none';
     openCad({ drawing: P && P.cad, name: P ? P.name : 'Il mio pezzo', onClose: () => { box.style.display = ''; draw(); },
       onDone: np => { const old = P; P = np; if (old) Object.assign(P, { name: old.name, slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair, flip: old.flip });
         $('lbSheet').style.display = 'none'; $('lbMsg').textContent = 'Pezzo dal disegno: scegli dove montarlo.'; rebuild(); ctl(); cadBtn(); } });
   };
   cadBtn();
+  // l'ala migliorata del quaderno già pronta (anche dal telefono, dove il CAD non c'è)
+  $('lbReady').onclick = async () => {
+    const { drawingToPart, notebookWing2 } = await import('./cad.js?v=347');
+    const r = drawingToPart(notebookWing2(), 'Ala migliorata'); if (!r.part) return;
+    const old = P; P = r.part; if (old) Object.assign(P, { slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair });
+    $('lbSheet').style.display = 'none'; $('lbMsg').textContent = 'Ala migliorata pronta: scegli dove montarla.'; rebuild(); ctl(); cadBtn();
+  };
   addEventListener('resize', draw);
   rebuild(); ctl();
   return { close };
