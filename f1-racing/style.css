@@ -1383,3 +1383,18 @@ body.anaMode #touch, body.anaMode #topButtons, body.anaMode #banner { display: n
 .tPart span { flex: 1; }
 .tPart button { padding: 4px 8px; }
 .tLab { width: 100%; margin-top: 6px; padding: 10px; font-weight: 800; background: #ff8a1c; color: #111; border: 0; border-radius: 8px; cursor: pointer; }
+
+/* cambio macchina in pista */
+#carSwap { z-index: 60; }
+.swBox { width: min(760px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
+.swSub { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+.swTabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.swTabs button { padding: 6px 10px; font-size: 12px; margin: 0; width: auto; }
+.swTabs button.sel { background: var(--accent, #ff8a1c); color: #111; }
+.swQuery { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 8px; }
+.swList { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; text-align: left; min-height: 120px; margin-bottom: 8px; }
+.swList button { margin: 0; width: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left; }
+.swList button b { font-size: 14px; }
+.swList button small { font-size: 11px; opacity: 0.7; font-weight: 600; }
+.swList button.cur { outline: 2px solid var(--accent, #ff8a1c); background: rgba(255,138,28,0.18); }
+.swEmpty { grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--muted); }
