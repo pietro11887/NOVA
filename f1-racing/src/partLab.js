@@ -168,7 +168,7 @@ export function partFromViews(front, side, top, W, H, L, name = 'Pezzo', extra =
 function voxels(p) {
   // risoluzione separata per ogni direzione (anche i pezzi sottili hanno abbastanza punti nello spessore)
   // (i pezzi con fori e corpi in più hanno dettagli piccoli: griglia più fitta)
-  const top = p.bodies || p.holes ? 104 : 64, big = Math.max(p.W, p.H, p.L), res = d => Math.max(16, Math.min(top, Math.round(top * d / big)));
+  const top = p.bodies || p.holes ? 104 : 64, big = Math.max(p.W, p.H, p.L), res = d => Math.max(top > 64 ? 48 : 16, Math.min(top, Math.round(top * d / big)));
   const nx = res(p.W), ny = res(p.H), nz = res(p.L);
   const D = V => (V ? { V, M: dec(V.m, V.w * V.h) } : null);
   const at = (A, u, v) => !A || A.M[Math.min(A.V.h - 1, Math.floor(v * A.V.h)) * A.V.w + Math.min(A.V.w - 1, Math.floor(u * A.V.w))];
@@ -176,7 +176,7 @@ function voxels(p) {
   const bodies = [{ f: D(p.front), s: D(p.side), t: D(p.top) }, ...(p.bodies || []).map(b => ({ f: D(b.front), s: D(b.side), t: D(b.top) }))];
   for (const b of bodies) b.h = [];
   for (const h of p.holes || []) if (bodies[h.b]) bodies[h.b].h.push({ v: h.v, A: D(h.m) });
-  const occ = new Uint8Array(nx * ny * nz), main = bodies.length > 1 ? new Uint8Array(nx * ny * nz) : occ;   // main: solo il corpo principale (per il profilo d'ala)
+  const occ = new Uint8Array(nx * ny * nz), main = bodies.length > 1 ? new Uint8Array(nx * ny * nz) : occ, cut = p.holes ? new Uint8Array(nx * ny * nz) : null;   // main: solo il corpo principale (per il profilo d'ala)
   for (let k = 0; k < nz; k++) {
     let d = (k + 0.5) / nz; if (p.flip) d = 1 - d;               // d: 0 = dietro, 1 = davanti
     for (let j = 0; j < ny; j++) { const up = 1 - (j + 0.5) / ny;
@@ -184,12 +184,12 @@ function voxels(p) {
         if (!at(b.s, d, up)) continue;                              // profilo: davanti a destra
         for (let i = 0; i < nx; i++) { const u = (i + 0.5) / nx, o = i + nx * (j + ny * k);
           if (occ[o] || !at(b.f, u, up) || !at(b.t, u, d)) continue;   // pianta: davanti in basso
-          if (b.h.some(h => (h.v === 'front' ? at(h.A, u, up) : h.v === 'side' ? at(h.A, d, up) : at(h.A, u, d)))) continue;   // foro passante
+          if (b.h.some(h => (h.v === 'front' ? at(h.A, u, up) : h.v === 'side' ? at(h.A, d, up) : at(h.A, u, d)))) { if (b === bodies[0]) cut[o] = 1; continue; }   // foro passante
           occ[o] = 1; if (b === bodies[0]) main[o] = 1; }
       }
     }
   }
-  return { occ, main, nx, ny, nz, vx: p.W / nx / 1000, vy: p.H / ny / 1000, vz: p.L / nz / 1000 };      // lati dei cubetti in metri
+  return { occ, main, cut, nx, ny, nz, vx: p.W / nx / 1000, vy: p.H / ny / 1000, vz: p.L / nz / 1000 };      // lati dei cubetti in metri
 }
 
 // superficie liscia dalla griglia (surface nets) in coordinate del pezzo: x avanti, y su, z di lato (metri, centrata, base a 0)
@@ -249,7 +249,38 @@ function shapeStats(G) {
     alpha0 = Math.atan2(yTE - yLE, c);              // bordo d'uscita più alto: spinge in giù
     for (let k = k0; k <= k1; k++) if (cnt[k]) { const t = (k - k0) / (k1 - k0), yc = yTE + (yLE - yTE) * t; camber = Math.max(camber, (yc - midY[k] * vy) / c); }
   }
-  return { Af, Sp, vol: vol * vx * vy * vz, span, len, chord, tMax, AR: chord ? span / chord : 0, alpha0, camber };
+  // FESSURE: fori nel corpo principale; "guidate" se dietro/sotto il foro c'è un'aletta (un altro corpo) nella stessa fetta
+  let slotFrac = 0, slotGuided = 0;
+  if (G.cut && span) {
+    let nc = 0, ng = 0;
+    for (let i = i0; i <= i1; i++) {
+      let has = false, guide = false;
+      for (let k = 0; k < nz && !has; k++) for (let j = 0; j < ny; j++) if (G.cut[i + nx * (j + ny * k)]) { has = true; break; }
+      if (!has) continue; nc++;
+      for (let k = 0; k < nz && !guide; k++) for (let j = 0; j < ny; j++) { const o = i + nx * (j + ny * k); if (occ[o] && !main[o]) { guide = true; break; } }
+      if (guide) ng++;
+    }
+    slotFrac = nc / (i1 - i0 + 1); slotGuided = nc ? ng / nc : 0;
+  }
+  // PARATIE (endplate): piastre verticali alle estremità; si riconoscono dalla sezione laterale molto più grande di quella dell'ala
+  let endH = 0;
+  if (span) {
+    const secA = new Float64Array(nx); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (occ[i + nx * (j + ny * k)]) secA[i]++;
+    const mid = [...secA.slice(i0, i1 + 1)].sort((a, b) => a - b)[(i1 - i0) >> 1] || 1;
+    const side = (a, b) => { let m = 0; for (let i = Math.max(0, a); i <= Math.min(nx - 1, b); i++) m = Math.max(m, secA[i]); return m; };
+    const L = side(0, i0 + 1), R = side(i1 - 1, nx - 1);
+    if (L > mid * 2.5 && R > mid * 2.5) endH = Math.min(L, R) * vy * vz / Math.max(0.05, chord);      // altezza media della paratia (m)
+  }
+  return { Af, Sp, vol: vol * vx * vy * vz, span, len, chord, tMax, AR: chord ? span / chord : 0, alpha0, camber, slotFrac, slotGuided, endH };
+}
+
+// spiegazione di paratie e fessure (laboratorio e CAD)
+export function aeroNotes(a) {
+  const r = [];
+  if (a.endK > 1.01) r.push(`PARATIE: l'aria non scappa dai lati, allungamento effettivo ${a.AR.toFixed(1)} → ${a.ARe.toFixed(1)}`);
+  if (a.slotFrac > 0) r.push(`FESSURE (fori${a.slotGuided > 0.5 ? ' con aletta' : ''}) sul ${Math.round(a.slotFrac * 100)} % della larghezza: lì lo stallo arriva a ${a.stall2Deg.toFixed(0)}° invece di ${a.stallDeg.toFixed(0)}°`);
+  if (a.wing) r.push(`angolo effettivo (incidenza + incurvatura) ${a.aeDeg.toFixed(0)}°`);
+  return r.length ? `<div class="lbSub" style="margin:6px 0 0">${r.join('<br>')}</div>` : '';
 }
 
 // posti dove montare (monoposto: assi a ±1,8 m dal centro, ruote alte 0,72 m)
@@ -270,19 +301,26 @@ export function partAero(p, G = voxels(p), st = shapeStats(G)) {
   const S = st.Sp * k * k, Af0 = st.Af * k * k, AR = st.AR, pitch = (p.pitch || 0) * Math.PI / 180;
   const wing = st.chord > 0.02 && st.tMax / Math.max(0.01, st.chord) < 0.35 && AR > 0.6 && S > 0.01;
   const alpha = st.alpha0 + pitch, ae = alpha + 2 * st.camber;
-  let CL = 0, stall = false;
+  // paratie: l'aria non scappa dai lati → allungamento effettivo più grande (più carico, meno resistenza indotta)
+  const endK = st.endH && st.span ? 1 + 1.9 * Math.min(0.5, st.endH / st.span) : 1, ARe = AR * endK;
+  // fessure: dove c'è il foro l'aria del lato di sopra rinforza quella di sotto e lo stallo arriva più tardi
+  // (con l'aletta che la guida: da ~19° a ~29°; foro senza aletta: ~24°); il resto dell'ala stalla a ~19°
+  const f = st.slotFrac || 0, stall2 = 0.33 + (st.slotGuided > 0.5 ? 0.17 : 0.08);
+  let CL = 0, stall = false, stallPart = 0;
   if (wing) {
-    CL = 2 * Math.PI * ae * AR / (AR + 2);
-    if (ae > 0.33) { stall = true; CL *= Math.max(0.4, 1 - (ae - 0.33) * 3); }
+    const cl0 = 2 * Math.PI * ae * ARe / (ARe + 2), sec = lim => (ae > lim ? cl0 * Math.max(0.4, 1 - (ae - lim) * 3) : cl0);
+    CL = (1 - f) * sec(0.33) + f * sec(stall2);
+    stallPart = ae > stall2 ? 1 : ae > 0.33 ? 1 - f : 0; stall = stallPart > 0;
     CL = Math.max(-1, Math.min(2.6, CL));
     if (M.y < 0.3) CL *= 1 + 0.6 * (1 - Math.max(0, M.y) / 0.3);          // vicino a terra: effetto suolo
   }
   const fine = st.len / Math.max(0.005, st.tMax), Cd0 = fine > 4 ? 0.05 : fine < 1.5 ? 1.0 : 1.0 - (fine - 1.5) / 2.5 * 0.95;
   const Af = Af0 + S * Math.abs(Math.sin(pitch)) * 0.7;
-  const CdA = (Cd0 * Af + (wing ? CL * CL * S / (Math.PI * 0.85 * Math.max(0.3, AR)) : 0)) * n;
+  const CdA = (Cd0 * Af + (wing ? CL * CL * S / (Math.PI * 0.85 * Math.max(0.3, ARe)) : 0) + (wing && stall ? 0.25 * S * stallPart * Math.min(1, (ae - 0.33) * 4) : 0)) * n;
   const ClA = CL * S * n, mass = st.vol * k * k * k * 280 * n;
   const share = Math.max(-0.3, Math.min(1.3, (M.x + 1.8) / 3.6));        // quanto del carico va sull'anteriore
-  return { wing, stall, CL, S: S * n, Af: Af * n, ClA, CdA, mass, share, down: ClA * 193, AR, alpha: alpha * 180 / Math.PI, camber: st.camber };
+  return { wing, stall, stallPart, CL, S: S * n, Af: Af * n, ClA, CdA, mass, share, down: ClA * 193, AR, ARe, endK, slotFrac: f, slotGuided: st.slotGuided || 0,
+    stallDeg: 0.33 * 180 / Math.PI, stall2Deg: stall2 * 180 / Math.PI, aeDeg: ae * 180 / Math.PI, alpha: alpha * 180 / Math.PI, camber: st.camber };
 }
 
 // oggetto 3D del pezzo montato (coordinate della carrozzeria: x avanti, y su, z di lato)
@@ -425,7 +463,8 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
       <div class="lbNum"><small>PESO</small><b>${f(a.mass, 1)} kg</b><small>volume ${(st.vol * 1000 * ((P.scale || 100) / 100) ** 3).toFixed(1)} litri</small></div>
       <div class="lbNum"><small>VELOCITÀ MASSIMA</small><b>${vm ? vm[1] + ' km/h' : '—'}</b><small>${vm ? 'prima ' + vm[0] + ' km/h' : ''}</small></div>
       <div class="lbNum" style="grid-column:1/-1"><small>ALA: superficie ${a.S.toFixed(2)} m² · allungamento ${a.AR.toFixed(1)} · incidenza ${a.alpha.toFixed(1)}° · incurvatura ${(a.camber * 100).toFixed(1)} % · coefficiente di carico ${a.CL.toFixed(2)}</small>
-      ${a.stall ? '<div class="lbWarn">⚠ ALA IN STALLO: troppo inclinata, il flusso si stacca (meno carico, più resistenza)</div>' : ''}</div>`;
+      ${aeroNotes(a)}
+      ${a.stall ? `<div class="lbWarn">⚠ ${a.stallPart < 1 ? 'PARTE DELL\'ALA' : 'ALA'} IN STALLO: troppo inclinata (${a.aeDeg.toFixed(0)}° effettivi), il flusso si stacca (meno carico, più resistenza)</div>` : ''}</div>`;
   };
   const close = () => { R.dispose(); box.remove(); onClose && onClose(); };
 
@@ -451,7 +490,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   // CAD (solo con mouse): disegno sul PC, o modifica del disegno del pezzo
   const cadBtn = () => { const b = $('lbCad'); b.style.display = matchMedia('(pointer: fine)').matches ? '' : 'none'; b.textContent = P && P.cad ? '📐 MODIFICA IL DISEGNO' : '📐 DISEGNA SUL PC'; };
   $('lbCad').onclick = async () => {
-    const { openCad } = await import('./cad.js?v=344');
+    const { openCad } = await import('./cad.js?v=345');
     box.style.display = 'none';
     openCad({ drawing: P && P.cad, name: P ? P.name : 'Il mio pezzo', onClose: () => { box.style.display = ''; draw(); },
       onDone: np => { const old = P; P = np; if (old) Object.assign(P, { name: old.name, slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair, flip: old.flip });

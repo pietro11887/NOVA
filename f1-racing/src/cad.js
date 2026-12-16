@@ -10,7 +10,7 @@
 // M sposta, CO copia, MI specchia, RO ruota, E cancella, U annulla (Ctrl+Z / Ctrl+Y); F8 ortogonale (o Maiusc),
 // F3 aggancio, F9 griglia. Mentre disegni puoi scrivere una lunghezza (verso il cursore) o "dx,dy" e premere Invio.
 import * as THREE from 'three';
-import { partFromViews, partObject, partAero } from './partLab.js?v=344';
+import { partFromViews, partObject, partAero, aeroNotes } from './partLab.js?v=345';
 
 const BODY_FILL = ['rgba(40,120,220,0.08)', 'rgba(30,170,90,0.16)', 'rgba(150,70,200,0.14)', 'rgba(220,150,20,0.16)'], BODY_LINE = ['#111', '#137a3d', '#6b2fa0', '#a86a00'];
 const VIEWS = { front: 'PROSPETTO', side: 'PROFILO', top: 'PIANTA' };
@@ -106,7 +106,7 @@ function addCss() {
   const st = document.createElement('style');
   st.textContent = `#cadBox{position:fixed;inset:0;z-index:90;background:#0b0d12;color:#e8ebf0;font-family:'Titillium Web',Arial,sans-serif;display:grid;grid-template-columns:150px 1fr 330px;grid-template-rows:auto 1fr auto;user-select:none}
 #cadBox .cadTop{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #232a36;font-weight:800}
-#cadBox .cadTop b{font-style:italic;font-size:18px;letter-spacing:.5px}#cadBox .cadTop .sp{flex:1}
+#cadBox .cadTop button{white-space:nowrap;padding:6px 8px}#cadBox .cadTop b{white-space:nowrap;font-style:italic;font-size:18px;letter-spacing:.5px}#cadBox .cadTop .sp{flex:1}
 #cadBox .cadTools{border-right:1px solid #232a36;padding:8px;display:flex;flex-direction:column;gap:5px;overflow:auto}
 #cadBox button{background:#1a2029;color:#e8ebf0;border:1px solid #2f3a4b;border-radius:6px;padding:7px 8px;font:700 12px 'Titillium Web',Arial,sans-serif;cursor:pointer;text-align:left}
 #cadBox button.sel{background:#ff8a1c;color:#111;border-color:#ff8a1c}#cadBox button em{float:right;opacity:.55;font-style:normal;font-size:10px;margin-top:2px}
@@ -117,6 +117,7 @@ function addCss() {
 #cadBox .cadBar{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:6px 12px;border-top:1px solid #232a36;font-size:12px}
 #cadBox .cadBar input{background:#0e1117;color:#fff;border:1px solid #344055;border-radius:5px;padding:5px 8px;font:600 13px monospace;width:220px}
 #cadBox .cadPrompt{color:#ffc16b;font-weight:700;min-width:260px}#cadBox .tog{padding:3px 7px;border-radius:4px;background:#1a2029;border:1px solid #2f3a4b;cursor:pointer}#cadBox .tog.on{background:#2b5d8a;border-color:#4b8fd0}
+@media (max-width:1600px){#cadBox .cadSubT{display:none}}
 #cadBox .cadKind{font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:5px}#cadBox .cadKind small{opacity:.6;font-weight:600}#cadBox .kRow{display:flex;gap:6px;align-items:center}#cadBox .kb{padding:4px 9px;border-radius:5px;background:#1a2029;border:1px solid #2f3a4b;cursor:pointer}#cadBox .kb.on{background:#ff8a1c;color:#111}
 #cadBox .cadNums{font-size:12px;line-height:1.5}#cadBox .cadNums b{font-size:15px}#cadBox .cadHelp{font-size:11px;opacity:.7;line-height:1.45}`;
   document.head.appendChild(st);
@@ -125,8 +126,8 @@ function addCss() {
 export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose } = {}) {
   addCss();
   const box = document.createElement('div'); box.id = 'cadBox'; document.body.appendChild(box);
-  box.innerHTML = `<div class="cadTop"><b>CAD · DISEGNO DEL PEZZO</b><span style="opacity:.6;font-weight:600">metodo europeo · misure in mm</span><span class="sp"></span>
-    <button id="cadUndo">↶ ANNULLA</button><button id="cadRedo">↷ RIPETI</button><button id="cadSample">ESEMPIO: ALA</button><button id="cadSample2">ALA DEL QUADERNO</button><button id="cadClear">🗑 FOGLIO NUOVO</button><button id="cadCancel">CHIUDI</button><button class="go" id="cadDone">✔ FATTO: USA IL PEZZO</button></div>
+  box.innerHTML = `<div class="cadTop"><b>CAD · DISEGNO DEL PEZZO</b><span class="cadSubT" style="opacity:.6;font-weight:600">metodo europeo · misure in mm</span><span class="sp"></span>
+    <button id="cadUndo">↶ ANNULLA</button><button id="cadRedo">↷ RIPETI</button><button id="cadSample">ESEMPIO: ALA</button><button id="cadSample2">ALA DEL QUADERNO</button><button id="cadSample3">ALA MIGLIORATA</button><button id="cadClear">🗑 FOGLIO NUOVO</button><button id="cadCancel">CHIUDI</button><button class="go" id="cadDone">✔ FATTO: USA IL PEZZO</button></div>
     <div class="cadTools">${TOOLS.map(([k, n, s]) => `<button data-tool="${k}">${n}<em>${s}</em></button>`).join('')}
       <div class="cadHelp" style="margin-top:8px">Clic: punto · clic destro o Invio: fine · Esc: annulla<br>Rotellina: zoom · tasto centrale o Spazio+trascina: sposta il foglio<br>Polilinea: clic sul primo punto o C per chiudere</div></div>
     <canvas class="cadC" id="cadC"></canvas>
@@ -353,7 +354,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
       if (obj) { sc.remove(obj); obj.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); obj = null; }
       const r = drawingToPart(D, name); part = r.part || null;
       if (part) { part.slot = 'free'; part.x = 0; part.y = 0; part.z = 0; obj = partObject(part, new THREE.MeshStandardMaterial({ color: 0xff8a1c, roughness: 0.5 })); sc.add(obj);
-        const a = partAero(part); $('cadNums').innerHTML = `<b>${Math.round(part.W)} × ${Math.round(part.L)} × ${Math.round(part.H)} mm</b> (largo × lungo × alto)<br>Peso circa <b>${a.mass.toFixed(1)} kg</b><br>${a.wing ? `Profilo d'ala: incidenza ${a.alpha.toFixed(1)}°, incurvatura ${(a.camber * 100).toFixed(1)} %` : 'Non ha la forma di un\'ala (corpo pieno)'}<br><span style="opacity:.7">Carico e resistenza dipendono da dove lo monti: li vedi dopo, nel laboratorio.</span>`; }
+        const a = partAero(part); $('cadNums').innerHTML = `<b>${Math.round(part.W)} × ${Math.round(part.L)} × ${Math.round(part.H)} mm</b> (largo × lungo × alto)<br>Peso circa <b>${a.mass.toFixed(1)} kg</b><br>${a.wing ? `Profilo d'ala: incidenza ${a.alpha.toFixed(1)}°, incurvatura ${(a.camber * 100).toFixed(1)} %` : 'Non ha la forma di un\'ala (corpo pieno)'}${aeroNotes(a)}${a.stall ? `<div style="color:#ff6b5b;font-weight:700">⚠ ${a.stallPart < 1 ? 'Parte dell\'ala in stallo' : 'Ala in stallo'}: troppo inclinata</div>` : ''}<span style="opacity:.7">Carico e resistenza dipendono da dove lo monti: li vedi dopo, nel laboratorio.</span>`; }
       else $('cadNums').innerHTML = `<span style="color:#ffc16b">${r.err}</span>`;
       render3();
     }, 150);
@@ -411,6 +412,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   $('cadClear').onclick = () => { if (D.ents.length && !confirm('Foglio nuovo? Il disegno attuale si cancella (puoi annullare).')) return; commit(); D = { ents: [] }; sel = new Set(); preview(); draw(); };
   $('cadSample').onclick = () => { commit(); D = sampleDrawing(); sel = new Set(); fit(); preview(); draw(); };
   $('cadSample2').onclick = () => { commit(); D = notebookWing(); sel = new Set(); fit(); preview(); draw(); };
+  $('cadSample3').onclick = () => { commit(); D = notebookWing2(); sel = new Set(); fit(); preview(); draw(); };
   const close = () => { removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); removeEventListener('resize', draw); R.dispose(); box.remove(); onClose && onClose(); };
   $('cadCancel').onclick = () => { if (undo.length && !confirm('Chiudere senza usare il disegno?')) return; close(); };
   $('cadDone').onclick = () => { const r = drawingToPart(D, name); if (r.err) { $('cadPrompt').textContent = r.err; return; } onDone && onDone(r.part); close(); };
@@ -472,4 +474,47 @@ export function notebookWing() {
     { t: 'dim', p: [[-980, 240], [-780, 240]], off: -40 }, { t: 'dim', p: [[-780, 240], [-780, 380]], off: -30 },
   ];
   return { ents };
+}
+
+// l'ala del quaderno migliorata: curva meno ripida (bordo d'uscita 140 mm più alto del bordo d'attacco), stessi due fori
+// con l'aletta basculante (ora sono vere fessure), e le PARATIE ai lati (corpo 3)
+export function notebookWing2() {
+  const c = 700, LE = 800, mid = u => 100 + 140 * u ** 1.8;                                   // u: 0 = bordo d'attacco (davanti), 1 = bordo d'uscita
+  const yt = u => 0.07 * c * 5 * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1036 * u ** 4) + 1.5;
+  const up = [], lo = [];
+  for (let i = 0; i <= 30; i++) { const u = (1 - Math.cos(Math.PI * i / 30)) / 2, d = LE - u * c; up.push([d, mid(u) + yt(u)]); lo.push([d, mid(u) - yt(u)]); }
+  const prof = [...up, ...lo.reverse().slice(1, -1)];
+  const hU = d => { const u = (LE - d) / c; return mid(u) + yt(u); }, hL = d => { const u = (LE - d) / c; return mid(u) - yt(u); };
+  const R = (x0, y0, x1, y1, o = {}) => ({ t: 'rect', p: [[x0, y0], [x1, y1]], ...o });
+  const PL = (p, o = {}) => ({ t: 'pline', p, closed: true, ...o });
+  const OPEN = (p, o = {}) => ({ t: 'pline', p: [...p, p[0]], closed: false, ...o });
+  const L = (a2, b2) => ({ t: 'line', p: [a2, b2], thin: true });
+  const HX = [[-980, -780], [-440, -240]], d0 = 300, d1 = 470;          // fori: larghezza e lunghezza (da 300 a 470 mm dal dietro)
+  const fTop = Math.round(hL(d0)), fBot = fTop - 75;                         // aletta: cerniera sul bordo dietro del foro, aperta indietro e in giù
+  const fl = [[d0, fTop + 3], [d0 - 85, fBot], [d0 - 97, fBot + 13], [d0 - 12, fTop + 16]];
+  const top = Math.ceil(hU(100)) + 45, EP = [[-1120, -1100], [-100, -80]];
+  const epProf = [[60, 60], [850, 60], [850, 160], [420, 225], [60, top]];
+  return { ents: [
+    // PROSPETTO: ala, fori (si vedono schiacciati perché l'ala è poco inclinata), alette (corpo 2), paratie (corpo 3)
+    R(-1100, Math.round(hL(LE - 2)) - 4, -100, Math.ceil(hU(100))),
+    ...HX.map(([x0, x1]) => OPEN([[x0, Math.round(hL(d1))], [x1, Math.round(hL(d1))], [x1, Math.round(hU(d0))], [x0, Math.round(hU(d0))]])),
+    ...HX.map(([x0, x1]) => PL([[x0 + 5, fTop + 16], [x1 - 5, fTop + 16], [x1 - 35, fBot], [x0 + 35, fBot]], { body: 2 })),
+    ...EP.map(([x0, x1]) => R(x0, 60, x1, top, { body: 3 })),
+    // PROFILO: ala (davanti a destra), aletta, paratia che copre tutto il profilo
+    { t: 'spline', p: prof, closed: true },
+    PL(fl, { body: 2 }),
+    PL(epProf, { body: 3 }),
+    // PIANTA: ala, i due FORI (qui si vedono bene), alette sotto (nascoste), paratie
+    R(-1100, -100, -100, -800),
+    ...HX.map(([x0, x1]) => R(x0, -d0, x1, -d1, { hole: true })),
+    ...HX.map(([x0, x1]) => OPEN([[x0 + 5, -d0], [x1 - 5, -d0], [x1 - 35, -(d0 - 97)], [x0 + 35, -(d0 - 97)]], { dash: true })),
+    ...EP.map(([x0, x1]) => R(x0, -60, x1, -850, { body: 3 })),
+    // richiami
+    L([100, 80], [100, -100]), L([100, -100], [-100, -100]), L([800, 80], [800, -800]), L([800, -800], [-100, -800]),
+    L([d0, 60], [d0, -d0]), L([d0, -d0], [-240, -d0]), L([d1, 60], [d1, -d1]), L([d1, -d1], [-240, -d1]),
+    // quote
+    { t: 'dim', p: [[-1100, top], [-100, top]], off: 50 }, { t: 'dim', p: [[100, top], [800, top]], off: 50 },
+    { t: 'dim', p: [[-980, -d0], [-780, -d0]], off: 30 }, { t: 'dim', p: [[-780, -d0], [-780, -d1]], off: 30 },
+    { t: 'dim', p: [[-100, -60], [-100, -850]], off: -60 },
+  ] };
 }
