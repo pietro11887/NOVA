@@ -10,7 +10,7 @@
 // M sposta, CO copia, MI specchia, RO ruota, E cancella, U annulla (Ctrl+Z / Ctrl+Y); F8 ortogonale (o Maiusc),
 // F3 aggancio, F9 griglia. Mentre disegni puoi scrivere una lunghezza (verso il cursore) o "dx,dy" e premere Invio.
 import * as THREE from 'three';
-import { partFromViews, partObject, partAero } from './partLab.js?v=342';
+import { partFromViews, partObject, partAero } from './partLab.js?v=343';
 
 const VIEWS = { front: 'PROSPETTO', side: 'PROFILO', top: 'PIANTA' };
 const viewOf = (x, y) => (y >= 0 ? (x < 0 ? 'front' : 'side') : (x < 0 ? 'top' : null));
@@ -106,7 +106,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   addCss();
   const box = document.createElement('div'); box.id = 'cadBox'; document.body.appendChild(box);
   box.innerHTML = `<div class="cadTop"><b>CAD · DISEGNO DEL PEZZO</b><span style="opacity:.6;font-weight:600">metodo europeo · misure in mm</span><span class="sp"></span>
-    <button id="cadUndo">↶ ANNULLA</button><button id="cadRedo">↷ RIPETI</button><button id="cadSample">ESEMPIO: ALA</button><button id="cadClear">🗑 FOGLIO NUOVO</button><button id="cadCancel">CHIUDI</button><button class="go" id="cadDone">✔ FATTO: USA IL PEZZO</button></div>
+    <button id="cadUndo">↶ ANNULLA</button><button id="cadRedo">↷ RIPETI</button><button id="cadSample">ESEMPIO: ALA</button><button id="cadSample2">ALA DEL QUADERNO</button><button id="cadClear">🗑 FOGLIO NUOVO</button><button id="cadCancel">CHIUDI</button><button class="go" id="cadDone">✔ FATTO: USA IL PEZZO</button></div>
     <div class="cadTools">${TOOLS.map(([k, n, s]) => `<button data-tool="${k}">${n}<em>${s}</em></button>`).join('')}
       <div class="cadHelp" style="margin-top:8px">Clic: punto · clic destro o Invio: fine · Esc: annulla<br>Rotellina: zoom · tasto centrale o Spazio+trascina: sposta il foglio<br>Polilinea: clic sul primo punto o C per chiudere</div></div>
     <canvas class="cadC" id="cadC"></canvas>
@@ -266,8 +266,10 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
       const s = sel.has(i), o = outline(e);
       g.strokeStyle = s ? '#ff8a1c' : e.t === 'line' ? '#5c6676' : '#111'; g.lineWidth = s ? 3 : e.t === 'line' ? 1.2 : 2.2;
       if (e.t === 'dim') return drawDim(e, s);
+      if (e.dash) { g.setLineDash([7, 5]); g.lineWidth = s ? 2.4 : 1.6; }                 // linea nascosta (tratteggiata)
+      if (e.thin) { g.strokeStyle = s ? '#ff8a1c' : '#9aa3b0'; g.lineWidth = 1; }         // linea di costruzione (richiamo)
       g.beginPath(); o.pts.forEach((p, k) => { const [X, Y] = toS(p); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); if (o.closed) g.closePath();
-      if (o.closed) { g.fillStyle = s ? 'rgba(255,138,28,0.16)' : 'rgba(40,120,220,0.08)'; g.fill(); } g.stroke();
+      if (o.closed) { g.fillStyle = s ? 'rgba(255,138,28,0.16)' : 'rgba(40,120,220,0.08)'; g.fill(); } g.stroke(); g.setLineDash([]);
     });
     // anteprima di quello che stai disegnando
     const c = cursor(); const last = pts[pts.length - 1];
@@ -370,6 +372,7 @@ export function openCad({ drawing = null, name = 'Il mio pezzo', onDone, onClose
   $('cadUndo').onclick = doUndo; $('cadRedo').onclick = doRedo;
   $('cadClear').onclick = () => { if (D.ents.length && !confirm('Foglio nuovo? Il disegno attuale si cancella (puoi annullare).')) return; commit(); D = { ents: [] }; sel = new Set(); preview(); draw(); };
   $('cadSample').onclick = () => { commit(); D = sampleDrawing(); sel = new Set(); fit(); preview(); draw(); };
+  $('cadSample2').onclick = () => { commit(); D = notebookWing(); sel = new Set(); fit(); preview(); draw(); };
   const close = () => { removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); removeEventListener('resize', draw); R.dispose(); box.remove(); onClose && onClose(); };
   $('cadCancel').onclick = () => { if (undo.length && !confirm('Chiudere senza usare il disegno?')) return; close(); };
   $('cadDone').onclick = () => { const r = drawingToPart(D, name); if (r.err) { $('cadPrompt').textContent = r.err; return; } onDone && onDone(r.part); close(); };
@@ -391,5 +394,37 @@ export function sampleDrawing() {
     { t: 'spline', p: [...upper, ...lower], closed: true },
     { t: 'rect', p: [[-1720, -120], [-120, -120 - 450]] },
     { t: 'dim', p: [[-1720, 220], [-120, 220]], off: 40 },
+  ] };
+}
+
+// l'ala disegnata sul quaderno (1 quadretto = 100 mm), con la pianta completata:
+// prospetto 1000 × 450, profilo curvo (spesso, chiuso) lungo 700, pianta 1000 × 700; supporti sotto l'ala = linee nascoste
+export function notebookWing() {
+  const out = [], inn = [], cx = 800, cy = 550, a = 700, b = 450, N = 24;
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * Math.PI / 2, p = [cx - a * Math.cos(th), cy - b * Math.sin(th)];
+    const nx = Math.cos(th) / a, ny = Math.sin(th) / b, nl = Math.hypot(nx, ny);            // normale verso il centro dell'ellisse
+    const t = 6 + 34 * Math.sin(Math.min(1, i / N * 1.15) * Math.PI * 0.5) * (i < N ? 1 : 0.75);
+    out.push(p); inn.push([p[0] + nx / nl * t, p[1] + ny / nl * t]);
+  }
+  const prof = [...out, [cx + 12, 100 + 20], ...inn.reverse()];                               // bordo d'attacco arrotondato davanti
+  const hid = (x0, y0, x1, y1) => ({ t: 'pline', p: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], closed: false, dash: true });
+  const L = (a2, b2) => ({ t: 'line', p: [a2, b2], thin: true });
+  return { ents: [
+    // prospetto: l'ala vista da davanti + i due supporti dietro (nascosti)
+    { t: 'rect', p: [[-1100, 100], [-100, 560]] },
+    hid(-980, 240, -780, 380), hid(-440, 240, -240, 380),
+    // profilo: ala curva (davanti a destra, bassa; dietro a sinistra, alta) + supporto sotto
+    { t: 'spline', p: prof, closed: true },
+    { t: 'pline', p: [[130, 240], [200, 260], [175, 380], [105, 360], [130, 240]], closed: false, dash: true },
+    // pianta: ala vista dall'alto (dietro in alto, davanti in basso) + supporti sotto (nascosti)
+    { t: 'rect', p: [[-1100, -100], [-100, -812]] },
+    hid(-980, -105, -780, -200), hid(-440, -105, -240, -200),
+    // richiami: dal profilo giù al raccordo a 45°, poi a sinistra nella pianta
+    L([100, 100], [100, -100]), L([100, -100], [-100, -100]), L([812, 100], [812, -812]), L([812, -812], [-100, -812]),
+    L([200, 260], [200, -200]), L([200, -200], [-240, -200]),
+    // quote
+    { t: 'dim', p: [[-1100, 560], [-100, 560]], off: 60 }, { t: 'dim', p: [[100, 560], [812, 560]], off: 60 },
+    { t: 'dim', p: [[-1100, 100], [-1100, 560]], off: 60 }, { t: 'dim', p: [[-1100, -100], [-1100, -812]], off: -60 },
   ] };
 }

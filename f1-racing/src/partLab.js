@@ -433,7 +433,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   // CAD (solo con mouse): disegno sul PC, o modifica del disegno del pezzo
   const cadBtn = () => { const b = $('lbCad'); b.style.display = matchMedia('(pointer: fine)').matches ? '' : 'none'; b.textContent = P && P.cad ? '📐 MODIFICA IL DISEGNO' : '📐 DISEGNA SUL PC'; };
   $('lbCad').onclick = async () => {
-    const { openCad } = await import('./cad.js?v=342');
+    const { openCad } = await import('./cad.js?v=343');
     box.style.display = 'none';
     openCad({ drawing: P && P.cad, name: P ? P.name : 'Il mio pezzo', onClose: () => { box.style.display = ''; draw(); },
       onDone: np => { const old = P; P = np; if (old) Object.assign(P, { name: old.name, slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair, flip: old.flip });
