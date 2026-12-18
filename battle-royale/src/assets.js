@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-const FILES = ['soldier', 'm4', 'mp5', 'r870', 'l118', 'g17', 'chest', 'medkit', 'container', 'shanty', 'trees'];
+const FILES = ['soldier', 'm4', 'mp5', 'r870', 'l118', 'g17', 'chest', 'medkit', 'container', 'shanty', 'trees', 'grass', 'rocks2', 'jeep', 'boat'];
 
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   const out = {};
   let done = 0;
   await Promise.all(FILES.map(f => new Promise((res, rej) => {
-    loader.load(`assets/${f}.glb?v=1`, g => { out[f] = g; done++; onProgress && onProgress(done / FILES.length, f); res(); }, undefined, rej);
+    loader.load(`assets/${f}.glb?v=2`, g => { out[f] = g; done++; onProgress && onProgress(done / FILES.length, f); res(); }, undefined, rej);
   })));
   return prepare(out);
 }
@@ -64,8 +64,25 @@ function prepare(g) {
     if (!v) continue;
     (kind === 'tree' ? A.trees : kind === 'bush' ? A.bushes : A.rocks).push(v);
   }
+  // --- erba e massi stilizzati: ogni nodo e' una variante ---
+  A.grass = variantsOf(g.grass.scene, /^grasspatch/);
+  A.boulders = variantsOf(g.rocks2.scene, /^SM_Rocks_/);
+  // --- veicoli: davanti verso +Z ---
+  A.jeep = normalize(g.jeep.scene, 3.98, 'max');
+  A.boat = normalize(g.boat.scene, 4.6, 'max');
+  // senza mappa d'ambiente il metallo pieno risulta nero
+  for (const v of [A.jeep, A.boat]) v.traverse(o => { if (o.isMesh) { o.material.metalness = Math.min(o.material.metalness, 0.15); o.material.roughness = Math.max(o.material.roughness, 0.6); } });
   return A;
 }
+
+function variantsOf(scene, re) {
+  scene.updateMatrixWorld(true);
+  const out = [];
+  scene.traverse(o => { if (re.test(o.name) && !out.some(v => v.src === o)) { const v = bakeVariant(o); if (v) { v.src = o; out.push(v); } } });
+  // un nodo trovato dentro un altro trovato: tieni solo i piu' esterni
+  return out.filter(v => !out.some(w => w !== v && isAncestor(w.src, v.src)));
+}
+function isAncestor(a, b) { for (let p = b.parent; p; p = p.parent) if (p === a) return true; return false; }
 
 // Scala e appoggia a terra un modello (origine al centro della base)
 function normalize(obj, size, mode) {

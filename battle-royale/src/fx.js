@@ -14,6 +14,29 @@ export class FX {
     this.flashes = [];
     this.partGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
     this.light = new THREE.PointLight(0xffc070, 0, 12, 2); game.scene.add(this.light);
+    // scie dei proiettili: un'unica geometria aggiornata ogni fotogramma
+    const N = 512;
+    this.streakPos = new Float32Array(N * 6);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(this.streakPos, 3).setUsage(THREE.DynamicDrawUsage));
+    sg.setDrawRange(0, 0);
+    this.streakLine = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.streakLine.frustumCulled = false; game.scene.add(this.streakLine);
+  }
+
+  streaks(bullets) {
+    const P = this.streakPos, cam = this.game.camera.position;
+    let n = 0;
+    for (const b of bullets) {
+      if (n >= 512) break;
+      if (b.p.distanceToSquared(cam) > 350 * 350) continue;
+      // segmento lungo al massimo 7 m dietro il proiettile
+      const k = n * 6, l = b.vis.distanceTo(b.p), f = l > 7 ? 7 / l : 1;
+      P[k] = b.p.x + (b.vis.x - b.p.x) * f; P[k + 1] = b.p.y + (b.vis.y - b.p.y) * f; P[k + 2] = b.p.z + (b.vis.z - b.p.z) * f;
+      P[k + 3] = b.p.x; P[k + 4] = b.p.y; P[k + 5] = b.p.z;
+      n++;
+    }
+    this.streakLine.geometry.setDrawRange(0, n * 2);
+    this.streakLine.geometry.attributes.position.needsUpdate = true;
   }
 
   tracer(a, b, alpha = 1) {

@@ -27,6 +27,21 @@ export class Bot {
 
   // quando lanciarsi dall'aereo: vicino alla proiezione del luogo sulla rotta
   planeUpdate(plane) {
+    if (!this.landFixed) {
+      // il luogo deve essere raggiungibile planando dalla rotta
+      this.landFixed = true;
+      const off = l => { const dx = l.x - plane.a.x, dz = l.z - plane.a.z; return Math.abs(dx * -plane.dir.z + dz * plane.dir.x); };
+      if (off(this.land) > 380) {
+        const ok = POIS.filter(p => off(p) < 330);
+        if (ok.length && Math.random() < 0.8) { const p = ok[Math.floor(Math.random() * ok.length)]; this.land = { x: p.x + (Math.random() - 0.5) * p.r * 1.2, z: p.z + (Math.random() - 0.5) * p.r * 1.2 }; }
+        else for (let k = 0; k < 60; k++) {
+          const t = 0.1 + Math.random() * 0.8, o = (Math.random() - 0.5) * 600;
+          const x = plane.a.x + (plane.b.x - plane.a.x) * t - plane.dir.z * o, z = plane.a.z + (plane.b.z - plane.a.z) * t + plane.dir.x * o;
+          const T = this.game.world.terrain, h = T.height(x, z);
+          if (h > 2.5 && h > T.waterLevel(x, z) + 1) { this.land = { x, z }; break; }
+        }
+      }
+    }
     const d = Math.hypot(plane.pos.x - this.land.x, plane.pos.z - this.land.z);
     if (this.bestD === undefined || d < this.bestD) this.bestD = d;
     else if (d > this.bestD + 15 + Math.random() * 40 || plane.t > 0.97) return true;
@@ -268,7 +283,6 @@ export class Bot {
         if (fz > 0.5 && moved < 1.0) this.stuckT += dt; else this.stuckT = Math.max(0, this.stuckT - dt * 2);
         if (this.stuckT > 0.45) jump = true;
         if (this.stuckT > 1.4) { this.detourT = 0.8 + Math.random(); this.detourYaw = yaw + (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random()); this.stuckT = 0; this.stuckN = (this.stuckN || 0) + 1; if (this.stuckN > 3) { this.goal = null; this.stuckN = 0; } }
-        if (a.pos.y < -0.8) jump = false;
       }
       // spara a muri costruiti che bloccano? no: abbassa l'arma
     }

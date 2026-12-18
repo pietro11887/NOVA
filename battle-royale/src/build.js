@@ -21,7 +21,7 @@ function plankTexture() {
 
 export class Builder {
   constructor(game) {
-    this.game = game; this.pieces = new Map(); this.bases = new Map();
+    this.game = game; this.pieces = new Map(); this.bases = new Map(); this.falling = [];
     this.mat = new THREE.MeshLambertMaterial({ map: plankTexture() });
     this.geo = {
       wall: new THREE.BoxGeometry(CELL, LEVEL, 0.2),
@@ -151,11 +151,56 @@ export class Builder {
     if (piece.hp <= 0) this.destroy(piece);
   }
 
-  destroy(piece) {
+  destroy(piece, quiet) {
     this.pieces.delete(piece.key);
     this.game.world.col.remove(piece.box);
     this.game.scene.remove(piece.mesh); piece.mesh.material.dispose();
     this.game.fx.debris(piece.mesh.position);
-    this.game.audio.play('break', piece.mesh.position);
+    if (!quiet) this.game.audio.play('break', piece.mesh.position);
+    this.checkSupport();
+  }
+
+  // un pezzo regge se tocca il suolo o un altro pezzo che regge: il resto crolla
+  checkSupport() {
+    const all = [...this.pieces.values()];
+    if (!all.length) return;
+    const touch = (a, b) => a.box.min.x <= b.box.max.x + 0.15 && b.box.min.x <= a.box.max.x + 0.15 &&
+      a.box.min.y <= b.box.max.y + 0.15 && b.box.min.y <= a.box.max.y + 0.15 &&
+      a.box.min.z <= b.box.max.z + 0.15 && b.box.min.z <= a.box.max.z + 0.15;
+    const ok = new Set(), q = [];
+    const W = this.game.world;
+    for (const p of all) {
+      let grounded = p.lvl === 0 || p.y <= W.terrain.height(p.x, p.z) + 0.6;
+      // appoggiato a una costruzione del mondo (tetto, muro, roccia)
+      if (!grounded) for (const b of W.col.query(p.box.min.x, p.box.min.z, p.box.max.x, p.box.max.z)) {
+        if (b.piece || b.vehicle || b.kind === 'nocollide') continue;
+        if (b.max.y >= p.box.min.y - 0.6 && b.min.y <= p.box.min.y + 0.3) { grounded = true; break; }
+      }
+      if (grounded) { ok.add(p); q.push(p); }
+    }
+    while (q.length) {
+      const a = q.pop();
+      for (const b of all) if (!ok.has(b) && touch(a, b)) { ok.add(b); q.push(b); }
+    }
+    const fall = all.filter(p => !ok.has(p));
+    if (!fall.length) return;
+    this.game.audio.play('break', fall[0].mesh.position);
+    for (const p of fall) {
+      this.pieces.delete(p.key);
+      W.col.remove(p.box);
+      this.falling.push({ p, vy: 0, t: 0.5 + Math.random() * 0.4, spin: (Math.random() - 0.5) * 3 });
+    }
+  }
+
+  update(dt) {
+    for (let i = this.falling.length - 1; i >= 0; i--) {
+      const f = this.falling[i], m = f.p.mesh;
+      f.vy -= 22 * dt; m.position.y += f.vy * dt; m.rotation.z += f.spin * dt; f.t -= dt;
+      if (f.t <= 0) {
+        this.game.scene.remove(m); m.material.dispose();
+        this.game.fx.debris(m.position);
+        this.falling.splice(i, 1);
+      }
+    }
   }
 }

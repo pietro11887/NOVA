@@ -8,6 +8,7 @@ const G = 22, JUMP = 7.4;
 const SPEED = { walk: 5.3, sprint: 7.4, crouch: 2.7, ads: 3.4 };
 export const HEIGHT = 1.8, CROUCH_H = 1.25, RADIUS = 0.38;
 
+const _g = { x: 0, z: 0 };
 let GRIP = null; // trasformazione arma -> mano, calcolata una volta
 let SPINE = null;
 
@@ -235,28 +236,23 @@ export class Actor {
     if (this.spreadMul) spread *= this.spreadMul;
     const rm = RARITY[w.rarity].dmg;
     let totalHits = 0;
+    // i bot compensano la caduta del proiettile sulle lunghe distanze
+    if (!this.isPlayer) {
+      const dist = eye.distanceTo(target), t = dist / d.vel;
+      dir.copy(target).sub(eye); dir.y += 0.5 * 9.8 * t * t; dir.normalize();
+    }
+    const muz = this.muzzle(_v4).clone();
     for (let p = 0; p < d.pellets; p++) {
       const sd = randomCone(dir, spread, _v3);
-      const hit = this.game.shoot(this, eye, sd, d.range[1] * 1.6 + 60);
-      if (hit && hit.actor) {
-        const dist = hit.t;
-        const fall = dist <= d.range[0] ? 1 : dist >= d.range[1] ? d.minDmg : 1 - (1 - d.minDmg) * (dist - d.range[0]) / (d.range[1] - d.range[0]);
-        const dmg = Math.round(d.dmg * rm * fall * (hit.head ? d.hs : 1));
-        totalHits++;
-        this.game.dealDamage(this, hit.actor, dmg, hit.head, hit.point);
-      } else if (hit && hit.box && hit.box.piece) {
-        this.game.build.damagePiece(hit.box.piece, Math.round(d.dmg * rm * (d.pellets > 1 ? 1 : 1.2)), this);
-      }
-      this.game.fx.tracer(this.muzzle(), hit ? hit.point : _v4.copy(eye).addScaledVector(sd, 200), d.pellets > 1 ? 0.5 : 1);
-      if (hit && !hit.actor) this.game.fx.impact(hit.point, hit.box && hit.box.kind === 'glass' ? 0xcfeeff : hit.terrain ? 0x8b7a5a : 0xcccccc);
+      this.game.spawnBullet(this, eye, sd, d, rm, muz);
     }
+    void totalHits;
     this.bloom = Math.min(this.bloom + d.bloom, 0.08);
     this.game.fx.flash(this.muzzle());
     this.game.audio.shot(d.sound, this.pos, this.isPlayer);
     if (this.isPlayer) this.game.player.recoil(d);
     this.firedT = this.game.time;
     if (w.mag === 0 && this.ammo[d.ammo] > 0) this.autoReloadT = 0.35;
-    void totalHits;
     return true;
   }
 
@@ -344,13 +340,13 @@ export class Actor {
 
     if (this.state === 'fall' || this.state === 'glide') {
       const glide = this.state === 'glide';
-      const hs = glide ? 17 : 24;
+      const hs = glide ? 19 : 30;
       this.vel.x += (wx * hs - this.vel.x) * Math.min(1, dt * 1.5);
       this.vel.z += (wz * hs - this.vel.z) * Math.min(1, dt * 1.5);
       const vy = glide ? -8.5 : (inp.fz > 0.3 ? -58 : -42);
       this.vel.y += (vy - this.vel.y) * Math.min(1, dt * 2);
       this.pos.addScaledVector(this.vel, dt);
-      this.pos.x = clamp(this.pos.x, -600, 600); this.pos.z = clamp(this.pos.z, -600, 600);
+      const lim = W.terrain.half - 15; this.pos.x = clamp(this.pos.x, -lim, lim); this.pos.z = clamp(this.pos.z, -lim, lim);
       const gr = W.col.ground(this.pos.x, this.pos.z, this.pos.y, RADIUS);
       if (!glide && (this.pos.y - gr < 75 || this.deploy)) { this.state = 'glide'; this.glider.visible = true; if (this.isPlayer) g.audio.play('glider'); }
       if (this.pos.y <= gr + 0.02) {
@@ -362,25 +358,68 @@ export class Actor {
     }
 
     // a terra
-    const inWater = this.pos.y < -0.9;
+    const T = W.terrain;
+    if (this.vehicle) return;
+    // scavalcamento in corso: segue la traiettoria verso il bordo
+    if (this.mantle) {
+      const m = this.mantle; m.t += dt / m.dur;
+      const k = Math.min(1, m.t), up = Math.min(1, k * 1.8);
+      this.pos.set(m.x0 + (m.x1 - m.x0) * k * k, m.y0 + (m.y1 - m.y0) * up, m.z0 + (m.z1 - m.z0) * k * k);
+      this.vel.set(0, 0, 0);
+      if (k >= 1) { this.mantle = null; this.grounded = true; }
+      return;
+    }
+    const wl = T.waterLevel(this.pos.x, this.pos.z);
+    const inWater = this.pos.y < wl - 0.9;
+    this.swimming = inWater;
+    const slopeN = this.grounded ? T.normalY(this.pos.x, this.pos.z) : 1;
+    const onTerrain = this.grounded && Math.abs(this.pos.y - T.height(this.pos.x, this.pos.z)) < 0.15;
+    const steep = onTerrain && slopeN < 0.64;
     let sp = this.crouch ? SPEED.crouch : this.ads ? SPEED.ads : (inp.sprint && inp.fz > 0.3 && !this.healing && !this.reloadT) ? SPEED.sprint : SPEED.walk;
     if (this.healing) sp *= 0.5;
-    if (inWater) sp *= 0.55;
+    if (inWater) sp *= 0.62;
+    // scivolata: correndo e accovacciandosi
+    if (inp.slide && this.sprint && this.grounded && !inWater && !this.slideT) {
+      this.slideT = 1.0; if (this.isPlayer) g.audio.play('jump');
+      const v = Math.hypot(this.vel.x, this.vel.z) || 1;
+      this.vel.x = this.vel.x / v * 10.5; this.vel.z = this.vel.z / v * 10.5;
+    }
     this.sprint = sp === SPEED.sprint;
-    const acc = this.grounded ? 14 : 3;
-    this.vel.x += (wx * sp - this.vel.x) * Math.min(1, dt * acc);
-    this.vel.z += (wz * sp - this.vel.z) * Math.min(1, dt * acc);
+    if (this.slideT > 0) {
+      this.slideT -= dt;
+      // attrito, ma in discesa si accelera
+      T.gradient(this.pos.x, this.pos.z, _g);
+      this.vel.x += (-_g.x * 14 - this.vel.x * 1.1) * dt; this.vel.z += (-_g.z * 14 - this.vel.z * 1.1) * dt;
+      this.vel.x += wx * 3 * dt; this.vel.z += wz * 3 * dt;
+      this.crouch = true;
+      if (this.slideT <= 0 || inp.jump || Math.hypot(this.vel.x, this.vel.z) < 3) { this.slideT = 0; this.crouch = false; }
+    } else if (steep) {
+      // pendio troppo ripido: si scivola giù
+      T.gradient(this.pos.x, this.pos.z, _g);
+      const k = (0.64 - slopeN) * 60;
+      this.vel.x += (-_g.x * k - this.vel.x * 0.8 + wx * sp * 0.3) * dt; this.vel.z += (-_g.z * k - this.vel.z * 0.8 + wz * sp * 0.3) * dt;
+    } else {
+      const acc = this.grounded || inWater ? 14 : 3;
+      this.vel.x += (wx * sp - this.vel.x) * Math.min(1, dt * acc);
+      this.vel.z += (wz * sp - this.vel.z) * Math.min(1, dt * acc);
+    }
     // accovacciarsi (non se c'è un soffitto)
-    if (inp.crouch !== this.crouch) {
+    if (!this.slideT && inp.crouch !== this.crouch) {
       if (inp.crouch || W.col.ceiling(this.pos, RADIUS, HEIGHT) > this.pos.y + HEIGHT) this.crouch = inp.crouch;
     }
+    // salto, o scavalcamento se davanti c'è un bordo afferrabile
+    if (inp.jump && (this.grounded || inWater || this.vel.y < 2) && !this.slideT && this.tryMantle(wx, wz)) return;
     if (inp.jump && this.grounded && !inWater) { this.vel.y = JUMP; this.grounded = false; this.crouch = false; this.cancelHeal(); if (this.anim !== 'jump') this.play('jump', 0.05); }
+    if (inWater && inp.jump) this.vel.y = Math.max(this.vel.y, 1.5);
     this.vel.y -= G * dt;
     const prevY = this.pos.y;
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
     this.pos.y += this.vel.y * dt;
+    // corrente del fiume
+    if (inWater) { T.flow(this.pos.x, this.pos.z, _g); this.pos.x += _g.x * dt; this.pos.z += _g.z * dt; }
     // confini
-    this.pos.x = clamp(this.pos.x, -580, 580); this.pos.z = clamp(this.pos.z, -580, 580);
+    const lim = T.half - 15;
+    this.pos.x = clamp(this.pos.x, -lim, lim); this.pos.z = clamp(this.pos.z, -lim, lim);
     W.col.pushOut(this.pos, RADIUS, this.height);
     // soffitto
     if (this.vel.y > 0) {
@@ -389,15 +428,36 @@ export class Actor {
     }
     // suolo (anche scendendo dai gradini se si era già a terra)
     const gr = W.col.ground(this.pos.x, this.pos.z, Math.max(this.pos.y, prevY), RADIUS);
-    const snap = this.grounded && this.vel.y <= 0 ? 0.6 : 0.0;
+    const snap = this.grounded && this.vel.y <= 0 && !inWater ? 0.6 : 0.0;
     if (this.pos.y <= gr + snap && this.vel.y <= 0.01) {
       const impact = -this.vel.y;
       this.pos.y = gr;
-      if (!this.grounded && impact > 17) this.damage(Math.round((impact - 17) * 7), null, false, 'fall');
+      if (!this.grounded && impact > 17 && !inWater) this.damage(Math.round((impact - 17) * 7), null, false, 'fall');
       this.vel.y = 0; this.grounded = true;
     } else this.grounded = false;
-    // acqua: si galleggia
-    if (this.pos.y < -1.25) { this.pos.y = -1.25; this.vel.y = Math.max(0, this.vel.y); this.grounded = true; }
+    // acqua: si galleggia (mare, fiumi, lago)
+    const wl2 = T.waterLevel(this.pos.x, this.pos.z);
+    if (this.pos.y < wl2 - 1.25) { this.pos.y = wl2 - 1.25; this.vel.y = Math.max(0, this.vel.y); this.grounded = true; }
+  }
+
+  // bordo davanti tra 0,7 e 2,2 m sopra i piedi, con spazio sopra: ci si arrampica
+  tryMantle(wx, wz) {
+    const l = Math.hypot(wx, wz); if (l < 0.3) return false;
+    const fx = wx / l, fz = wz / l, W = this.game.world;
+    const px = this.pos.x + fx * 0.75, pz = this.pos.z + fz * 0.75;
+    const top = W.col.ground(px, pz, this.pos.y + 2.25, 0.25, 0);
+    const dh = top - this.pos.y;
+    if (dh < 0.7 || dh > 2.25) return false;
+    // davanti ci deve essere davvero un ostacolo (non una salita dolce)
+    if (W.col.ground(this.pos.x + fx * 0.35, this.pos.z + fz * 0.35, this.pos.y + 0.5, 0.2) > this.pos.y + 0.5) {/* gradino basso: ok */}
+    const c = W.col.ceiling({ x: px, y: top, z: pz }, RADIUS * 0.8, HEIGHT);
+    if (c < top + HEIGHT * 0.95) return false;
+    const x1 = this.pos.x + fx * 1.0, z1 = this.pos.z + fz * 1.0;
+    this.mantle = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x1, y1: top + 0.02, z1, t: 0, dur: 0.25 + dh * 0.12 };
+    this.cancelHeal && this.cancelHeal();
+    if (this.anim !== 'jump') this.play('jump', 0.05);
+    if (this.isPlayer) this.game.audio.play('jump');
+    return true;
   }
 
   animate(dt) {
@@ -405,7 +465,14 @@ export class Actor {
     const R = this.model.root;
     this.root.position.copy(this.pos);
     let targetYaw = this.yaw + Math.PI;
-    if (this.state === 'fall') {
+    if (this.vehicle) {
+      this.play('cidle'); R.rotation.x = 0; R.position.y = this.vehicle.type === 'jeep' ? 0.05 : -0.1;
+      R.rotation.y = targetYaw;
+      for (const k in this.gunMeshes) this.gunMeshes[k].visible = false;
+      this.pickaxeMesh.visible = false;
+      if (this.near) this.mixer.update(dt);
+      return;
+    } else if (this.state === 'fall') {
       this.play('idle');
       R.rotation.x = 1.25; R.position.y = 0.9;
     } else if (this.state === 'glide') {
@@ -419,6 +486,7 @@ export class Actor {
       let k;
       if (!this.grounded && this.anim === 'jump') k = 'jump';
       else if (!this.grounded && this.vel.y < -3) k = 'jump';
+      else if (this.slideT > 0) k = 'cidle';
       else if (this.crouch) k = reloading ? 'rCrouch' : moving ? 'cwalk' : firing ? 'cshoot' : 'cidle';
       else if (reloading) k = moving ? (this.sprint ? 'rRun' : 'rWalk') : 'rIdle';
       else if (moving) k = this.sprint ? 'run' : 'walk';

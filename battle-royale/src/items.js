@@ -18,23 +18,23 @@ export const AMMO = {
 export const WEAPONS = {
   ar: {
     name: 'Fucile d\'assalto', model: 'm4', ammo: 'medium', dmg: 31, hs: 1.5, rpm: 620, auto: true, mag: 30, reload: 2.2,
-    hip: 0.04, ads: 0.006, bloom: 0.012, recoil: 0.012, fov: 48, range: [45, 140], minDmg: 0.7, sound: 'ar', pellets: 1, speed: 0.95,
+    hip: 0.04, ads: 0.006, bloom: 0.012, recoil: 0.012, fov: 48, range: [45, 140], minDmg: 0.7, sound: 'ar', vel: 720, pellets: 1, speed: 0.95,
   },
   smg: {
     name: 'Mitraglietta', model: 'mp5', ammo: 'light', dmg: 19, hs: 1.5, rpm: 860, auto: true, mag: 30, reload: 1.9,
-    hip: 0.045, ads: 0.016, bloom: 0.01, recoil: 0.009, fov: 56, range: [18, 60], minDmg: 0.55, sound: 'smg', pellets: 1, speed: 1.0,
+    hip: 0.045, ads: 0.016, bloom: 0.01, recoil: 0.009, fov: 56, range: [18, 60], minDmg: 0.55, sound: 'smg', vel: 430, pellets: 1, speed: 1.0,
   },
   shotgun: {
     name: 'Fucile a pompa', model: 'r870', ammo: 'shells', dmg: 11, hs: 1.6, rpm: 70, auto: false, mag: 5, reload: 0.55, perShell: true,
-    hip: 0.085, ads: 0.06, bloom: 0, recoil: 0.06, fov: 60, range: [6, 22], minDmg: 0.15, sound: 'shotgun', pellets: 10, speed: 0.95,
+    hip: 0.085, ads: 0.06, bloom: 0, recoil: 0.06, fov: 60, range: [6, 22], minDmg: 0.15, sound: 'shotgun', vel: 400, pellets: 10, speed: 0.95,
   },
   sniper: {
     name: 'Fucile di precisione', model: 'l118', ammo: 'heavy', dmg: 105, hs: 2.5, rpm: 38, auto: false, mag: 5, reload: 2.9,
-    hip: 0.09, ads: 0.0, bloom: 0, recoil: 0.07, fov: 16, scope: true, range: [400, 900], minDmg: 0.8, sound: 'sniper', pellets: 1, speed: 0.88,
+    hip: 0.09, ads: 0.0, bloom: 0, recoil: 0.07, fov: 16, scope: true, range: [400, 900], minDmg: 0.8, sound: 'sniper', vel: 880, pellets: 1, speed: 0.88,
   },
   pistol: {
     name: 'Pistola', model: 'g17', ammo: 'light', dmg: 25, hs: 1.6, rpm: 400, auto: false, mag: 16, reload: 1.3,
-    hip: 0.03, ads: 0.012, bloom: 0.015, recoil: 0.02, fov: 58, range: [20, 60], minDmg: 0.6, sound: 'pistol', pellets: 1, speed: 1.0,
+    hip: 0.03, ads: 0.012, bloom: 0.015, recoil: 0.02, fov: 58, range: [20, 60], minDmg: 0.6, sound: 'pistol', vel: 380, pellets: 1, speed: 1.0,
   },
 };
 

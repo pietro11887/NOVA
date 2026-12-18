@@ -58,12 +58,29 @@ export class Player {
     }
     if (!A.alive) return;
 
+    // alla guida: gas/retro, sterzo, freno a mano, E per scendere
+    if (A.vehicle) {
+      A.input.fz = I.touch ? I.move.y : (I.down('KeyW') ? 1 : 0) - (I.down('KeyS') ? 1 : 0);
+      A.input.fx = I.touch ? I.move.x : (I.down('KeyD') ? 1 : 0) - (I.down('KeyA') ? 1 : 0);
+      A.input.jump = I.down('Space');
+      this.buildType = null; g.build.showGhost(null);
+      this.near = null;
+      this.nearLabel = `<kbd>${I.touch ? 'USA' : 'E'}</kbd> Scendi`;
+      document.body.classList.add('can-use');
+      if (I.hit('KeyE')) { g.vehicles.exit(A); document.body.classList.remove('can-use'); }
+      return;
+    }
+
     // movimento
     A.input.fz = I.touch ? I.move.y : (I.down('KeyW') ? 1 : 0) - (I.down('KeyS') ? 1 : 0);
     A.input.fx = I.touch ? I.move.x : (I.down('KeyD') ? 1 : 0) - (I.down('KeyA') ? 1 : 0);
     A.input.sprint = I.touch ? !!I.touchSprint : I.down('ShiftLeft') || I.down('ShiftRight');
     A.input.jump = I.down('Space');
-    if (I.hit('KeyC') || I.hit('ControlLeft')) this.crouchT = !this.crouchT;
+    A.input.slide = false;
+    if (I.hit('KeyC') || I.hit('ControlLeft')) {
+      // correndo: scivolata, altrimenti accovacciarsi
+      if (A.sprint && A.grounded) A.input.slide = true; else this.crouchT = !this.crouchT;
+    }
     if (A.input.sprint || A.input.jump) this.crouchT = false;
     A.input.crouch = !!this.crouchT;
     A.yaw = this.camYaw;
@@ -107,8 +124,16 @@ export class Player {
       }
     }
 
-    // interazione
-    const n = g.loot.nearest(A);
+    // interazione: veicolo vicino (se non c'è bottino più vicino) o bottino
+    let n = g.loot.nearest(A);
+    const veh = g.vehicles.nearest(A);
+    if (veh && (!n || Math.hypot(veh.pos.x - A.pos.x, veh.pos.z - A.pos.z) < 2.2)) {
+      this.near = null;
+      this.nearLabel = `<kbd>${I.touch ? 'USA' : 'E'}</kbd> ${veh.type === 'jeep' ? 'Guida la jeep' : 'Sali sulla barca'}`;
+      document.body.classList.add('can-use');
+      if (I.hit('KeyE')) g.vehicles.enter(A, veh);
+      return;
+    }
     this.near = n;
     if (n) this.nearLabel = `<kbd>${I.touch ? 'USA' : 'E'}</kbd> ${n.kind === 'chest' ? 'Apri il forziere' : 'Raccogli ' + itemLabel(n.e.it)}`;
     document.body.classList.toggle('can-use', !!n);
@@ -120,7 +145,7 @@ export class Player {
 
   postUpdate(dt) {
     this.camera(dt);
-    if (this.actor.alive && this.actor.state === 'ground') this.computeTarget();
+    if (this.actor.alive && this.actor.state === 'ground' && !this.actor.vehicle) this.computeTarget();
   }
 
   // punto mirato: raggio dalla camera, ignorando ciò che sta tra la camera e il personaggio
@@ -145,6 +170,7 @@ export class Player {
     if (A.state === 'plane') { pivot = g.plane.pos.clone(); dist = 32; side = 0; up = 4; fov = 70; }
     else if (A.state === 'fall' || A.state === 'glide') { pivot = A.pos.clone().add(new THREE.Vector3(0, 1.2, 0)); dist = 7; side = 0; up = 1; fov = 75; }
     else if (!A.alive) { pivot = A.pos.clone().add(new THREE.Vector3(0, 1, 0)); dist = 6; side = 0; up = 1.5; }
+    else if (A.vehicle) { pivot = A.vehicle.pos.clone().add(new THREE.Vector3(0, 1.6, 0)); dist = A.vehicle.type === 'jeep' ? 7.5 : 8; side = 0; up = 1.0; fov = 72 + Math.min(10, Math.abs(A.vehicle.speed) * 0.35); }
     else {
       const w = A.weapon, d = w ? WEAPONS[w.id] : null;
       pivot = A.eye(new THREE.Vector3());
@@ -160,18 +186,19 @@ export class Player {
     // collisione della camera
     const back = fwd.clone().negate();
     let dd = this.camDistSmooth;
-    if (A.state === 'ground' || !A.alive) {
+    if ((A.state === 'ground' || !A.alive) && !A.vehicle) {
       const h = g.world.col.raycast(want, back, dd + 0.3, { glass: false });
       if (h) dd = Math.max(0.3, h.t - 0.3);
     }
     cam.position.copy(want).addScaledVector(back, dd);
     const th = g.world.terrain.height(cam.position.x, cam.position.z) + 0.3;
     if (cam.position.y < th) cam.position.y = th;
-    if (cam.position.y < 0.3) cam.position.y = Math.max(cam.position.y, -0.5);
+    const wl = g.world.terrain.waterLevel(cam.position.x, cam.position.z) + 0.3;
+    if (cam.position.y < wl) cam.position.y = wl;
     cam.lookAt(cam.position.clone().add(fwd));
     if (this.shake > 0) { cam.rotation.z += (Math.random() - 0.5) * this.shake * 0.01; this.shake = Math.max(0, this.shake - dt * 5); }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     // il personaggio si nasconde se la camera è troppo vicina (mirino del fucile di precisione)
-    A.model.root.visible = !(A.ads && this.adsK > 0.85 && A.weapon && WEAPONS[A.weapon.id].scope) && dd > 0.5;
+    A.model.root.visible = !!A.vehicle || !(A.ads && this.adsK > 0.85 && A.weapon && WEAPONS[A.weapon.id].scope) && dd > 0.5;
   }
 }

@@ -9,6 +9,21 @@ export class Collision {
     this.grid = new Map();
     this.stamp = 1;
     this.boxes = new Set();
+    this.decks = [];       // ponti: segmenti orientati {ax, az, bx, bz, y, w}
+  }
+
+  addDeck(d) { d.len = Math.hypot(d.bx - d.ax, d.bz - d.az); d.dx = (d.bx - d.ax) / d.len; d.dz = (d.bz - d.az) / d.len; this.decks.push(d); }
+
+  // altezza del ponte sotto (x,z), o -Infinity
+  deckY(x, z, feetY, step = 0.55) {
+    let g = -Infinity;
+    for (const d of this.decks) {
+      const rx = x - d.ax, rz = z - d.az, t = rx * d.dx + rz * d.dz;
+      if (t < 0 || t > d.len) continue;
+      if (Math.abs(rx * -d.dz + rz * d.dx) > d.w / 2) continue;
+      if (d.y <= feetY + step && d.y > g) g = d.y;
+    }
+    return g;
   }
 
   // b: { min:{x,y,z}, max:{x,y,z}, kind, ... }  kind: 'solid' | 'piece' | 'ramp' | 'glass' | 'tree'
@@ -59,6 +74,7 @@ export class Collision {
   // Altezza del suolo sotto (x,z) raggiungibile da feetY (salendo al massimo di step)
   ground(x, z, feetY, radius, step = 0.55) {
     let g = this.terrain.height(x, z);
+    if (this.decks.length) { const dy = this.deckY(x, z, feetY, step); if (dy > g) g = dy; }
     const list = this.query(x - radius, z - radius, x + radius, z + radius, this._q1 || (this._q1 = []));
     const r = radius * 0.7;
     for (const b of list) {

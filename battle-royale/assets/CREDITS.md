@@ -24,3 +24,13 @@ Tutti i modelli vengono da [Sketchfab](https://sketchfab.com) con licenza [CC At
   File: `assets/shanty.glb` · Modifiche: texture WebP 1024
 - **Alberi, cespugli e rocce** — *Low Poly Forest Tree Pack* di [99.Miles](https://sketchfab.com/99.Miles) · [fonte](https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b)  
   File: `assets/trees.glb` · Modifiche: texture WebP 512
+- **Erba** — *Grass patches* di [DJMaesen](https://sketchfab.com/bumstrum) · [fonte](https://sketchfab.com/3d-models/grass-patches-6952780b80594a31aab2dedf7249a47a)  
+  File: `assets/grass.glb` · Modifiche: materiale convertito in metallic-roughness, trasparenza a ritaglio, texture WebP 512
+- **Sassi e massi** — *Free Pack - Rocks Stylized* di [PolyOne Studio](https://sketchfab.com/polyone) · [fonte](https://sketchfab.com/3d-models/free-pack-rocks-stylized-7c60b4d1b8ab4187965f30c5e0212fc0)  
+  File: `assets/rocks2.glb` · Modifiche: texture WebP 512
+- **Jeep** — *Jeep* di [DJMaesen](https://sketchfab.com/bumstrum) · [fonte](https://sketchfab.com/3d-models/jeep-8dd9a0b3faa84aaa813431b44c716a6d)  
+  File: `assets/jeep.glb` · Modifiche: texture WebP 512
+- **Barca** — *Boat* di [DJMaesen](https://sketchfab.com/bumstrum) · [fonte](https://sketchfab.com/3d-models/boat-5cdc4fc134e84a8d97fb2d3ffaf5c5fb)  
+  File: `assets/boat.glb` · Modifiche: texture WebP 512
+
+Tutti i modelli sono sotto licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -28,20 +28,9 @@ export class HUD {
   }
 
   renderMapImage() {
-    const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
-    const c = cv.getContext('2d'), img = c.createImageData(S, S), T = this.game.world.terrain;
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const x = -HALF + (i + 0.5) / S * 2 * HALF, z = -HALF + (j + 0.5) / S * 2 * HALF;
-      const h = T.height(x, z), k = (j * S + i) * 4;
-      let r, g, b;
-      if (h < 0) { const d = Math.min(1, -h / 12); r = 40 - d * 20; g = 120 - d * 40; b = 170 - d * 30; }
-      else if (h < 2.4) { r = 215; g = 196; b = 140; }
-      else { const ny = T.normalY(x, z); const s = Math.min(1, h / 50); r = 95 + s * 60; g = 150 - s * 20; b = 70 + s * 40; if (ny < 0.75) { r = 140; g = 132; b = 120; } }
-      // ombreggiatura
-      const sh = (T.height(x - 2, z - 2) - h) * 0.06; r -= sh * 255; g -= sh * 255; b -= sh * 255;
-      img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
-    }
-    c.putImageData(img, 0, 0);
+    const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const c = cv.getContext('2d');
+    c.drawImage(this.game.A.map.minimap, 0, 0, S, S);
     // costruzioni
     c.fillStyle = 'rgba(70,60,55,.75)';
     for (const b of this.game.world.col.boxes) {
@@ -86,6 +75,16 @@ export class HUD {
         ctx.fillStyle = '#fff'; ctx.fillText(p.name.toUpperCase(), x, z);
       }
     }
+    // veicoli
+    ctx.font = `${big ? 13 : 11}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const v of g.vehicles.list) {
+      if (v.dead) continue;
+      const [x, z] = this.w2m(v.pos.x, v.pos.z, S, cx, cz, scale);
+      if (x < -10 || x > S + 10 || z < -10 || z > S + 10) continue;
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(x, z, big ? 8 : 7, 0, 7); ctx.fill();
+      ctx.fillText(v.type === 'jeep' ? '🚙' : '🚤', x, z + 1);
+    }
+    ctx.textBaseline = 'alphabetic';
     // marcatore
     if (g.player.marker) {
       const [x, z] = this.w2m(g.player.marker.x, g.player.marker.z, S, cx, cz, scale);
@@ -192,13 +191,14 @@ export class HUD {
     // testo dell'aereo
     $('planehint').style.display = A.state === 'plane' ? '' : 'none';
     if (A.state === 'fall') $('planehint').style.display = 'none';
-    $('altitude').style.display = (A.state === 'fall' || A.state === 'glide') ? '' : 'none';
+    $('altitude').style.display = (A.state === 'fall' || A.state === 'glide' || A.vehicle) ? '' : 'none';
     if (A.state === 'fall' || A.state === 'glide') $('altitude').textContent = Math.max(0, Math.round(A.pos.y - g.world.terrain.height(A.pos.x, A.pos.z))) + ' m';
+    else if (A.vehicle) $('altitude').textContent = `${Math.round(Math.abs(A.vehicle.speed) * 3.6)} km/h · ${Math.max(0, Math.round(A.vehicle.hp / A.vehicle.S.hp * 100))}%`;
     // bussola
     const deg = ((-P.camYaw * 180 / Math.PI) % 360 + 360) % 360;
     $('compass-strip').style.transform = `translateX(${-deg * 3}px)`;
     // minimappa
-    this.drawMap(this.mini, 180, A.pos.x, A.pos.z, 0.75, false);
+    this.drawMap(this.mini, 180, A.pos.x, A.pos.z, 0.5, false);
     if (P.bigMap) {
       const S = Math.min(innerWidth, innerHeight) * 0.86;
       const cv = $('bigmap-canvas'); if (cv.width !== Math.round(S)) { cv.width = cv.height = Math.round(S); }

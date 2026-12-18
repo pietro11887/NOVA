@@ -86,5 +86,37 @@
   "authorUrl": "https://sketchfab.com/m152027350",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/modern-army-soldier-with-24-pro-animations-37566d930fa7404f87847b7fca8dca97"
+ },
+ "grass": {
+  "uid": "6952780b80594a31aab2dedf7249a47a",
+  "name": "Grass patches",
+  "author": "DJMaesen",
+  "authorUrl": "https://sketchfab.com/bumstrum",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/grass-patches-6952780b80594a31aab2dedf7249a47a"
+ },
+ "rocks2": {
+  "uid": "7c60b4d1b8ab4187965f30c5e0212fc0",
+  "name": "Free Pack - Rocks Stylized",
+  "author": "PolyOne Studio",
+  "authorUrl": "https://sketchfab.com/polyone",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/free-pack-rocks-stylized-7c60b4d1b8ab4187965f30c5e0212fc0"
+ },
+ "jeep": {
+  "uid": "8dd9a0b3faa84aaa813431b44c716a6d",
+  "name": "Jeep",
+  "author": "DJMaesen",
+  "authorUrl": "https://sketchfab.com/bumstrum",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/jeep-8dd9a0b3faa84aaa813431b44c716a6d"
+ },
+ "boat": {
+  "uid": "5cdc4fc134e84a8d97fb2d3ffaf5c5fb",
+  "name": "Boat",
+  "author": "DJMaesen",
+  "authorUrl": "https://sketchfab.com/bumstrum",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/boat-5cdc4fc134e84a8d97fb2d3ffaf5c5fb"
  }
 }

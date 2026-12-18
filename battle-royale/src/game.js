@@ -8,6 +8,7 @@ import { Loot } from './loot.js';
 import { Storm } from './storm.js';
 import { Builder } from './build.js';
 import { FX } from './fx.js';
+import { Vehicles } from './vehicles.js';
 import { HUD } from './hud.js';
 import { WEAPONS, AMMO, RARITY } from './items.js';
 
@@ -22,9 +23,9 @@ export class Game {
     this.renderer = renderer; this.A = A; this.audio = audio; this.input = input; this.settings = settings;
     this.time = 0; this.over = false; this.paused = false;
     const scene = this.scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xbcd6ea, 140, 760);
+    scene.fog = new THREE.Fog(0xc6dcec, 200, 900);
     this.fogBase = scene.fog.color.clone();
-    this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 3000);
+    this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 6000);
     // luci
     scene.add(new THREE.HemisphereLight(0xd8ecff, 0x5a6a3a, 1.25));
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d8, 2.3);
@@ -37,13 +38,17 @@ export class Game {
     }
     scene.add(sun); scene.add(sun.target);
 
-    this.world = new World(scene, A, settings.seed);
+    this.world = new World(scene, A, settings.seed, settings.quality);
+    this.world.makePlaneMesh = makePlane;
     this.world.build();
+    this.fogFar = this.world.q.far;
     this.fx = new FX(this);
     this.build = new Builder(this);
     this.storm = new Storm(this);
     this.loot = new Loot(this);
     this.loot.spawnAll(this.world, settings.seed + 1);
+    this.vehicles = new Vehicles(this);
+    this.bullets = [];
 
     // personaggi
     this.actors = [];
@@ -65,14 +70,14 @@ export class Game {
   }
 
   setupPlane() {
-    const ang = Math.random() * Math.PI * 2, off = (Math.random() - 0.5) * 260;
+    const ang = Math.random() * Math.PI * 2, off = (Math.random() - 0.5) * 900;
     const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), perp = new THREE.Vector3(-dir.z, 0, dir.x);
-    const a = dir.clone().multiplyScalar(-600).addScaledVector(perp, off), b = dir.clone().multiplyScalar(600).addScaledVector(perp, off);
-    a.y = b.y = 210;
+    const a = dir.clone().multiplyScalar(-1900).addScaledVector(perp, off), b = dir.clone().multiplyScalar(1900).addScaledVector(perp, off);
+    a.y = b.y = 280;
     const mesh = makePlane();
     mesh.lookAt(dir.clone()); // orienta
     this.scene.add(mesh);
-    this.plane = { a, b, dir, pos: a.clone(), t: 0, speed: 36, len: a.distanceTo(b), mesh, active: true };
+    this.plane = { a, b, dir, pos: a.clone(), t: 0, speed: 62, len: a.distanceTo(b), mesh, active: true };
     mesh.position.copy(a); mesh.rotation.y = Math.atan2(dir.x, dir.z);
     for (const act of this.actors) { act.state = 'plane'; act.pos.copy(a); }
     this.player.camYaw = Math.atan2(-dir.x, -dir.z) + 2.2; this.player.camPitch = -0.3;
@@ -104,6 +109,46 @@ export class Game {
   }
   shoot(shooter, o, d, maxT) { return this.raycastAll(o, d, maxT, shooter); }
 
+  // proiettili veri: velocità finita e caduta per gravità
+  spawnBullet(owner, o, dir, def, rm, muzzle) {
+    this.bullets.push({ owner, p: o.clone(), v: dir.clone().multiplyScalar(def.vel), d: def, rm, dist: 0, max: def.range[1] * 1.6 + 80, vis: muzzle ? muzzle.clone() : o.clone(), age: 0 });
+  }
+
+  updateBullets(dt) {
+    const dn = new THREE.Vector3();
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      const sp = b.v.length(), step = sp * dt;
+      dn.copy(b.v).divideScalar(sp);
+      const hit = this.raycastAll(b.p, dn, step, b.owner);
+      b.age += dt;
+      if (hit) {
+        b.vis.copy(hit.point); b.hit = true;
+        this.bulletHit(b, hit, b.dist + hit.t);
+        this.bullets.splice(i, 1);
+        continue;
+      }
+      b.p.addScaledVector(b.v, dt); b.v.y -= 9.8 * dt; b.dist += step;
+      // la scia parte dalla volata e raggiunge il proiettile
+      b.vis.lerp(b.p, Math.min(1, b.age * 12));
+      if (b.dist > b.max || b.p.y < -50) this.bullets.splice(i, 1);
+    }
+    this.fx.streaks(this.bullets);
+  }
+
+  bulletHit(b, hit, dist) {
+    const d = b.d, A = b.owner;
+    if (hit.actor) {
+      const fall = dist <= d.range[0] ? 1 : dist >= d.range[1] ? d.minDmg : 1 - (1 - d.minDmg) * (dist - d.range[0]) / (d.range[1] - d.range[0]);
+      const dmg = Math.round(d.dmg * b.rm * fall * (hit.head ? d.hs : 1));
+      if (A.alive || true) this.dealDamage(A, hit.actor, dmg, hit.head, hit.point);
+      return;
+    }
+    if (hit.box && hit.box.piece) this.build.damagePiece(hit.box.piece, Math.round(d.dmg * b.rm * (d.pellets > 1 ? 1 : 1.2)), A);
+    else if (hit.box && hit.box.vehicle) { hit.box.vehicle.damage(Math.round(d.dmg * b.rm * 0.5), A); this.fx.impact(hit.point, 0xffd080, 4); return; }
+    this.fx.impact(hit.point, hit.box && hit.box.kind === 'glass' ? 0xcfeeff : hit.terrain ? 0x8b7a5a : 0xcccccc);
+  }
+
   dealDamage(from, to, dmg, head, point, kind = 'gun') {
     if (!to.alive) return;
     const hadShield = to.shield > 0;
@@ -124,7 +169,7 @@ export class Game {
   }
 
   onKill(victim, killer, kind, head) {
-    const how = kind === 'storm' ? '🌀 tempesta' : kind === 'fall' ? '💥 caduta' : kind === 'pickaxe' ? '⛏' : (killer && killer.weapon ? WEAPONS[killer.weapon.id].name : '');
+    const how = kind === 'storm' ? '🌀 tempesta' : kind === 'fall' ? '💥 caduta' : kind === 'pickaxe' ? '⛏' : kind === 'vehicle' ? '🚙 investito' : (killer && killer.weapon ? WEAPONS[killer.weapon.id].name : '');
     const nm = a => `<b class="${a.isPlayer ? 'me' : ''}">${a.isPlayer ? 'Tu' : a.name}</b>`;
     if (killer && killer !== victim && kind !== 'storm' && kind !== 'fall') {
       killer.kills++;
@@ -179,6 +224,7 @@ export class Game {
       for (const a of this.actors) if (a.state === 'plane') a.pos.copy(pl.pos);
     }
     for (const b of this.bots) b.update(dt);
+    this.vehicles.update(dt);
     const cam = this.camera.position;
     for (const a of this.actors) { a.distCam = a.pos.distanceTo(cam); a.near = a.distCam < 140; a.update(dt); }
     // tempesta
@@ -191,10 +237,12 @@ export class Game {
         if (a.isPlayer) { this.hud.floatText(a.pos.clone().add(new THREE.Vector3(0, 2, 0)), String(this.storm.dps), '#c58bff', true); this.audio.play('hurt'); }
       }
     }
+    this.updateBullets(dt);
     P.postUpdate(dt);
     this.loot.update(dt, cam);
     this.fx.update(dt);
-    this.world.update(dt);
+    this.build.update(dt);
+    this.world.update(dt, cam);
     // luce del sole che segue il giocatore (ombre)
     const f = pa.state === 'ground' || !pa.alive ? pa.pos : cam;
     this.sun.position.set(f.x + 120, f.y + 200, f.z + 80); this.sun.target.position.set(f.x, f.y, f.z);
@@ -202,7 +250,10 @@ export class Game {
     const inStorm = this.storm.outside(cam) ? 1 : 0;
     this.stormK = (this.stormK || 0) + (inStorm - (this.stormK || 0)) * Math.min(1, dt * 2);
     this.scene.fog.color.copy(this.fogBase).lerp(new THREE.Color(0x6a3c9a), this.stormK * 0.8);
-    this.scene.fog.near = 140 - this.stormK * 120; this.scene.fog.far = 760 - this.stormK * 600;
+    // più in alto si vede più lontano
+    const alt = Math.max(0, cam.y - this.world.terrain.height(cam.x, cam.z));
+    const far = this.fogFar + Math.min(alt * 6, 2600);
+    this.scene.fog.near = far * 0.22 - this.stormK * (far * 0.22 - 20); this.scene.fog.far = far - this.stormK * (far - 160);
     this.world.sky.material.uniforms.storm.value = this.stormK;
     this.world.sky.position.copy(cam);
     this.audio.setLoops(pa.state === 'fall' ? 0.5 : pa.state === 'glide' ? 0.2 : 0, this.stormK * 0.35, pa.state === 'plane' ? 0.18 : 0);
@@ -260,7 +311,7 @@ export function rayActor(o, d, a, maxT) {
   return best;
 }
 
-function makePlane() {
+export function makePlane() {
   const g = new THREE.Group();
   const white = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 }), blue = new THREE.MeshLambertMaterial({ color: 0x2b6cb0 }), dark = new THREE.MeshLambertMaterial({ color: 0x333a44 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 26, 16), white); body.rotation.x = Math.PI / 2; g.add(body);

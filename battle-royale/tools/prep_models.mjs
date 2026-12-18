@@ -92,8 +92,9 @@ async function prepWeapon(name, opt) {
   console.log(name, 'asse', 'xyz'[ax], 'su', 'xyz'[up], 'scala', s.toExponential(3));
 }
 
-async function prepStatic(name, texSize, out = name) {
+async function prepStatic(name, texSize, out = name, opt = {}) {
   const doc = await io.read(path.join(IN, name + '.glb'));
+  if (opt.mask) for (const m of doc.getRoot().listMaterials()) m.setAlphaMode('MASK').setAlphaCutoff(0.4).setDoubleSided(true);
   await doc.transform(metalRough(), dedup(), weld(), prune(),
     textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [texSize, texSize], quality: 82 }));
   await io.write(path.join(OUT, out + '.glb'), doc);
@@ -150,10 +151,17 @@ async function prepSoldier() {
 }
 
 const flips = JSON.parse(process.env.FLIPS || '{}');
-for (const [k, o] of Object.entries(WEAPONS)) await prepWeapon(k, { ...o, ...(flips[k] || {}) });
-await prepStatic('chest', 512);
-await prepStatic('medkit', 256);
-await prepStatic('container', 512);
-await prepStatic('shanty', 1024);
-await prepStatic('trees', 512);
-await prepSoldier();
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const want = n => !ONLY || ONLY.includes(n);
+for (const [k, o] of Object.entries(WEAPONS)) if (want(k)) await prepWeapon(k, { ...o, ...(flips[k] || {}) });
+if (want('chest')) await prepStatic('chest', 512);
+if (want('medkit')) await prepStatic('medkit', 256);
+if (want('container')) await prepStatic('container', 512);
+if (want('shanty')) await prepStatic('shanty', 1024);
+if (want('trees')) await prepStatic('trees', 512);
+if (want('soldier')) await prepSoldier();
+// mappa grande: erba, sassi, veicoli
+if (want('grass')) await prepStatic('grass', 512, 'grass', { mask: true });
+if (want('rocks2')) await prepStatic('rocks2', 512);
+if (want('jeep')) await prepStatic('jeep', 512);
+if (want('boat')) await prepStatic('boat', 512);

@@ -1,6 +1,7 @@
 // Avvio: menu, caricamento, ciclo di gioco, pausa, risultati
 import * as THREE from 'three';
 import { loadAssets } from './assets.js';
+import { loadMap } from './terrain.js';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
@@ -48,8 +49,12 @@ addEventListener('resize', () => {
   if (game) { game.camera.aspect = innerWidth / innerHeight; game.camera.updateProjectionMatrix(); }
 });
 
-loadAssets((p, f) => { $('loadbar').firstElementChild.style.width = (p * 100) + '%'; $('play').textContent = `CARICAMENTO… ${Math.round(p * 100)}%`; void f; })
-  .then(a => { assets = a; $('play').disabled = false; $('play').textContent = 'GIOCA'; $('loadbar').style.visibility = 'hidden'; })
+let pModels = 0, pMap = 0;
+const showLoad = () => { const p = pModels * 0.7 + pMap * 0.3; $('loadbar').firstElementChild.style.width = (p * 100) + '%'; $('play').textContent = `CARICAMENTO… ${Math.round(p * 100)}%`; };
+Promise.all([
+  loadAssets(p => { pModels = p; showLoad(); }),
+  loadMap(() => { pMap = Math.min(1, pMap + 1 / 7); showLoad(); }),
+]).then(([a, m]) => { a.map = m; assets = a; $('play').disabled = false; $('play').textContent = 'GIOCA'; $('loadbar').style.visibility = 'hidden'; })
   .catch(e => { console.error(e); $('play').textContent = 'ERRORE DI CARICAMENTO'; });
 
 function settings() {
