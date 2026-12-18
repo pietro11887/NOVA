@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { fetchBin } from './util.js';
 
 const FILES = ['soldier', 'm4', 'mp5', 'r870', 'l118', 'g17', 'chest', 'medkit', 'container', 'shanty', 'trees', 'grass', 'rocks2', 'jeep', 'boat'];
 
@@ -9,9 +10,11 @@ export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   const out = {};
   let done = 0;
-  await Promise.all(FILES.map(f => new Promise((res, rej) => {
-    loader.load(`assets/${f}.glb?v=2`, g => { out[f] = g; done++; onProgress && onProgress(done / FILES.length, f); res(); }, undefined, rej);
-  })));
+  await Promise.all(FILES.map(async f => {
+    const buf = await fetchBin(`assets/${f}.glb`, '?v=2');
+    out[f] = await loader.parseAsync(buf, 'assets/');
+    done++; onProgress && onProgress(done / FILES.length, f);
+  }));
   return prepare(out);
 }
 

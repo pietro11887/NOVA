@@ -81,7 +81,7 @@ function start() {
     $('hud').style.display = '';
     $('play').disabled = false; $('play').textContent = 'GIOCA';
     input.enabled = true;
-    if (!input.touch) canvas.requestPointerLock();
+    if (!input.touch) { try { const p = canvas.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} }
     else if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     running = true; last = performance.now();
     game.camera.aspect = innerWidth / innerHeight; game.camera.updateProjectionMatrix();
@@ -93,7 +93,7 @@ function pause(on) {
   game.paused = on;
   $('pause').style.display = on ? '' : 'none';
   if (on && document.pointerLockElement) document.exitPointerLock();
-  if (!on && !input.touch) canvas.requestPointerLock();
+  if (!on && !input.touch) { try { const p = canvas.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} }
 }
 
 input.onUnlock = () => { if (game && !game.over && !game.paused && running) pause(true); };

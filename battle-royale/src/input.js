@@ -22,7 +22,7 @@ export class Input {
     addEventListener('blur', () => { this.keys.clear(); this.fire = false; this.aim = false; });
     canvas.addEventListener('mousedown', e => {
       if (!this.enabled || this.touch) return;
-      if (!this.locked) { canvas.requestPointerLock(); return; }
+      if (!this.locked) { { try { const p = canvas.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} } return; }
       if (e.button === 0) { this.fire = true; this.pressed.add('Fire'); }
       if (e.button === 2) this.aim = true;
     });

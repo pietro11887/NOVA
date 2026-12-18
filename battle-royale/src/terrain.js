@@ -1,7 +1,7 @@
 // Mappa grande (dal disegno): dati generati da tools/gen_map.py in assets/map/
 // Terreno a blocchi con livelli di dettaglio, texture miste (splat), acqua (mare, fiumi, lago), cielo.
 import * as THREE from 'three';
-import { clamp, fbm } from './util.js';
+import { clamp, fbm, fetchBin } from './util.js';
 
 export let HALF = 1600;            // la mappa va da -HALF a +HALF
 export const POIS = [];            // luoghi con nome, riempiti da loadMap
@@ -13,9 +13,9 @@ const V = '?v=3';
 // ---------------------------------------------------------------- caricamento
 export async function loadMap(onProgress) {
   const get = async (f, type) => {
-    const r = await fetch('assets/map/' + f + V);
-    if (!r.ok) throw new Error('mappa: ' + f);
-    const out = type === 'json' ? await r.json() : await r.arrayBuffer();
+    let out;
+    if (type === 'json') { const r = await fetch('assets/map/' + f + V); if (!r.ok) throw new Error('mappa: ' + f); out = await r.json(); }
+    else out = await fetchBin('assets/map/' + f, V);
     onProgress && onProgress(f);
     return out;
   };

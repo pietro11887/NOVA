@@ -35,3 +35,17 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 export const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+
+// File binari: se il server non li serve (pagina pubblicata), usa la copia in base64 "<file>.txt"
+export async function fetchBin(path, v = '') {
+  try {
+    const r = await fetch(path + v);
+    if (r.ok && !/text\/html/.test(r.headers.get('content-type') || '')) return await r.arrayBuffer();
+  } catch (e) { /* prova la copia in testo */ }
+  const r = await fetch(path + '.txt' + v);
+  if (!r.ok) throw new Error('file mancante: ' + path);
+  const s = atob((await r.text()).trim());
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u.buffer;
+}
