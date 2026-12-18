@@ -175,10 +175,11 @@ export class Player {
       const w = A.weapon, d = w ? WEAPONS[w.id] : null;
       pivot = A.eye(new THREE.Vector3());
       pivot.y += 0.1;
-      dist = lerp(this.buildType ? 3.6 : 2.9, d && d.scope ? 0.2 : 1.7, this.adsK);
-      side = lerp(0.62, d && d.scope ? 0 : 0.82, this.adsK);
-      up = lerp(0.18, 0.14, this.adsK);
-      fov = lerp(70, d ? d.fov : 60, this.adsK);
+      // visuale stile battle royale: camera alta e arretrata, personaggio in basso a sinistra del mirino
+      dist = lerp(this.buildType ? 4.3 : 3.6, d && d.scope ? 0.2 : 2.0, this.adsK);
+      side = lerp(0.78, d && d.scope ? 0 : 0.75, this.adsK);
+      up = lerp(0.55, 0.22, this.adsK);
+      fov = lerp(80, d ? d.fov : 60, this.adsK);
       if (A.sprint) fov += 4;
     }
     this.camDistSmooth = lerp(this.camDistSmooth || dist, dist, Math.min(1, dt * 10));
