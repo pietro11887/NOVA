@@ -123,27 +123,28 @@ body.touch #compass { width: 200px; top: 2px; }
 body.touch #killfeed { top: 50px; width: 220px; font-size: 10px; }
 body.touch #minimap { width: 120px; height: 120px; }
 body.touch #info { font-size: 11px; }
-body.touch #vitals { width: 200px; left: 50%; transform: translateX(-50%); bottom: 6px; }
-body.touch #inv { right: 50%; transform: translateX(50%); top: 30px; bottom: auto; align-items: center; gap: 3px; }
-body.touch #hotbar { order: -1; }
-body.touch .slot { width: 44px; height: 44px; } body.touch .slot .nm { display: none; } body.touch .slot.sel { transform: translateY(3px); }
-body.touch #res { font-size: 10px; gap: 4px; } body.touch #ammo { font-size: 12px; } body.touch #ammo b { font-size: 16px; }
-body.touch #buildbar { bottom: 220px; right: 20px; left: auto; transform: none; flex-direction: column; }
-body.touch #prompt { top: auto; bottom: 64px; font-size: 13px; }
+body.touch #vitals { width: 170px; left: 50px; top: 8px; bottom: auto; }
+body.touch #inv { left: 50%; right: auto; transform: translateX(-50%); bottom: 4px; top: auto; align-items: center; gap: 2px; }
+body.touch .slot { width: 40px; height: 40px; border-radius: 6px; } body.touch .slot .nm, body.touch .slot .k { display: none; } body.touch .slot.sel { transform: translateY(-3px); }
+body.touch .slot .ic { font-size: 14px; }
+body.touch #res { font-size: 10px; gap: 4px; } body.touch #ammo { font-size: 11px; } body.touch #ammo b { font-size: 14px; }
+body.touch #minimap { pointer-events: auto; }
+body.touch #buildbar { bottom: 200px; right: 16px; left: auto; transform: none; flex-direction: column; }
+body.touch #prompt { top: auto; bottom: 110px; font-size: 12px; }
 body.touch #planehint b::after { content: ' / SALTA'; }
 body.touch #progress { top: 62%; }
 #lookpad { position: absolute; right: 0; top: 0; bottom: 0; width: 55%; pointer-events: auto; }
-#joy { position: absolute; left: 30px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); pointer-events: auto; }
-#knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.5); }
-.tb { position: absolute; display: flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.45); font: 800 12px system-ui; pointer-events: auto; }
+#joy { position: absolute; left: 22px; bottom: 22px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); pointer-events: auto; }
+#knob { position: absolute; left: 28px; top: 28px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.5); }
+.tb { position: absolute; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.3); border: 1.5px solid rgba(255,255,255,.4); font: 800 10px system-ui; pointer-events: auto; }
 .tb.on { background: rgba(255,255,255,.35); }
-.tb.big { width: 88px; height: 88px; font-size: 15px; background: rgba(220,40,40,.4); }
-.tb.sm { width: 46px; height: 46px; font-size: 16px; }
-#t-fire { right: 36px; bottom: 120px; } #t-fire2 { left: 30px; bottom: 190px; width: 54px; height: 54px; background: rgba(220,40,40,.35); }
-#t-aim { right: 140px; bottom: 170px; } #t-jump { right: 24px; bottom: 30px; }
-#t-crouch { right: 100px; bottom: 40px; } #t-reload { right: 150px; bottom: 80px; }
-#t-use { right: 210px; bottom: 140px; display: none; background: rgba(255,207,58,.45); } body.can-use #t-use { display: flex; }
-#t-heal { left: 180px; bottom: 30px; } #t-shield { left: 232px; bottom: 30px; } #t-build { right: 210px; bottom: 30px; }
-#t-map { right: 140px; top: 10px; } #t-pause { left: 10px; top: 8px; width: 38px; height: 38px; font-size: 12px; }
+.tb.big { width: 68px; height: 68px; font-size: 12px; background: rgba(220,40,40,.4); }
+.tb.sm { width: 38px; height: 38px; font-size: 14px; }
+#t-fire { right: 26px; bottom: 92px; }
+#t-aim { right: 104px; bottom: 140px; } #t-jump { right: 20px; bottom: 18px; width: 54px; height: 54px; }
+#t-crouch { right: 86px; bottom: 22px; } #t-reload { right: 108px; bottom: 76px; }
+#t-use { right: 168px; bottom: 112px; width: 52px; height: 52px; display: none; background: rgba(255,207,58,.45); } body.can-use #t-use { display: flex; }
+#t-heal { left: 146px; bottom: 22px; } #t-build { right: 140px; bottom: 22px; }
+#t-pause { left: 8px; top: 8px; width: 32px; height: 32px; font-size: 10px; }
 
 @media (max-width: 640px) { .opts, .help .cols { grid-template-columns: 1fr; } }

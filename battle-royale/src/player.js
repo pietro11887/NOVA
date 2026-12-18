@@ -95,7 +95,7 @@ export class Player {
       if (!this.buildType) this.selectSlot(order[k]);
     }
     if (I.hit('KeyR')) A.startReload();
-    if (I.hit('KeyH')) { if (!A.autoHeal('hp')) g.hud.banner('Nessuna cura utile', '#ccc', 1.2); }
+    if (I.hit('KeyH')) { if (!A.autoHeal('hp') && !A.autoHeal('shield')) g.hud.banner('Nessuna cura utile', '#ccc', 1.2); }
     if (I.hit('KeyG')) { if (!A.autoHeal('shield')) g.hud.banner('Nessuno scudo utile', '#ccc', 1.2); }
 
     // costruzione

@@ -83,16 +83,14 @@ export class Input {
       b.addEventListener('touchend', e => { e.preventDefault(); b.classList.remove('on'); onUp && onUp(e); }, { passive: false });
     };
     btn('t-fire', e => { this.fire = true; this.pressed.add('Fire'); startLook(e, true); }, () => { this.fire = false; });
-    btn('t-fire2', e => { this.fire = true; this.pressed.add('Fire'); startLook(e, true); }, () => { this.fire = false; });
     btn('t-aim', () => { this.aimToggle = !this.aimToggle; });
     btn('t-jump', () => { this.keys.add('Space'); this.pressed.add('Space'); }, () => this.keys.delete('Space'));
     btn('t-crouch', () => this.pressed.add('KeyC'));
     btn('t-reload', () => this.pressed.add('KeyR'));
     btn('t-use', () => this.pressed.add('KeyE'));
     btn('t-heal', () => this.pressed.add('KeyH'));
-    btn('t-shield', () => this.pressed.add('KeyG'));
     btn('t-build', () => this.pressed.add('TouchBuild'));
-    btn('t-map', () => this.pressed.add('KeyM'));
+    btn('minimap', () => this.pressed.add('KeyM'));
     btn('t-pause', () => this.pressed.add('Escape'));
     btn('b_wall', () => this.pressed.add('KeyQ'));
     btn('b_floor', () => this.pressed.add('KeyZ'));
