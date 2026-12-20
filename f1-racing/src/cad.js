@@ -10,7 +10,7 @@
 // M sposta, CO copia, MI specchia, RO ruota, E cancella, U annulla (Ctrl+Z / Ctrl+Y); F8 ortogonale (o Maiusc),
 // F3 aggancio, F9 griglia. Mentre disegni puoi scrivere una lunghezza (verso il cursore) o "dx,dy" e premere Invio.
 import * as THREE from 'three';
-import { partFromViews, partObject, partAero, aeroNotes } from './partLab.js?v=349';
+import { partFromViews, partObject, partAero, aeroNotes } from './partLab.js?v=350';
 
 const BODY_FILL = ['rgba(40,120,220,0.08)', 'rgba(30,170,90,0.16)', 'rgba(150,70,200,0.14)', 'rgba(220,150,20,0.16)'], BODY_LINE = ['#111', '#137a3d', '#6b2fa0', '#a86a00'];
 const VIEWS = { front: 'PROSPETTO', side: 'PROFILO', top: 'PIANTA' };

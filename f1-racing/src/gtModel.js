@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GEOM, CAR_SCALE } from './carModel.js?v=349';
-import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=349';
+import { GEOM, CAR_SCALE } from './carModel.js?v=350';
+import { CAR_CLASS, CLASSICS, SPECS, ROAD_CLS, ROAD_DB } from './vehicle.js?v=350';
 // altezza del baricentro della categoria del modello (gara WEC: anche l'altra categoria)
 const cgOf = kind => ((SPECS[kind] || SPECS[CAR_CLASS] || {}).geom || GEOM).cgHeight;
-import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=349';
+import { liveryTexture, TEAMS_2026 } from './f1Teams.js?v=350';
 import { PUBLIC } from './edition.js?v=f01fe25a';
 
 // Porsche 992 GT3 R — modello di MattDoesBlender (Sketchfab), licenza CC BY-NC-SA 4.0.
@@ -335,11 +335,16 @@ function partOf(cx, cy, cz, kind) {
   return 'body';
 }
 
+// modelli col muso dalla parte sbagliata (controllati sulle foto del garage di tutte le vetture)
+const REVERSED_KINDS = new Set(['stratos']);
+const WHEEL_OPP = { LF: 'RR', RF: 'LR', LR: 'RF', RR: 'LF' };
 function prepare(scene, lowPoly, kind = 'gt') {
   if (kind === 'moto') return prepareMoto(scene, lowPoly);
   scene.updateMatrixWorld(true);
   // modello: Y in alto, muso verso +Z, sinistra verso +X  ->  gioco: muso +X, destra +Z
-  const T = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+  // (modelli convertiti girati al contrario: si girano di altri 180°, e le ruote cambiano posto)
+  const flip = REVERSED_KINDS.has(kind);
+  const T = new THREE.Matrix4().makeRotationY(flip ? -Math.PI / 2 : Math.PI / 2);
   T.premultiply(new THREE.Matrix4().makeTranslation(0, -(cgOf(kind) + 0.02) - 0.02, 0));
   const mats = new Map();
   const matFor = src => { if (!mats.has(src)) mats.set(src, tuneMaterial(src)); return mats.get(src); };
@@ -354,7 +359,7 @@ function prepare(scene, lowPoly, kind = 'gt') {
     if (lowPoly) g = toCreasedNormals(g, 0.6);
     const mat = matFor(o.material);
     const w = (o.name || '').match(/WHEEL_(LF|RF|LR|RR)_(RIM|TIRE|DISC)/) || (o.parent && (o.parent.name || '').match(/WHEEL_(LF|RF|LR|RR)_(RIM|TIRE|DISC)/));
-    if (w) { wheels[WHEEL_IDX[w[1]]].push({ g, mat, kind: w[2] }); return; }
+    if (w) { wheels[WHEEL_IDX[flip ? WHEEL_OPP[w[1]] : w[1]]].push({ g, mat, kind: w[2] }); return; }
     // aerodinamica attiva (SRT Tomahawk): pannelli mobili, uno per lato, che si aprono in frenata
     const ae = (o.name || '').match(/^AERO_([A-Z]+)_/) || (o.parent && (o.parent.name || '').match(/^AERO_([A-Z]+)_/));
     if (ae) {
