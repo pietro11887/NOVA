@@ -16,7 +16,7 @@ export function simulateRefLap({ track, line, makePhys, AIDriver, onProgress, ma
     p.reset(Math.floor(n * 0.55), 0);
     const ai = new AIDriver(p, line, 100, 3); ai.errPerLap = 0;
     const dt = 1 / 240; let t = 0, last = p.prCG.s, phase = 0, t0 = 0, next = 0, sim = 0;
-    const tel = [];
+    const tel = [], rec = [];
     const chunk = () => {
       const end = performance.now() + 30;
       while (performance.now() < end) {
@@ -29,9 +29,9 @@ export function simulateRefLap({ track, line, makePhys, AIDriver, onProgress, ma
             // traguardo (istante interpolato)
             const f = (L - last) / ((L - last) + s), tc = t - dt + dt * f;
             if (phase === 0) { phase = 1; t0 = tc; next = 0; }
-            else { tel.push(+(tc - t0).toFixed(3), L, p.x, p.z, p.speed, c.throttle || 0, c.brake || 0); resolve({ time: tc - t0, tel }); return; }
+            else { tel.push(+(tc - t0).toFixed(3), L, p.x, p.z, p.speed, c.throttle || 0, c.brake || 0); resolve({ time: tc - t0, tel, rec }); return; }
           }
-          if (phase === 1 && t - t0 >= next) { tel.push(+(t - t0).toFixed(3), +s.toFixed(1), +p.x.toFixed(2), +p.z.toFixed(2), +p.speed.toFixed(2), +(c.throttle || 0).toFixed(2), +(c.brake || 0).toFixed(2)); next += 0.05; }
+          if (phase === 1 && t - t0 >= next) { rec.push(+p.x.toFixed(2), +p.y.toFixed(3), +p.z.toFixed(2), +p.yaw.toFixed(4), +p.pitch.toFixed(4), +p.roll.toFixed(4), +(p.steer || 0).toFixed(3)); tel.push(+(t - t0).toFixed(3), +s.toFixed(1), +p.x.toFixed(2), +p.z.toFixed(2), +p.speed.toFixed(2), +(c.throttle || 0).toFixed(2), +(c.brake || 0).toFixed(2)); next += 0.05; }
           last = s;
         }
         if (sim > maxT) { resolve(null); return; }
@@ -106,33 +106,35 @@ let css = false;
 function addCss() {
   if (css) return; css = true;
   const st = document.createElement('style');
-  st.textContent = `#lcBox{position:fixed;inset:0;z-index:95;background:#0b0d12;color:#e8ebf0;font-family:'Titillium Web',Arial,sans-serif;display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto 1fr;user-select:none}
-#lcBox .lcTop{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #232a36;flex-wrap:wrap}
+  st.textContent = `#lcBox{position:fixed;inset:0;z-index:95;background:transparent;pointer-events:none;color:#e8ebf0;font-family:'Titillium Web',Arial,sans-serif;display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto 1fr;user-select:none}
+#lcBox .lcTop,#lcBox .lcSide,#lcBox .lcPlay,#lcBox .lcMini,#lcBox .lcLeg,#lcBox .lcZoom{pointer-events:auto}#lcBox .lcTop{background:rgba(11,13,18,.92);grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #232a36;flex-wrap:wrap}
 #lcBox .lcTop b{font-style:italic;font-size:18px;margin-right:6px}#lcBox select,#lcBox button{background:#1a2029;color:#e8ebf0;border:1px solid #2f3a4b;border-radius:6px;padding:6px 9px;font:700 13px 'Titillium Web',Arial,sans-serif}
 #lcBox button.on{background:#ff8a1c;color:#111}#lcBox .sp{flex:1}
-#lcBox .lcMap{position:relative;min-height:0}#lcBox canvas.lcC{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#lcBox .lcSide{border-left:1px solid #232a36;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+#lcBox .lcMap{position:relative;min-height:0;pointer-events:auto;touch-action:none}#lcBox .lcMini{position:absolute;right:10px;top:10px;width:230px;height:170px;background:rgba(11,13,18,.75);border-radius:8px}#lcBox canvas.lcC{width:100%;height:100%;display:block}#lcBox .lcZoom{position:absolute;right:10px;top:188px;display:flex;flex-direction:column;gap:6px}
+#lcBox .lcSide{background:rgba(11,13,18,.92);border-left:1px solid #232a36;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
 #lcBox .lcTimes{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;font-size:14px;align-items:center}#lcBox .lcTimes i{width:12px;height:12px;border-radius:3px;display:inline-block}
 #lcBox .lcGap{font-size:26px;font-weight:900}#lcBox canvas.lcG{width:100%;height:120px;background:#0e1117;border-radius:6px}
 #lcBox .lcCorner{background:#141922;border:1px solid #232a36;border-radius:8px;padding:7px 9px;cursor:pointer}#lcBox .lcCorner:hover{border-color:#ff8a1c}
 #lcBox .lcCorner b{font-size:14px}#lcBox .lcCorner small{display:block;opacity:.8;font-size:12px;line-height:1.35}
 #lcBox .lcPlay{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;background:rgba(11,13,18,.85);padding:6px 10px;border-radius:8px}
 #lcBox .lcPlay input{flex:1}#lcBox .lcLeg{position:absolute;left:10px;top:10px;background:rgba(11,13,18,.8);padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.5}
-@media (max-width:900px),(orientation:portrait){#lcBox{grid-template-columns:1fr;grid-template-rows:auto 55vh 1fr}#lcBox .lcSide{border-left:0;border-top:1px solid #232a36}}`;
+#lcBox.hideSide{grid-template-columns:1fr 0}#lcBox.hideSide .lcSide{display:none}
+@media (max-width:900px),(orientation:portrait){#lcBox{grid-template-columns:1fr 300px}#lcBox .lcMini{width:150px;height:110px}#lcBox .lcZoom{top:126px}#lcBox .lcLeg{display:none}}`;
   document.head.appendChild(st);
 }
 
 // laps: [{ name, time, tel }] (i tuoi giri), getRef(kind) → Promise<{ name, time, tel }> per 'ai' / 'best'
-export function openCompare({ track, line, laps, refs, onClose }) {
+export function openCompare({ track, line, laps, refs, onClose, view3d = null }) {
   addCss();
   const box = document.createElement('div'); box.id = 'lcBox'; document.body.appendChild(box);
   const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}`; };
   box.innerHTML = `<div class="lcTop"><b>CONFRONTO GIRI</b>
     <span>Il tuo giro</span><select id="lcMe">${laps.map((l, i) => `<option value="${i}">${l.name} · ${fmt(l.time)}</option>`).join('')}</select>
     <span>contro</span><select id="lcRef">${refs.map((r, i) => `<option value="${i}">${r.name}</option>`).join('')}</select>
-    <span class="sp"></span><button id="lcFit">⤢ TUTTA LA PISTA</button><button id="lcClose">CHIUDI</button></div>
-    <div class="lcMap"><canvas class="lcC" id="lcC"></canvas>
-      <div class="lcLeg"><span style="color:#b26bff">━</span> riferimento &nbsp; <span style="color:#3ddc84">━</span> guadagni &nbsp; <span style="color:#ff4d4d">━</span> perdi<br>● tu &nbsp; <span style="color:#b26bff">●</span> riferimento · rotellina o due dita: zoom</div>
+    <span class="sp"></span><button id="lcClose">CHIUDI</button></div>
+    <div class="lcMap" id="lcArea"><div class="lcMini"><canvas class="lcC" id="lcC"></canvas></div>
+      <div class="lcZoom"><button id="lcZin">＋</button><button id="lcZout">－</button><button id="lcTilt">🚁</button><button id="lcSideB">☰</button></div>
+      <div class="lcLeg"><span style="color:#ff8a1c">●</span> tu (la tua vettura) &nbsp; <span style="color:#b26bff">●</span> giro di riferimento (fantasma)<br>sulla mappa: <span style="color:#3ddc84">━</span> guadagni <span style="color:#ff4d4d">━</span> perdi · rotellina o due dita: zoom</div>
       <div class="lcPlay"><button id="lcPP">▶</button><input type="range" id="lcT" min="0" max="1000" value="0"><button id="lcSpd">×1</button><span id="lcNow" style="min-width:130px;font-variant-numeric:tabular-nums"></span></div></div>
     <div class="lcSide"><div class="lcTimes" id="lcTimes"></div><div><small>VELOCITÀ (km/h) lungo il giro</small><canvas class="lcG" id="lcV"></canvas></div>
       <div><small>DISTACCO (s): sopra lo zero sei dietro</small><canvas class="lcG" id="lcD"></canvas></div><div id="lcList"></div></div>`;
@@ -160,6 +162,7 @@ export function openCompare({ track, line, laps, refs, onClose }) {
       : '<div class="lcCorner"><b>Niente da segnalare</b><small>In nessuna curva perdi più di tre centesimi: ottimo giro!</small></div>')
       + (info.some(c => c.lost < -0.05) ? `<small style="display:block;margin-top:6px">DOVE SEI PIÙ VELOCE: ${info.filter(c => c.lost < -0.05).map(c => `curva ${c.n} (${c.lost.toFixed(2)} s)`).join(', ')}</small>` : '');
     box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => zoomTo(info[+b.dataset.c]));
+    if (view3d && view3d.setLines) view3d.setLines({ me: { X: me.X, Z: me.Z, N: me.N, ds: me.ds, col: lineColors() }, ref: { X: ref.X, Z: ref.Z, N: ref.N, ds: ref.ds } });
     graphs(); draw();
   }
   async function setRef() {
@@ -169,13 +172,19 @@ export function openCompare({ track, line, laps, refs, onClose }) {
     ref = onGrid(r.tel, L); ref.lap = r; compute();
   }
   const zoomTo = c => {
-    const g0 = Math.round(Math.max(0, c.s0 - 120) / track.step), g1 = Math.round(Math.min(L - 1, c.end) / track.step);
-    let a = Infinity, b = -Infinity, p = Infinity, q = -Infinity;
-    for (let i = g0; i <= g1; i++) { const s = S[i % n]; a = Math.min(a, s.x); b = Math.max(b, s.x); p = Math.min(p, s.z); q = Math.max(q, s.z); }
-    view = { cx: (a + b) / 2, cz: (p + q) / 2, k: Math.min(cv.clientWidth / (b - a + 40), cv.clientHeight / (q - p + 40)) };
-    // riproduzione dall'inizio della frenata
-    playT = me.T[Math.max(0, Math.round(Math.max(0, c.s0 - 150) / me.ds))]; draw();
+    // riproduzione dall'inizio della frenata (la telecamera dall'alto segue le due vetture)
+    playT = me.T[Math.max(0, Math.round(Math.max(0, c.s0 - 150) / me.ds))]; playing = true; $('lcPP').textContent = '❚❚'; spd = spd > 1 ? 1 : spd; $('lcSpd').textContent = '×' + spd; draw();
   };
+  // colore di ogni punto della tua linea: verde dove guadagni, rosso dove perdi (derivata del distacco)
+  function lineColors() {
+    const N = Math.min(me.N, ref.N), out = [];
+    for (let k = 0; k < N; k++) {
+      const k0 = Math.max(0, k - 5), k1 = Math.min(N - 1, k + 5), r = ((me.T[k1] - ref.T[k1]) - (me.T[k0] - ref.T[k0])) / ((k1 - k0) * me.ds);   // s di distacco per metro
+      const u = Math.max(-1, Math.min(1, r / 0.004)), a = Math.abs(u), C = u > 0 ? [255, 77, 77] : [61, 220, 132];
+      out.push([Math.round(225 + (C[0] - 225) * a), Math.round(225 + (C[1] - 225) * a), Math.round(225 + (C[2] - 225) * a)]);
+    }
+    return out;
+  }
   // grafici: velocità e distacco lungo la distanza
   function graphs() {
     for (const [id, f] of [['lcV', 'v'], ['lcD', 'd']]) {
@@ -198,8 +207,8 @@ export function openCompare({ track, line, laps, refs, onClose }) {
   const posAt = (tel, t) => { const m = tel.length / TEL_K; let lo = 0, hi = m - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (tel[mid * TEL_K] < t) lo = mid; else hi = mid; } const a = lo * TEL_K, b = hi * TEL_K, f = Math.max(0, Math.min(1, (t - tel[a]) / Math.max(1e-6, tel[b] - tel[a]))); return [tel[a + 2] + (tel[b + 2] - tel[a + 2]) * f, tel[a + 3] + (tel[b + 3] - tel[a + 3]) * f, tel[a + 4] + (tel[b + 4] - tel[a + 4]) * f, tel[a + 1] + (tel[b + 1] - tel[a + 1]) * f]; };
   function draw() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#1d2a1f'; g.fillRect(0, 0, w, h);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); fit(); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     // asfalto
     g.fillStyle = '#3a3f47'; g.beginPath();
     for (let i = 0; i <= n; i++) { const s = S[i % n], [X, Y] = toS(s.x + s.nx * (s.hwL ?? s.hw), s.z + s.nz * (s.hwL ?? s.hw)); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }
@@ -210,23 +219,23 @@ export function openCompare({ track, line, laps, refs, onClose }) {
     // traguardo
     { const s = S[0], [a, b] = toS(s.x + s.nx * s.hw, s.z + s.nz * s.hw), [c, d] = toS(s.x - s.nx * s.hw, s.z - s.nz * s.hw); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
     // numeri delle curve
-    g.font = '700 12px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    corners.forEach((c, k) => { const i = Math.round((c[0] + c[1]) / 2 / track.step) % n, s = S[i], sg = line.off[i] > 0 ? -1 : 1, off = (s.hw + 14 / view.k) * sg, [X, Y] = toS(s.x + s.nx * off, s.z + s.nz * off); g.fillStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.arc(X, Y, 10, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(String(k + 1), X, Y); });
+    g.font = '700 9px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    corners.forEach((c, k) => { const i = Math.round((c[0] + c[1]) / 2 / track.step) % n, s = S[i], sg = line.off[i] > 0 ? -1 : 1, off = (s.hw + 14 / view.k) * sg, [X, Y] = toS(s.x + s.nx * off, s.z + s.nz * off); g.fillStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(String(k + 1), X, Y); });
     if (!me || !ref) return;
-    const N = Math.min(me.N, ref.N), lw = Math.max(1.5, Math.min(4, view.k * 0.6));
+    const N = Math.min(me.N, ref.N), lw = 1.6;
     // riferimento
     g.strokeStyle = '#b26bff'; g.lineWidth = lw; g.beginPath(); for (let k = 0; k < N; k++) { const [X, Y] = toS(ref.X[k], ref.Z[k]); k ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke();
     // il tuo: colore da quanto guadagni o perdi in quel tratto (derivata del distacco)
     g.lineWidth = lw * 1.2;
+    const cols = lineColors();
     for (let k = 0; k < N - 1; k++) {
-      const k0 = Math.max(0, k - 5), k1 = Math.min(N - 1, k + 5), r = ((me.T[k1] - ref.T[k1]) - (me.T[k0] - ref.T[k0])) / ((k1 - k0) * me.ds);   // s di distacco per metro
-      const u = Math.max(-1, Math.min(1, r / 0.004)), a = Math.abs(u), C = u > 0 ? [255, 77, 77] : [61, 220, 132];
-      g.strokeStyle = `rgb(${Math.round(225 + (C[0] - 225) * a)},${Math.round(225 + (C[1] - 225) * a)},${Math.round(225 + (C[2] - 225) * a)})`;
+      const c = cols[k]; g.strokeStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
       const [X, Y] = toS(me.X[k], me.Z[k]), [X2, Y2] = toS(me.X[k + 1], me.Z[k + 1]); g.beginPath(); g.moveTo(X, Y); g.lineTo(X2, Y2); g.stroke();
     }
     // le due vetture al tempo della riproduzione
     const pr = posAt(ref.lap.tel, playT), pm = posAt(me.lap.tel, playT);
-    for (const [p, col] of [[pr, '#b26bff'], [pm, '#ff8a1c']]) { const [X, Y] = toS(p[0], p[1]); g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 7, 0, 7); g.fill(); g.stroke(); }
+    for (const [p, col] of [[pr, '#b26bff'], [pm, '#ff8a1c']]) { const [X, Y] = toS(p[0], p[1]); g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.arc(X, Y, 4.5, 0, 7); g.fill(); g.stroke(); }
+    if (view3d) view3d.setTime(Math.min(playT, me.lap.time), Math.min(playT, ref.lap.time), me.lap, ref.lap);
     // distacco in quel momento (metri e secondi)
     const gapM = pr[3] - pm[3], gi = Math.max(0, Math.min(N - 1, Math.round(pm[3] / me.ds))), gapS = me.T[gi] - ref.T[gi];
     $('lcNow').textContent = `${fmt(Math.min(playT, meT))} · ${gapS >= 0 ? '+' : '−'}${Math.abs(gapS).toFixed(2)} s · ${Math.round(Math.abs(gapM))} m`;
@@ -245,22 +254,18 @@ export function openCompare({ track, line, laps, refs, onClose }) {
   $('lcPP').onclick = () => { if (playT >= meT) playT = 0; playing = !playing; $('lcPP').textContent = playing ? '❚❚' : '▶'; };
   $('lcSpd').onclick = () => { spd = spd === 1 ? 2 : spd === 2 ? 4 : spd === 4 ? 0.5 : 1; $('lcSpd').textContent = '×' + spd; };
   $('lcT').oninput = () => { playT = +$('lcT').value / 1000 * meT; draw(); };
-  $('lcFit').onclick = () => { fit(); draw(); };
   $('lcMe').onchange = () => { gCache = {}; compute(); };
   $('lcRef').onchange = () => { gCache = {}; setRef(); };
-  // zoom e spostamento (mouse e dita)
-  const ptr = new Map(); let pinch = null;
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); };
-  cv.onpointermove = e => {
-    if (!ptr.has(e.pointerId)) return; const old = ptr.get(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptr.size === 1) { view.cx -= (e.clientX - old[0]) / view.k; view.cz -= (e.clientY - old[1]) / view.k; }
-    else if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.k *= d / pinch; pinch = d; }
-    draw();
-  };
-  cv.onpointerup = cv.onpointercancel = e => { ptr.delete(e.pointerId); pinch = null; };
-  cv.onwheel = e => { e.preventDefault(); const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, wx = (mx - cv.clientWidth / 2) / view.k + view.cx, wz = (my - cv.clientHeight / 2) / view.k + view.cz;
-    view.k *= e.deltaY > 0 ? 0.85 : 1.18; view.cx = wx - (mx - cv.clientWidth / 2) / view.k; view.cz = wz - (my - cv.clientHeight / 2) / view.k; draw(); };
-  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const zoom = f => { if (view3d) view3d.zoom(f); };
+  $('lcZin').onclick = () => zoom(0.8); $('lcZout').onclick = () => zoom(1.25);
+  $('lcTilt').onclick = () => { if (view3d) $('lcTilt').textContent = view3d.tilt() ? '⬇' : '🚁'; };
+  $('lcSideB').onclick = () => { box.classList.toggle('hideSide'); };
+  const area = $('lcArea'), ptr = new Map(); let pinch = null;
+  area.onpointerdown = e => { if (e.target !== area) return; area.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); };
+  area.onpointermove = e => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } };
+  area.onpointerup = area.onpointercancel = e => { ptr.delete(e.pointerId); pinch = null; };
+  area.onwheel = e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : 0.89); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('lcPP').click(); } };
   addEventListener('keydown', onKey, true);
   const onResize = () => { gCache = {}; if (me && ref) graphs(); draw(); };
   addEventListener('resize', onResize);

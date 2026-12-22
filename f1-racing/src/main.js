@@ -37,7 +37,7 @@ import { Online, NET_VER, MAX_GUESTS } from './online.js?v=351';
 import { Friends, cleanId, cleanName, userName } from './friends.js?v=351';
 import { COMPOUNDS } from './physics.js?v=351';
 import { AIDriver } from './ai.js?v=351';
-import { openCompare, simulateRefLap } from './lapCompare.js?v=ba7659a8';
+import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
 import { TRACKS, outlinePath } from './tracks/catalog.js?v=351';
 import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=351';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
@@ -1434,7 +1434,7 @@ function finishLap(time) {
   laps.push({ time, valid, sectors: lap.sectors.slice() });
   if (lap.tel && lap.tel.length > 70) {
     lap.tel.push(+time.toFixed(3), track.length, +phys.x.toFixed(2), +phys.z.toFixed(2), +phys.speed.toFixed(2), +(lastCmd.throttle || 0).toFixed(2), +(lastCmd.brake || 0).toFixed(2));
-    sessLaps.push({ name: `Giro ${laps.length}${valid ? '' : ' (cancellato)'}`, time, valid, tel: lap.tel });
+    sessLaps.push({ name: `Giro ${laps.length}${valid ? '' : ' (cancellato)'}`, time, valid, tel: lap.tel, rec: lap.rec });
     if (sessLaps.length > 15) sessLaps.shift();
   }
   lastLap = time;
@@ -5698,20 +5698,91 @@ function refLap(onProgress) {
   if (!refLapCache || refLapCache.key !== key) {
     // già calcolato un'altra volta (si tiene l'ultimo): niente attesa
     let saved = null; try { saved = JSON.parse(localStorage.getItem('novaf1.refLap') || 'null'); } catch (e) { /* niente */ }
-    if (saved && saved.key === key && saved.tel) refLapCache = { key, job: Promise.resolve(saved) };
+    if (saved && saved.key === key && saved.tel && saved.rec) refLapCache = { key, job: Promise.resolve(saved) };
     else refLapCache = { key, job: simulateRefLap({ track, line: racingLine, makePhys: refPhys, AIDriver, onProgress: p => refLapCache && refLapCache.prog && refLapCache.prog(p) })
-      .then(r => { if (r) try { localStorage.setItem('novaf1.refLap', JSON.stringify({ key, time: r.time, tel: r.tel })); } catch (e) { /* niente */ } return r; }) };
+      .then(r => { if (r) try { localStorage.setItem('novaf1.refLap', JSON.stringify({ key, time: r.time, tel: r.tel, rec: r.rec })); } catch (e) { /* niente */ } return r; }) };
   }
   refLapCache.prog = onProgress;
-  return refLapCache.job.then(r => (r ? { name: 'Giro perfetto (pilota computer, stessa auto)', time: r.time, tel: r.tel } : null));
+  return refLapCache.job.then(r => (r ? { name: 'Giro perfetto (pilota computer, stessa auto)', time: r.time, tel: r.tel, rec: r.rec } : null));
 }
 function openLapCompare() {
   const mine = sessLaps.slice().reverse();
   if (!mine.length) { showBanner('COMPLETA ALMENO UN GIRO PER CONFRONTARLO', 'yellow', 2.5, true); return; }
   const bestL = sessLaps.filter(l => l.valid).sort((a, b) => a.time - b.time)[0];
   const refs = [{ name: 'Giro perfetto (pilota computer, stessa auto)', get: refLap }];
-  if (bestL) refs.push({ name: `Il tuo giro migliore di oggi (${bestL.name})`, get: () => Promise.resolve({ name: 'Il tuo migliore · ' + bestL.name, time: bestL.time, tel: bestL.tel }) });
-  openCompare({ track, line: racingLine, laps: mine, refs });
+  if (bestL) refs.push({ name: `Il tuo giro migliore di oggi (${bestL.name})`, get: () => Promise.resolve({ name: 'Il tuo migliore · ' + bestL.name, time: bestL.time, tel: bestL.tel, rec: bestL.rec }) });
+  enterLapCmp();
+  openCompare({ track, line: racingLine, laps: mine, refs, onClose: exitLapCmp, view3d: {
+    setTime(tm, tr, ml, rl) { if (!cmp) return; cmp.tMe = tm; cmp.tRef = tr; cmp.meRec = ml.rec; cmp.refRec = rl.rec; },
+    zoom(f) { if (cmp) cmp.h = Math.max(8, Math.min(260, cmp.h * f)); },
+    setLines(d) { if (cmp) lapCmpLines(d); },
+    tilt() { if (!cmp) return false; cmp.top = !cmp.top; return !cmp.top; },
+  } });
+}
+// vista 3D del confronto: la tua vettura e il fantasma del riferimento rifanno i due giri, telecamera dall'alto
+var cmp = null;
+function enterLapCmp() {
+  cmp = { prev: mode, tMe: 0, tRef: 0, meRec: null, refRec: null, h: 42, top: true, look: null, fwd: null, hud: $('hud').classList.contains('hidden') };
+  mode = 'lapcmp';
+  $('pause').classList.add('hidden'); $('hud').classList.add('hidden');
+}
+// le due traiettorie disegnate sull'asfalto: riferimento viola, la tua verde/rossa (dove guadagni o perdi)
+function lapCmpLines(d) {
+  if (cmp.lines) { scene.remove(cmp.lines); cmp.lines.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+  const grp = new THREE.Group(), S = track.samples, n = track.count;
+  const ribbon = (D, w, lift, col) => {
+    const N = D.N, pos = new Float32Array(N * 6), clr = new Float32Array(N * 6), idx = [];
+    for (let k = 0; k < N; k++) {
+      const a = Math.max(0, k - 1), b = Math.min(N - 1, k + 1), dx = D.X[b] - D.X[a], dz = D.Z[b] - D.Z[a], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
+      const y = S[Math.round(k * D.ds / track.step) % n].y + lift, c = D.col ? D.col[Math.min(k, D.col.length - 1)] : col;
+      pos.set([D.X[k] + nx, y, D.Z[k] + nz, D.X[k] - nx, y, D.Z[k] - nz], k * 6);
+      for (let q = 0; q < 2; q++) clr.set([c[0] / 255, c[1] / 255, c[2] / 255], k * 6 + q * 3);
+      if (k < N - 1) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(clr, 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    m.renderOrder = 3; m.frustumCulled = false; grp.add(m);
+  };
+  ribbon(d.ref, 0.26, 0.09, [160, 80, 255]);
+  ribbon(d.me, 0.26, 0.1, null);
+  scene.add(grp); cmp.lines = grp;
+}
+function exitLapCmp() {
+  if (!cmp) return;
+  if (cmp.lines) { scene.remove(cmp.lines); cmp.lines.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+  const back = cmp.prev; cmp = null;
+  camera.up.set(0, 1, 0);
+  ghostCar.root.visible = false;
+  updateCarVisual(0);
+  mode = back; if (!cmp && back === 'pause') $('pause').classList.remove('hidden');
+  $('hud').classList.remove('hidden');
+}
+// posa di una vettura dalla registrazione (x, y, z, imbardata, beccheggio, rollio, sterzo ogni 0,05 s)
+function poseFromRec(m, g, t) {
+  const n = g.length / 7; if (n < 2) return null;
+  const u = Math.max(0, Math.min(n - 1.001, t / 0.05)), i = Math.floor(u), f = u - i, a = i * 7, b = (i + 1) * 7;
+  const L = k => g[a + k] + (g[b + k] - g[a + k]) * f, yaw = lerpAngle(g[a + 3], g[b + 3], f);
+  m.root.position.set(L(0), L(1), L(2)); m.root.rotation.set(0, -yaw, 0);
+  m.body.rotation.set(L(5), 0, L(4), 'YZX');
+  const st = L(6); m.wheels.forEach((w, k) => { if (w.pivot) w.pivot.rotation.y = k < 2 ? -st : 0; });
+  return { x: L(0), y: L(1), z: L(2), yaw };
+}
+function lapCmpFrame(dt) {
+  if (!cmp.meRec || !cmp.refRec) return;
+  const a = poseFromRec(car, cmp.meRec, cmp.tMe), b = poseFromRec(ghostCar, cmp.refRec, cmp.tRef);
+  ghostCar.root.visible = !!b;
+  if (!a) return;
+  // si inquadrano le due vetture (se sono lontane si segue la tua); verso del muso in alto sullo schermo
+  const far = !b || Math.hypot(a.x - b.x, a.z - b.z) > cmp.h * 1.1;
+  const tx = far ? a.x : (a.x + b.x) / 2, ty = far ? a.y : (a.y + b.y) / 2, tz = far ? a.z : (a.z + b.z) / 2;
+  const k = Math.min(1, dt * 12);
+  if (!cmp.look) { cmp.look = new THREE.Vector3(tx, ty, tz); cmp.fwd = new THREE.Vector3(Math.cos(a.yaw), 0, Math.sin(a.yaw)); }
+  cmp.look.x += (tx - cmp.look.x) * k; cmp.look.y += (ty - cmp.look.y) * k; cmp.look.z += (tz - cmp.look.z) * k;
+  cmp.fwd.x += (Math.cos(a.yaw) - cmp.fwd.x) * dt * 1.5; cmp.fwd.z += (Math.sin(a.yaw) - cmp.fwd.z) * dt * 1.5; cmp.fwd.normalize();
+  const L = cmp.look, F = cmp.fwd, H = cmp.h;
+  if (cmp.top) { camera.position.set(L.x - F.x * H * 0.08, L.y + H, L.z - F.z * H * 0.08); camera.up.set(F.x, 0, F.z); camera.lookAt(L.x, L.y, L.z); }
+  else { camera.up.set(0, 1, 0); camera.position.set(L.x - F.x * H * 0.75, L.y + H * 0.7, L.z - F.z * H * 0.75); camera.lookAt(L.x + F.x * H * 0.12, L.y, L.z + F.z * H * 0.12); }
+  camera.fov = 45; camera.updateProjectionMatrix();
 }
 $('pauseCmp').addEventListener('click', openLapCompare);
 
@@ -5912,6 +5983,7 @@ function frame(now) {
 
   if (mode === 'replay') replayFrame(dt);
   else if (mode === 'analysis') { if (ana) ana.update(dt); }
+  else if (mode === 'lapcmp') { if (cmp) lapCmpFrame(dt); }
   else if (mode !== 'pause') {
     const live = mode === 'race' || !!attract;
     updateCarVisual(live ? dt : 0);
@@ -5936,7 +6008,7 @@ function frame(now) {
     if (pitCrew) pitCrew.update(mode === 'menu' ? null : race || (trialCar && { pitLane, cars: [trialCar] }), camera, dt);
     updateAudio(dt);
   }
-  if (mode !== 'menu' && mode !== 'replay' && mode !== 'intro' && mode !== 'analysis') updateHud(dt);
+  if (mode !== 'menu' && mode !== 'replay' && mode !== 'intro' && mode !== 'analysis' && mode !== 'lapcmp') updateHud(dt);
   updateTouchSteer();
 
   // l'ombra segue la vettura (nel menu: quella inquadrata). La posizione è "agganciata" ai pixel della
@@ -5948,7 +6020,7 @@ function frame(now) {
   shadowTick++;
   const shadowNow = !perfSlow || shadowTick % 2 === 0;
   if (shadowNow) {
-    const fp = mode === 'analysis' && ana ? ana.focus() : mode === 'replay' && rp ? rp.focus : attract && attract.shot ? attract.shot.car.phys : phys;
+    const fp = mode === 'lapcmp' && cmp && car ? car.root.position : mode === 'analysis' && ana ? ana.focus() : mode === 'replay' && rp ? rp.focus : attract && attract.shot ? attract.shot.car.phys : phys;
     const texel = (2 * SHR) / shadowSize;
     sunTmp.set(fp.x, fp.y, fp.z);
     // coordinate nel piano della luce, arrotondate a un pixel della mappa
