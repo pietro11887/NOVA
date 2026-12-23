@@ -8,6 +8,7 @@ export class Input {
     this.state = { throttle: 0, brake: 0, steer: 0, handbrake: 0, shiftUp: false, shiftDown: false };
     this.pressed = new Set();   // tasti premuti in questo frame (eventi singoli)
     this.usingPad = false;
+    this.padSlot = null;    // schermo diviso: il giocatore 1 usa solo questo controller (null = il primo collegato)
     // sterzo col giroscopio
     this.tilt = { available: false, raw: 0, center: 0, sens: 22, invert: false, last: 0 };
     const onOri = e => {
@@ -89,6 +90,7 @@ export class Input {
     let analog = false;
     for (const p of pads) {
       if (!p) continue;
+      if (this.padSlot != null && p.index !== this.padSlot) continue;
       const ax = p.axes[0] || 0;
       const rt = p.buttons[7] ? p.buttons[7].value : 0;
       const lt = p.buttons[6] ? p.buttons[6].value : 0;
@@ -136,3 +138,30 @@ export class Input {
     return st;
   }
 }
+
+// schermo diviso: il secondo giocatore, con il suo controller (indice in navigator.getGamepads())
+export class PadPlayer {
+  constructor() { this.slot = null; this.roadPad = false; this.rescue = false; this.prev = []; this.state = { throttle: 0, brake: 0, steer: 0, handbrake: 0, shiftUp: false, shiftDown: false }; this.start = false; this.camera = false; }
+  update(dt) {
+    const st = this.state; st.shiftUp = st.shiftDown = false; this.start = false; this.camera = false;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [], p = this.slot != null ? pads[this.slot] : null;
+    if (!p) { st.throttle = 0; st.brake = 0; st.steer *= 0.8; return st; }
+    const ax = p.axes[0] || 0, dz = Math.abs(ax) > 0.08 ? (ax - Math.sign(ax) * 0.08) / 0.92 : 0;
+    const tS = Math.sign(dz) * Math.pow(Math.abs(dz), 1.4);
+    st.steer += (tS - st.steer) * Math.min(1, dt * 20);
+    st.throttle = p.buttons[7] ? p.buttons[7].value : 0;
+    st.brake = p.buttons[6] ? p.buttons[6].value : 0;
+    const btn = i => p.buttons[i] && p.buttons[i].pressed, edge = i => btn(i) && !this.prev[i];
+    // come il giocatore 1: A/RB marcia su, X/LB giù, Y rimette in pista, B telecamera (stradali: B freno a mano, R3 telecamera)
+    st.handbrake = this.roadPad && btn(1) ? 1 : 0;
+    if (edge(0) || edge(5)) st.shiftUp = true;
+    if (edge(2) || edge(4)) st.shiftDown = true;
+    if (edge(9)) this.start = true;
+    this.rescue = edge(3);
+    if (this.roadPad ? edge(11) : edge(1)) this.camera = true;
+    this.prev = p.buttons.map(b => b.pressed);
+    return st;
+  }
+}
+// controller collegati (in ordine)
+export const connectedPads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);

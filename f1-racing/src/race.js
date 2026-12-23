@@ -1,12 +1,12 @@
-import { CarPhysics, bounceE } from './physics.js?v=351';
+import { CarPhysics, bounceE } from './physics.js?v=352';
 import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=351';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=351';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=351';
-import { PitStop } from './pit.js?v=351';
-import { PIT, TRACK } from './trackData.js?v=351';
+import { AIDriver } from './ai.js?v=352';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=352';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=352';
+import { PitStop } from './pit.js?v=352';
+import { PIT, TRACK } from './trackData.js?v=352';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=351';
+import { TEAMS } from './f1Teams.js?v=352';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -100,7 +100,8 @@ export class Race {
     // gara online: "roster" descrive ogni piazzola (chi sei tu, chi è l'altro giocatore, i bot);
     // le vetture "remote" sono guidate dall'altro dispositivo (qui si muovono solo con i suoi dati)
     const R = opts.roster || null;
-    const total = R ? R.length : opts.bots + 1;
+    const total = R ? R.length : opts.bots + 1 + (opts.p2 ? 1 : 0);
+    // schermo diviso: il giocatore 2 (secondo controller) parte subito dietro (o davanti, se sei ultimo)
     // gara WEC: due categorie insieme (le Hypercar davanti in griglia, le GT3 dietro), ognuna con la sua
     // fisica e la sua linea; si parte nella propria categoria
     const W = !R && opts.wec ? opts.wec : null;
@@ -111,11 +112,12 @@ export class Race {
     let playerSlot = R ? Math.max(0, R.findIndex(r => r.me)) : ownStart + Math.min(ownCount, Math.max(1, opts.startPos)) - 1;
     if (this.rally && !R) playerSlot = this.rally.order === 'first' ? 0 : this.rally.order === 'mid' ? Math.floor(total / 2) : total - 1;
     let botIdx = 0;
+    const p2Slot = opts.p2 && !R ? (playerSlot + 1 < total ? playerSlot + 1 : playerSlot - 1) : -1;
     for (let slot = 0; slot < total; slot++) {
-      const isPlayer = slot === playerSlot;
+      const isPlayer = slot === playerSlot, isP2 = slot === p2Slot;
       const rr = R ? R[slot] : null, remote = !!(rr && rr.remote);
       // ordine di griglia della qualifica: bi è l'avversario (pilota e scuderia) che parte qui
-      const bi = rr ? (rr.bi ?? 0) : !isPlayer && opts.botOrder && opts.botOrder[botIdx] != null ? opts.botOrder[botIdx] : botIdx;
+      const bi = rr ? (rr.bi ?? 0) : isP2 ? 90 : !isPlayer && opts.botOrder && opts.botOrder[botIdx] != null ? opts.botOrder[botIdx] : botIdx;
       const other = isOther(slot);
       const phys = isPlayer ? opts.playerPhys : new CarPhysics(track, other ? W.spec : undefined);
       const car = {
@@ -135,7 +137,11 @@ export class Race {
       phys.arcade = !!opts.arcade;
       // Formula 1: piloti e scuderie veri; le scuderie di testa sono un filo più veloci
       let strength = opts.strength;
-      if (!isPlayer && opts.grid && opts.grid[bi]) {
+      if (isP2) {
+        const P = opts.p2; car.human2 = true; car.name = P.name || 'GIOCATORE 2'; car.team = P.team || null; car.gv = P.gv || null; car.orig = !!P.gv;
+        car.color = P.team ? parseInt(P.team.colors[0].slice(1), 16) : P.color ?? 0x27c3ea; car.accent = P.team ? parseInt(P.team.colors[1].slice(1), 16) : P.accent ?? 0xffffff;
+      }
+      if (!isPlayer && !isP2 && opts.grid && opts.grid[bi]) {
         const e = opts.grid[bi];
         car.name = e.name; car.team = e.team;
         car.color = parseInt(e.team.colors[0].slice(1), 16); car.accent = parseInt(e.team.colors[1].slice(1), 16);
@@ -146,10 +152,12 @@ export class Race {
         car.name = rr.name; car.color = rr.color; car.accent = rr.accent; car.team = rr.team || null; car.remote = remote; car.orig = !!rr.orig; car.gv = rr.gv || null;
         if (!isPlayer && !remote && rr.team) strength = Math.max(1, Math.min(140, opts.strength + (rr.team.tier - 1.5) * 4));
       }
-      if (!isPlayer && !remote) { car.ai = new AIDriver(phys, other ? W.line : line, strength, bi + 1); botIdx++; }
+      if (!isPlayer && !remote && !isP2) { car.ai = new AIDriver(phys, other ? W.line : line, strength, bi + 1); botIdx++; }
       this.cars.push(car);
     }
     this.player = this.cars[playerSlot];
+    this.p2 = p2Slot >= 0 ? this.cars[p2Slot] : null;
+    this.p2Cmd = { throttle: 0, brake: 1, steer: 0, autoGear: true, tc: true, abs: true };
     this.assignBoxes();
     this.placeGrid();
     // benzina per tutta la gara (circa 1,9 kg al giro) più un margine
@@ -289,6 +297,10 @@ export class Race {
       if (c.pit) continue;
       if (c.isPlayer) {
         c.phys.step(dt, playerCmd);
+      } else if (c.human2) {
+        c.phys.step(dt, running && !c.retired ? this.p2Cmd : { throttle: 0, brake: 1, steer: 0, autoGear: true, tc: true, abs: true });
+        this.p2Cmd.shiftUp = this.p2Cmd.shiftDown = false;     // (le cambiate valgono una volta sola)
+        if (!c.retired && c.finishT == null && (c.phys.isWrecked() || c.phys.medicalOut)) { c.retired = true; c.retireT = this.t; c.retireWhy = 'INCIDENTE'; if (this.onEvent) this.onEvent(c, 'retired'); }
       } else {
         if (this.rubber && running && !c.retired) this.rubberBand(c);
         const cmd = running && !c.retired ? c.ai.drive(dt, this.cars, this.t) : { throttle: 0, brake: c.retired ? 0.6 : 1, steer: 0, autoGear: true, tc: true, abs: true };

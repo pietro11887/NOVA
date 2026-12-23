@@ -1398,3 +1398,20 @@ body.anaMode #touch, body.anaMode #topButtons, body.anaMode #banner { display: n
 .swList button small { font-size: 11px; opacity: 0.7; font-weight: 600; }
 .swList button.cur { outline: 2px solid var(--accent, #ff8a1c); background: rgba(255,138,28,0.18); }
 .swEmpty { grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--muted); }
+
+/* schermo diviso: il giocatore 1 a sinistra (i suoi indicatori nella metà sinistra), il giocatore 2 a destra */
+body.split #hud { right: 50%; }
+body.split #hud #touch { display: none; }
+body.split::after { content: ''; position: fixed; top: 0; bottom: 0; left: calc(50% - 2px); width: 4px; background: #0b0d12; z-index: 5; pointer-events: none; }
+#hud2 { position: fixed; top: 0; bottom: 0; left: 50%; right: 0; pointer-events: none; z-index: 6; font-family: var(--font); color: #fff; }
+#hud2 .h2Top { position: absolute; top: 14px; left: 18px; display: flex; gap: 12px; align-items: baseline; background: rgba(10,12,18,0.7); padding: 6px 12px; border-radius: 8px; border-left: 4px solid #27c3ea; }
+#hud2 .h2Top b { font-size: 14px; letter-spacing: 1px; }
+#hud2 .h2Pos { font-size: 26px; font-weight: 900; font-style: italic; }
+#hud2 .h2Pos small { font-size: 13px; opacity: 0.7; }
+#hud2 .h2Lap { position: relative; margin: 66px 0 0 18px; display: inline-block; background: rgba(10,12,18,0.6); padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+#hud2 .h2Lap + .h2Dash + .h2Lap { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); margin: 0; }
+#hud2 .h2Dash { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; background: rgba(10,12,18,0.75); padding: 8px 18px; border-radius: 12px; }
+#hud2 .h2Gear { font-size: 40px; font-weight: 900; min-width: 30px; text-align: center; color: #ffd21e; }
+#hud2 .h2Spd { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+#hud2 .h2Spd small { font-size: 11px; margin-left: 4px; opacity: 0.7; }
+#hud2 .h2Warn { position: absolute; top: 45%; left: 50%; transform: translateX(-50%); background: rgba(216,35,31,0.85); padding: 10px 16px; border-radius: 8px; font-weight: 900; letter-spacing: 1px; }
