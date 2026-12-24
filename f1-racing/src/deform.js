@@ -166,3 +166,16 @@ export function deformReset(model) {
   for (const M of L.meshes) if (M.orig) { const g = M.o.geometry; M.o.geometry = M.orig; if (g !== M.orig) g.dispose(); }
   model.lat = null;
 }
+
+// spostamento dello scheletro in un punto (telaio della vettura, metri): per le ruote spinte via dagli urti
+export function deformAt(model, x, y, z) {
+  const L = model && model.lat; if (!L) return null;
+  const u = Math.max(0, Math.min(NX - 1.001, (x - L.x0) / L.dx)), w = Math.max(0, Math.min(NY - 1.001, (y - L.y0) / L.dy)), s = Math.max(0, Math.min(NZ - 1.001, (z - L.z0) / L.dz));
+  const i = u | 0, j = w | 0, k = s | 0, fu = u - i, fw = w - j, fs = s - k, out = [0, 0, 0];
+  for (let q = 0; q < 8; q++) {
+    const ii = i + (q & 1), jj = j + ((q >> 1) & 1), kk = k + ((q >> 2) & 1);
+    const wt = ((q & 1) ? fu : 1 - fu) * (((q >> 1) & 1) ? fw : 1 - fw) * (((q >> 2) & 1) ? fs : 1 - fs), id = nodeIdx(ii, jj, kk);
+    out[0] += L.disp[id] * wt; out[1] += L.disp[id + 1] * wt; out[2] += L.disp[id + 2] * wt;
+  }
+  return out;
+}

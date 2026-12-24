@@ -490,7 +490,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   // CAD (solo con mouse): disegno sul PC, o modifica del disegno del pezzo
   const cadBtn = () => { const b = $('lbCad'); b.style.display = matchMedia('(pointer: fine)').matches ? '' : 'none'; b.textContent = P && P.cad ? '📐 MODIFICA IL DISEGNO' : '📐 DISEGNA SUL PC'; };
   $('lbCad').onclick = async () => {
-    const { openCad } = await import('./cad.js?v=355');
+    const { openCad } = await import('./cad.js?v=356');
     box.style.display = 'none';
     openCad({ drawing: P && P.cad, name: P ? P.name : 'Il mio pezzo', onClose: () => { box.style.display = ''; draw(); },
       onDone: np => { const old = P; P = np; if (old) Object.assign(P, { name: old.name, slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair, flip: old.flip });
@@ -499,7 +499,7 @@ export function openLab({ part = null, vmax = null, onSave, onClose } = {}) {
   cadBtn();
   // l'ala migliorata del quaderno già pronta (anche dal telefono, dove il CAD non c'è)
   const ready = async (fn, name) => {
-    const C = await import('./cad.js?v=355');
+    const C = await import('./cad.js?v=356');
     const r = C.drawingToPart(C[fn](), name); if (!r.part) return;
     const old = P; P = r.part; if (old) Object.assign(P, { slot: old.slot, x: old.x, y: old.y, z: old.z, pitch: old.pitch, scale: old.scale, pair: old.pair });
     $('lbSheet').style.display = 'none'; $('lbMsg').textContent = name + ' pronta: scegli dove montarla.'; rebuild(); ctl(); cadBtn();

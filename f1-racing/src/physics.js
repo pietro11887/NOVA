@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=355';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=355';
-import { SURF, SURF_PROPS } from './track.js?v=355';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=356';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=356';
+import { SURF, SURF_PROPS } from './track.js?v=356';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -266,7 +266,7 @@ export class CarPhysics {
       if (!keepDamage) { w.temp = 82; w.core = 80; w.wear = 0; w.flat = 0; w.dirt = 0; w.grain = 0; w.blister = 0; }   // gomme già scaldate dalle termocoperte
     }
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; this.peakG = 0; this.medicalOut = false; }
-    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], leak: [0, 0, 0, 0], failure: null };
+    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], bend: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], leak: [0, 0, 0, 0], failure: null };
     this.projectAll();
     this.settle();
   }
@@ -610,7 +610,8 @@ export class CarPhysics {
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
       const front = i < 2;
-      const toe = (i % 2 === 0 ? -1 : 1) * dmg.susp[i] * 0.045 * dfx;
+      // ruota storta: convergenza sbagliata (verso dentro o fuori, a caso per ogni urto): la vettura tira da una parte
+      const toe = ((dmg.bend && dmg.bend[i]) || (i % 2 === 0 ? -1 : 1)) * dmg.susp[i] * 0.06 * dfx;
       const delta = (front ? this.steer : 0) + toe;
       const cd = Math.cos(delta), sd = Math.sin(delta);
       const wvx = vxl - r * w.y, wvy = vyl + r * w.x;
@@ -1138,7 +1139,7 @@ export class CarPhysics {
     const amt = Math.max(0, impact - 4.2) / 25 * this.dmgScale;   // sotto ~15 km/h di velocità d'urto è una strisciata
     if (amt <= 0) return;
     const add = (k, v) => { d[k] = Math.min(1, d[k] + v); };
-    const susp = (i, v) => { d.susp[i] = Math.min(1, d.susp[i] + v); };
+    const susp = (i, v) => { if (v > 0 && d.bend && !d.bend[i]) d.bend[i] = Math.random() < 0.5 ? -1 : 1; d.susp[i] = Math.min(1, d.susp[i] + v); };
     switch (part) {
       case 'fwL': add('fwL', amt * 1.5); susp(0, amt * 0.3); break;
       case 'fwR': add('fwR', amt * 1.5); susp(1, amt * 0.3); break;
@@ -1158,7 +1159,7 @@ export class CarPhysics {
   applyContactDamage(part, impact) {
     const d = this.damage, k = this.dmgScale;
     const add = (key, v) => { if (v > 0) d[key] = Math.min(1, d[key] + v * k); };
-    const susp = (i, v) => { if (v > 0) d.susp[i] = Math.min(1, d.susp[i] + v * k); };
+    const susp = (i, v) => { if (v > 0 && d.bend && !d.bend[i]) d.bend[i] = Math.random() < 0.5 ? -1 : 1; if (v > 0) d.susp[i] = Math.min(1, d.susp[i] + v * k); };
     switch (part) {
       // sotto ~4,6 m/s (17 km/h di differenza) è un tocco: nessun danno
       case 'fwL': add('fwL', (impact - 4.6) / 14); break;
