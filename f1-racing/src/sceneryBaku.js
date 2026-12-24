@@ -1,11 +1,11 @@
 import { PUBLIC } from './edition.js?v=f01fe25a';
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=352';
+import { buildPitComplex } from './pitComplex.js?v=353';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Scenery, ENV } from './scenery.js?v=352';
-import { PIT, TRACK } from './trackData.js?v=352';
+import { Scenery, ENV } from './scenery.js?v=353';
+import { PIT, TRACK } from './trackData.js?v=353';
 import { texSet, triplanar, ground, addWorldPos, setAniso } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=352';
+import { buildTrees } from './trees.js?v=353';
 const _hsl = {};
 
 // Baku City Circuit: la città vera intorno alla pista, dai dati OpenStreetMap
