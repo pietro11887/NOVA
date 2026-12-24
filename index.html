@@ -73,7 +73,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     background:var(--bg); color:var(--text);
     min-height:100dvh;
-    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+    padding-bottom:calc(78px + env(safe-area-inset-bottom));
     -webkit-font-smoothing:antialiased;
   }
   button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
@@ -95,6 +95,8 @@
   }
   @media (prefers-reduced-transparency: reduce){
     .vetro, header, .search-wrap, .ric-top, .sp-add{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+    header.ridotta{background:var(--card)}
+    header.ridotta::before{display:none}
     .sh-bar{background:var(--sheet);backdrop-filter:none;-webkit-backdrop-filter:none}
   }
   header{
@@ -103,15 +105,41 @@
     backdrop-filter:blur(22px) saturate(180%);
     -webkit-backdrop-filter:blur(22px) saturate(180%);
     padding:calc(14px + env(safe-area-inset-top)) 20px 6px;
-    max-width:640px;margin:0 auto;
-    transition:padding .18s ease, box-shadow .18s ease;
+    width:100%;max-width:640px;margin:0 auto;border-radius:0;
+    transition:padding .24s ease, box-shadow .24s ease, background .24s ease,
+               width .24s ease, max-width .24s ease, border-radius .24s ease, top .24s ease;
   }
   header::after{
     content:"";position:absolute;left:0;right:0;bottom:0;height:.5px;
     background:var(--sep);opacity:0;transition:opacity .18s ease;
   }
-  header.ridotta{padding:calc(7px + env(safe-area-inset-top)) 20px 7px}
-  header.ridotta::after{opacity:1}
+  /* Scorrendo il titolo grande si ritira e quel che resta diventa una bolla di
+     vetro come quella in basso: staccata dai bordi, col contenuto che le passa
+     sotto sfocato. Larga quanto i margini del contenuto, così si allinea a
+     ricerca e filtri che le restano appiccicati sotto. */
+  header.ridotta{
+    top:calc(8px + env(safe-area-inset-top));
+    width:calc(100% - 32px);max-width:420px;
+    padding:7px 8px 7px 18px;
+    border-radius:999px;
+    background:var(--tabbar);
+    box-shadow:
+      inset 0 .5px 0 var(--filo),
+      inset 0 0 0 .5px var(--sheen),
+      0 1px 2px rgba(0,0,0,.06),
+      0 10px 28px rgba(0,0,0,.16);
+  }
+  header.ridotta::after{opacity:0}
+  header.ridotta::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(180deg,var(--sheen),rgba(255,255,255,0) 60%);
+  }
+  header.ridotta .hd{align-items:center}
+  /* dentro il vetro un cerchio pieno peserebbe: il pulsante del tema si alleggerisce */
+  header.ridotta #tema-btn{
+    width:34px;height:34px;margin-top:0;
+    background:transparent;box-shadow:none;
+  }
   .hd-grande{transition:opacity .16s ease, max-height .2s ease}
   header.ridotta .hd-grande{opacity:0;max-height:0;overflow:hidden;pointer-events:none}
   .hd-piccola{
@@ -125,16 +153,31 @@
     flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);
     color:var(--text2);display:flex;align-items:center;justify-content:center;
     box-shadow:var(--shadow);margin-top:2px;
+    transition:width .24s ease, height .24s ease, margin-top .24s ease,
+               background .24s ease, box-shadow .24s ease;
   }
   #tema-btn svg{display:block}
   .app-name{font-size:28px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
   .app-name span{color:var(--accent)}
   .subtitle{color:var(--text2);font-size:16px;margin-top:2px;font-weight:500}
 
-  main{max-width:640px;margin:0 auto;padding:10px 16px 24px}
-  .screen{display:none;animation:fadein .18s ease}
+  main{max-width:640px;margin:0 auto;padding:10px 16px 24px;overflow-x:clip}
+  .screen{
+    display:none;animation:fadein .18s ease;
+    transition:transform .3s cubic-bezier(.32,.72,.28,1), opacity .3s ease;
+  }
   .screen.active{display:block}
+  .screen.trascina{transition:none}   /* mentre il dito è giù si segue lui, non l'orologio */
   @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* La voce nuova entra dal lato da cui è arrivato il dito */
+  main.da-destra .screen.active{animation:entra-destra .3s cubic-bezier(.32,.72,.28,1)}
+  main.da-sinistra .screen.active{animation:entra-sinistra .3s cubic-bezier(.32,.72,.28,1)}
+  @keyframes entra-destra{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:none}}
+  @keyframes entra-sinistra{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    main.da-destra .screen.active,main.da-sinistra .screen.active{animation:fadein .18s ease}
+    .screen{transition:none}
+  }
 
   /* ---------- Search ---------- */
   .search-wrap{
@@ -317,7 +360,7 @@
 
   /* ---------- CTA ---------- */
   #cta{
-    position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));
+    position:fixed;left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
     display:flex;justify-content:center;padding:0 16px 10px;z-index:20;
     pointer-events:none;
   }
@@ -341,9 +384,9 @@
   :root{ --molla:cubic-bezier(.34,1.42,.52,1); }
   #tabbar{
     position:fixed;z-index:30;
-    left:50%;bottom:calc(12px + env(safe-area-inset-bottom));
+    left:50%;bottom:calc(5px + env(safe-area-inset-bottom));
     transform:translateX(-50%);
-    width:calc(100% - 28px);max-width:420px;
+    width:calc(100% - 32px);max-width:420px;
     display:flex;align-items:stretch;
     padding:5px;border-radius:999px;
     background:var(--tabbar);
@@ -382,6 +425,7 @@
     transition:transform .34s var(--molla);
   }
   #tabbar .bolla.vola i{transform:scale(1.07,.87)}   /* si allunga mentre viaggia */
+  #tabbar .bolla.trascina{transition:none}           /* sotto il dito niente ritardo */
   #tabbar button{
     flex:1;position:relative;z-index:1;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -996,7 +1040,7 @@
   }
   .prow.on .tick{background:var(--accent);border-color:var(--accent);color:#fff}
   .prep-cta{
-    position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));
+    position:fixed;left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
     z-index:20;padding:0 16px 10px;display:flex;justify-content:center;pointer-events:none;
   }
   .prep-cta button{
@@ -2006,8 +2050,8 @@ const hd = document.querySelector("header");
 // non ci finisce sopra di un paio di pixel.
 function misuraHeader() {
   if (!hd.classList.contains("ridotta")) return;
-  const h = Math.round(hd.getBoundingClientRect().height);
-  if (h > 0) document.documentElement.style.setProperty("--hd-h", h + "px");
+  const giu = Math.round(hd.getBoundingClientRect().bottom);
+  if (giu > 0) document.documentElement.style.setProperty("--hd-h", giu + "px");
 }
 function aggiornaFiltriStretti() {
   const rt = document.querySelector(".ric-top");
@@ -2147,6 +2191,93 @@ $("#ric-list").addEventListener("click", e => {
 $("#tabbar").addEventListener("click", e => {
   const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t);
 });
+
+// ---------- Si cambia voce anche scorrendo col dito ----------
+// La bolla segue il dito mentre trascini, perché --i accetta i decimali:
+// mezza strada fra due voci è semplicemente 1.5. Al rilascio decide se la
+// spinta basta per passare oltre o se tornare indietro.
+const mainEl = document.querySelector("main");
+let gesto = null;
+
+// Le strisce di ricette della Home scorrono per conto loro: lì il dito è
+// già impegnato e non deve cambiare schermata.
+function dentroUnoScorrevole(el) {
+  while (el && el !== mainEl) {
+    if (el.scrollWidth > el.clientWidth + 2) {
+      const ov = getComputedStyle(el).overflowX;
+      if (ov === "auto" || ov === "scroll") return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
+function schermoAttivo() { return $("#screen-" + state.tab); }
+
+mainEl.addEventListener("touchstart", e => {
+  gesto = null;
+  if (e.touches.length !== 1) return;
+  if (ORDINE_TAB.indexOf(state.tab) < 0) return;              // schermata fuori dalla barra
+  if ($("#sheet").classList.contains("show")) return;
+  if ($("#cook").classList.contains("show")) return;
+  if (dentroUnoScorrevole(e.target)) return;
+  const t = e.touches[0];
+  gesto = { x0: t.clientX, y0: t.clientY, t0: Date.now(), asse: null, dx: 0, p: 0 };
+}, { passive: true });
+
+mainEl.addEventListener("touchmove", e => {
+  if (!gesto) return;
+  const t = e.touches[0];
+  const dx = t.clientX - gesto.x0, dy = t.clientY - gesto.y0;
+  if (!gesto.asse) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    // decide una volta sola: o si scorre la pagina, o si cambia voce
+    gesto.asse = Math.abs(dx) > Math.abs(dy) * 1.3 ? "x" : "y";
+    if (gesto.asse !== "x") { gesto = null; return; }
+    $("#bolla").classList.add("trascina");
+    schermoAttivo().classList.add("trascina");
+  }
+  e.preventDefault();
+  const i = ORDINE_TAB.indexOf(state.tab);
+  let p = -dx / mainEl.clientWidth;                           // positivo = verso la voce dopo
+  if ((p < 0 && i === 0) || (p > 0 && i === ORDINE_TAB.length - 1)) p *= .25;   // ai capi il dito frena
+  p = Math.max(-1, Math.min(1, p));
+  gesto.dx = dx; gesto.p = p;
+  $("#bolla").style.setProperty("--i", (i + p).toFixed(4));
+  const sc = schermoAttivo();
+  sc.style.transform = "translateX(" + (-p * mainEl.clientWidth * .38).toFixed(1) + "px)";
+  sc.style.opacity = (1 - Math.min(Math.abs(p), .5) * .7).toFixed(3);
+}, { passive: false });
+
+function chiudiGesto() {
+  if (!gesto) return;
+  const g = gesto; gesto = null;
+  const sc = schermoAttivo();
+  $("#bolla").classList.remove("trascina");
+  if (g.asse !== "x") { sc.classList.remove("trascina"); return; }
+
+  const i = ORDINE_TAB.indexOf(state.tab);
+  const vel = Math.abs(g.dx) / Math.max(Date.now() - g.t0, 1);   // px al millisecondo
+  const j = i + (g.p > 0 ? 1 : -1);
+  const passa = (Math.abs(g.p) > .28 || (vel > .45 && Math.abs(g.p) > .06))
+             && j >= 0 && j < ORDINE_TAB.length;
+
+  if (passa) {
+    // la schermata vecchia sparisce con il cambio: niente ritorno al suo posto,
+    // o si vedrebbero due movimenti sovrapposti
+    sc.style.transform = ""; sc.style.opacity = "";
+    mainEl.classList.add(g.p > 0 ? "da-destra" : "da-sinistra");
+    setTab(ORDINE_TAB[j]);
+    setTimeout(() => mainEl.classList.remove("da-destra", "da-sinistra"), 330);
+    requestAnimationFrame(() => sc.classList.remove("trascina"));
+  } else {
+    sc.classList.remove("trascina");      // prima la transizione, poi il ritorno
+    sc.style.transform = ""; sc.style.opacity = "";
+    muoviBolla(state.tab);
+  }
+}
+mainEl.addEventListener("touchend", chiudiGesto);
+mainEl.addEventListener("touchcancel", chiudiGesto);
 $("#cta-btn").addEventListener("click", e => setTab(e.target.dataset.go));
 
 $("#backdrop").addEventListener("click", closeSheet);

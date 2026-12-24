@@ -26,6 +26,10 @@ Le selezioni vengono ricordate tra una visita e l'altra. Funziona su telefono e 
 
 **Intestazione** — in cima c'è il titolo grande; appena scorri si contrae in una barretta sottile che resta lì, con il nome della schermata e il pulsante del tema. Quello che era già appiccicato in alto (ricerca, filtri, categorie, campo della spesa) si posiziona sotto: l'altezza da contratta viene misurata, non indovinata, perché dipende dal telefono.
 
+**Intestazione a bolla** — scorrendo, il titolo grande si ritira e quel che resta (nome della schermata e pulsante del tema) diventa una bolla di vetro uguale a quella in basso: staccata dai bordi, col contenuto che le passa sotto sfocato. È larga quanto i margini del contenuto, così ricerca, filtri e categorie che le restano appiccicati sotto le si allineano; quello che resta sotto viene agganciato al suo **bordo inferiore sullo schermo**, non alla sua altezza, perché ora galleggia invece di stare attaccata in cima.
+
+**Si cambia voce anche col dito** — trascinando in orizzontale si passa da una voce all'altra, e la bolla segue il dito mentre trascini: `--i` accetta i decimali, quindi mezza strada fra due voci è semplicemente `1.5`. Al rilascio la spinta decide se passare oltre (oltre un quarto di schermo, o un gesto veloce) o tornare indietro, e la schermata nuova entra dal lato da cui è arrivato il dito. L'asse si decide una volta sola al primo movimento: o si scorre la pagina in verticale, o si cambia voce, mai le due cose insieme. Ai due capi il dito incontra resistenza, e dentro le strisce di ricette della Home — che scorrono per conto loro — il gesto non viene intercettato.
+
 **Barra in basso** — non è una fascia bianca attaccata al fondo: è un confetto di vetro staccato dai bordi, con dentro una **bolla che scivola** sulla voce scelta. Mentre viaggia si allunga un poco e si riappiattisce all'arrivo, così il movimento sembra liquido invece che meccanico; la corsa è una transizione sola dall'inizio alla fine, perché lo schiacciamento vive su un elemento suo e non la interrompe. La bolla è larga esattamente uno dei quattro posti e si sposta di un posto intero per volta: non c'è niente da misurare e regge rotazioni e schermi stretti. Nelle schermate che non hanno una voce nella barra (spesa, crea, prepara) sparisce, invece di indicare un posto dove non sei.
 
 Le barre che restano sono in **vetro smerigliato**: semitrasparenti, con il contenuto sfocato che ci scorre sotto (`backdrop-filter`). Dove il browser non lo sostiene, o dove l'utente ha chiesto meno trasparenza nelle impostazioni di sistema, tornano piene.
@@ -56,7 +60,7 @@ Una volta online, dal browser del telefono si aggiunge alla schermata Home (su i
 
 L'icona sulla schermata Home si mette **una volta sola**: gli aggiornamenti arrivano da soli, non serve reinstallare nulla.
 
-Quando pubblichi una nuova versione, alza `VERSIONE` in `sw.js` (`qb-v5` → `qb-v6`): le cache vecchie vengono buttate e i telefoni prendono i file aggiornati. Rientrando nell'app viene controllato se c'è una versione nuova; quando è pronta compare in basso un riquadro **«Nuova versione pronta — Ricarica»**, così non si continua a vedere quella vecchia fino alla riapertura successiva.
+Quando pubblichi una nuova versione, alza `VERSIONE` in `sw.js` (`qb-v6` → `qb-v7`): le cache vecchie vengono buttate e i telefoni prendono i file aggiornati. Rientrando nell'app viene controllato se c'è una versione nuova; quando è pronta compare in basso un riquadro **«Nuova versione pronta — Ricarica»**, così non si continua a vedere quella vecchia fino alla riapertura successiva.
 
 ## Struttura
 
