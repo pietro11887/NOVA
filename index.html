@@ -161,7 +161,12 @@
   .app-name span{color:var(--accent)}
   .subtitle{color:var(--text2);font-size:16px;margin-top:2px;font-weight:500}
 
-  main{max-width:640px;margin:0 auto;padding:10px 16px 24px;overflow-x:clip}
+  /* Il movimento orizzontale lo gestiamo noi (cambia voce), il verticale resta
+     al browser, che lo fa meglio di qualsiasi codice. Senza questa riga Safari
+     decide da solo appena il dito parte e poi ignora chi prova a fermarlo.
+     Le strisce di ricette scorrono per conto loro: sono contenitori di
+     scorrimento, il browser si ferma lì e continuano a funzionare. */
+  main{max-width:640px;margin:0 auto;padding:10px 16px 24px;overflow-x:clip;touch-action:pan-y}
   .screen{
     display:none;animation:fadein .18s ease;
     transition:transform .3s cubic-bezier(.32,.72,.28,1), opacity .3s ease;
@@ -388,7 +393,7 @@
     transform:translateX(-50%);
     width:calc(100% - 32px);max-width:420px;
     display:flex;align-items:stretch;
-    padding:5px;border-radius:999px;
+    padding:5px;border-radius:999px;touch-action:pan-y;
     background:var(--tabbar);
     backdrop-filter:blur(26px) saturate(200%);
     -webkit-backdrop-filter:blur(26px) saturate(200%);
@@ -2188,7 +2193,9 @@ $("#ric-list").addEventListener("click", e => {
   if (e.target.closest("#goto-app")) setTab("app");
 });
 
+let fineGesto = 0;
 $("#tabbar").addEventListener("click", e => {
+  if (Date.now() - fineGesto < 400) return;   // è il coda di un trascinamento, non un tocco
   const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t);
 });
 
@@ -2199,47 +2206,59 @@ $("#tabbar").addEventListener("click", e => {
 const mainEl = document.querySelector("main");
 let gesto = null;
 
-// Le strisce di ricette della Home scorrono per conto loro: lì il dito è
-// già impegnato e non deve cambiare schermata.
-function dentroUnoScorrevole(el) {
-  while (el && el !== mainEl) {
+// Le strisce di ricette scorrono per conto loro. Ma solo finché hanno
+// ancora strada da quella parte: arrivate in fondo il dito è libero, e il
+// gesto passa al cambio di voce invece di morire lì.
+function scorrevoleSotto(el, radice) {
+  while (el && el !== radice) {
     if (el.scrollWidth > el.clientWidth + 2) {
       const ov = getComputedStyle(el).overflowX;
-      if (ov === "auto" || ov === "scroll") return true;
+      if (ov === "auto" || ov === "scroll") return el;
     }
     el = el.parentElement;
   }
-  return false;
+  return null;
+}
+function haAncoraStrada(s, dx) {
+  if (!s) return false;
+  return dx < 0 ? s.scrollLeft < s.scrollWidth - s.clientWidth - 2 : s.scrollLeft > 2;
 }
 
 function schermoAttivo() { return $("#screen-" + state.tab); }
 
-mainEl.addEventListener("touchstart", e => {
+function inizioGesto(e) {
   gesto = null;
   if (e.touches.length !== 1) return;
   if (ORDINE_TAB.indexOf(state.tab) < 0) return;              // schermata fuori dalla barra
   if ($("#sheet").classList.contains("show")) return;
   if ($("#cook").classList.contains("show")) return;
-  if (dentroUnoScorrevole(e.target)) return;
   const t = e.touches[0];
-  gesto = { x0: t.clientX, y0: t.clientY, t0: Date.now(), asse: null, dx: 0, p: 0 };
-}, { passive: true });
+  const barra = e.currentTarget.id === "tabbar";
+  gesto = {
+    x0: t.clientX, y0: t.clientY, t0: Date.now(), asse: null, dx: 0, p: 0,
+    // sulla barra il dito trascina la bolla di suo: un posto è un quarto di
+    // barra. Sul contenuto invece una voce intera vale uno schermo.
+    passo: barra ? $("#tabbar").clientWidth / ORDINE_TAB.length : mainEl.clientWidth,
+    scorrevole: barra ? null : scorrevoleSotto(e.target, mainEl),
+  };
+}
 
-mainEl.addEventListener("touchmove", e => {
+function muoveGesto(e) {
   if (!gesto) return;
   const t = e.touches[0];
   const dx = t.clientX - gesto.x0, dy = t.clientY - gesto.y0;
   if (!gesto.asse) {
-    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
     // decide una volta sola: o si scorre la pagina, o si cambia voce
     gesto.asse = Math.abs(dx) > Math.abs(dy) * 1.3 ? "x" : "y";
     if (gesto.asse !== "x") { gesto = null; return; }
+    if (haAncoraStrada(gesto.scorrevole, dx)) { gesto = null; return; }
     $("#bolla").classList.add("trascina");
     schermoAttivo().classList.add("trascina");
   }
-  e.preventDefault();
+  if (e.cancelable) e.preventDefault();
   const i = ORDINE_TAB.indexOf(state.tab);
-  let p = -dx / mainEl.clientWidth;                           // positivo = verso la voce dopo
+  let p = -dx / gesto.passo;                                  // positivo = verso la voce dopo
   if ((p < 0 && i === 0) || (p > 0 && i === ORDINE_TAB.length - 1)) p *= .25;   // ai capi il dito frena
   p = Math.max(-1, Math.min(1, p));
   gesto.dx = dx; gesto.p = p;
@@ -2247,11 +2266,12 @@ mainEl.addEventListener("touchmove", e => {
   const sc = schermoAttivo();
   sc.style.transform = "translateX(" + (-p * mainEl.clientWidth * .38).toFixed(1) + "px)";
   sc.style.opacity = (1 - Math.min(Math.abs(p), .5) * .7).toFixed(3);
-}, { passive: false });
+}
 
 function chiudiGesto() {
   if (!gesto) return;
   const g = gesto; gesto = null;
+  if (g.asse === "x") fineGesto = Date.now();
   const sc = schermoAttivo();
   $("#bolla").classList.remove("trascina");
   if (g.asse !== "x") { sc.classList.remove("trascina"); return; }
@@ -2276,8 +2296,14 @@ function chiudiGesto() {
     muoviBolla(state.tab);
   }
 }
-mainEl.addEventListener("touchend", chiudiGesto);
-mainEl.addEventListener("touchcancel", chiudiGesto);
+// Lo stesso gesto vale sul contenuto e sulla barra: chi vuole cambiare voce
+// scorrendo prova l'uno o l'altra, e in tutti e due i casi funziona.
+for (const zona of [mainEl, $("#tabbar")]) {
+  zona.addEventListener("touchstart", inizioGesto, { passive: true });
+  zona.addEventListener("touchmove", muoveGesto, { passive: false });
+  zona.addEventListener("touchend", chiudiGesto);
+  zona.addEventListener("touchcancel", chiudiGesto);
+}
 $("#cta-btn").addEventListener("click", e => setTab(e.target.dataset.go));
 
 $("#backdrop").addEventListener("click", closeSheet);
