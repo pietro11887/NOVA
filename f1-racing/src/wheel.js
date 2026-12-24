@@ -1,7 +1,7 @@
 // Il telefono come volante: si collega al gioco aperto sul PC (stesso collegamento delle gare online, codice a parte)
 // e manda sterzo (inclinando il telefono), gas, freno e i pulsanti del volante. Il PC rimanda velocità, marcia,
 // giri del motore, posizione e giro, e la categoria della vettura: il volante cambia (F1, GT, MotoGP, stradale, kart).
-import { Online } from './online.js?v=358';
+import { Online } from './online.js?v=359';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -26,8 +26,9 @@ net.onStatus = (t, k) => {
 net.onMsg = m => {
   if (m.k === 'open') { $('state').textContent = '● COLLEGATO'; $('state').className = 'pill st ok'; }
   else if (m.k === 'lost') { $('state').textContent = '● SCOLLEGATO: riprovo…'; $('state').className = 'pill st err'; setTimeout(() => { if (!net.connected) net.tryConn && net.tryConn(); }, 1500); }
+  else if (m.k === 'hv') buzz(m.ms);                      // urto: un colpo
   else if (m.k === 'wi') {
-    info = m;
+    info = m; hvNow = m.hv || 0;
     if (m.kind !== kind) buildWheel(m.kind);
     if (m.cal !== lastCal) { if (lastCal !== null) recenter(); lastCal = m.cal; }
     paint();
@@ -75,6 +76,9 @@ function readTilt() {
   return Math.max(-1, Math.min(1, (d - Math.sign(d) * dz) / sens));
 }
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* niente */ } };
+// vibrazione continua della vettura (cordoli, frenate, slittamenti): intensità dal gioco, impulsi qui ogni 70 ms
+let hvNow = 0;
+setInterval(() => { if (hvNow > 8 && net.connected) buzz(Math.max(8, hvNow / 100 * 60)); }, 70);
 
 // ---------------------------------------------------------------- pedali (più dita insieme)
 function pedal(el, key) {
