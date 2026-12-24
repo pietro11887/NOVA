@@ -43,11 +43,14 @@ const nodePos = (L, i, j, k, out) => out.set(L.x0 + i * L.dx, L.y0 + j * L.dy, L
 
 // urto: P = fisica della vettura (posizione), ev = evento d'urto della fisica (punto, velocità d'urto, ribaltamento)
 // skip(o) = pezzi da lasciare stare (ruote, pezzi disegnati...); onCloned(o, orig) quando si copia una geometria
-export function deformHit(model, ev, { skip = () => false, onCloned = null } = {}) {
+// kind 'f1': monoposto di carbonio. Il muso e le pance si sbriciolano (pezzi spigolosi, meno profondità: il carbonio
+// assorbe rompendosi), la cellula di sicurezza intorno al pilota quasi non si muove.
+export function deformHit(model, ev, { skip = () => false, onCloned = null, kind = 'gt' } = {}) {
   if (!model || !model.root) return false;
   let L = model.lat;
-  if (!L) { L = model.lat = build(model, skip); if (!L) return false; }
-  const D = ev.tumble ? Math.min(0.5, crushDepth(ev.impact) * 0.6) : crushDepth(ev.impact, ev.soft);
+  if (!L) { L = model.lat = build(model, skip); if (!L) return false; L.kind = kind; }
+  const F1 = L.kind === 'f1';
+  const D = (ev.tumble ? Math.min(0.5, crushDepth(ev.impact) * 0.6) : crushDepth(ev.impact, ev.soft)) * (F1 ? 0.75 : 1);
   if (D < 0.006) return false;
   // punto d'urto e direzione (verso l'interno) nel telaio della vettura
   model.root.updateMatrixWorld(true); _inv.copy(model.root.matrixWorld).invert();
@@ -84,13 +87,16 @@ export function deformHit(model, ev, { skip = () => false, onCloned = null } = {
     // lamiera che si accartoccia: dove si comprime si solleva (cofano) e si gonfia di lato; un po' irregolare
     const n = Math.sin((i * 12.9898 + j * 78.233 + k * 37.719 + seed * 100)) * 43758.5453, rnd = n - Math.floor(n) - 0.5;
     if (!ev.tumble) {
-      const up = (p.y > midY ? 0.24 : -0.05) * m * (1 + rnd * 0.8);
+      const up = (p.y > midY ? 0.24 : -0.05) * m * (1 + rnd * 0.8) * (F1 ? 0.3 : 1);     // (il carbonio si rompe, non si gonfia)
       L.disp[id + 1] += up;
       const side = Math.abs(dir.x) > 0.7 ? Math.sign(p.z - (L.z0 + L.wid / 2)) * 0.18 * m * (1 + rnd) : 0;
       L.disp[id + 2] += side;
     } else { L.disp[id] += rnd * 0.15 * m; L.disp[id + 2] += rnd * 0.15 * m; }
     // non oltre una certa misura: la cellula di sicurezza (abitacolo) resiste
-    const mag = Math.hypot(L.disp[id], L.disp[id + 1], L.disp[id + 2]), cap = 1.25;
+    // F1: cellula di sicurezza (abitacolo e serbatoio, a metà vettura, stretta e bassa): resiste quasi del tutto
+    const fx = i / (NX - 1), fz = Math.abs(k / (NZ - 1) - 0.5);
+    const cell = F1 && fx > 0.3 && fx < 0.66 && fz < 0.25;
+    const mag = Math.hypot(L.disp[id], L.disp[id + 1], L.disp[id + 2]), cap = cell ? 0.04 : F1 ? 0.95 : 1.25;
     if (mag > cap) { L.disp[id] *= cap / mag; L.disp[id + 1] *= cap / mag; L.disp[id + 2] *= cap / mag; }
   }
   L.dirty = true;
@@ -128,7 +134,9 @@ export function deformFlush(model) {
         const rx = u * L.dx, ry = w * L.dy, rz = s * L.dz;
         const nz1 = Math.sin(rx * 9.1 + rz * 3.7) * Math.sin(ry * 11.3 + rx * 2.9) + 0.5 * Math.sin(rx * 23.7 + ry * 17.1 + rz * 13.3);
         const nz2 = Math.sin(rz * 8.3 + ry * 6.1) * Math.cos(rx * 12.7) + 0.5 * Math.sin(rz * 21.1 + rx * 15.9);
-        const amp = Math.min(0.075, (mag - 0.03) * 0.16);
+        let amp = Math.min(0.075, (mag - 0.03) * 0.16);
+        // carbonio: niente pieghe morbide, schegge (a gradini, spigolose)
+        if (L.kind === 'f1') { amp = Math.min(0.05, (mag - 0.03) * 0.14); const q = 0.025; oy += Math.round(nz1 * amp / q) * q * 0.6; oz += Math.round(nz2 * amp / q) * q * 0.5; }
         oy += nz1 * amp; oz += nz2 * amp * 0.7; ox += nz2 * amp * 0.4;
       }
       dv.set(ox, oy, oz).applyMatrix3(lin);
