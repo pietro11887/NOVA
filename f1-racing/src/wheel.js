@@ -1,7 +1,7 @@
 // Il telefono come volante: si collega al gioco aperto sul PC (stesso collegamento delle gare online, codice a parte)
 // e manda sterzo (inclinando il telefono), gas, freno e i pulsanti del volante. Il PC rimanda velocità, marcia,
 // giri del motore, posizione e giro, e la categoria della vettura: il volante cambia (F1, GT, MotoGP, stradale, kart).
-import { Online } from './online.js?v=359';
+import { Online } from './online.js?v=360';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -78,7 +78,7 @@ function readTilt() {
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* niente */ } };
 // vibrazione continua della vettura (cordoli, frenate, slittamenti): intensità dal gioco, impulsi qui ogni 70 ms
 let hvNow = 0;
-setInterval(() => { if (hvNow > 8 && net.connected) buzz(Math.max(8, hvNow / 100 * 60)); }, 70);
+setInterval(() => { if (hvNow > 8 && net.connected) buzz(40 + hvNow / 100 * 50); }, 110);
 
 // ---------------------------------------------------------------- pedali (più dita insieme)
 function pedal(el, key) {

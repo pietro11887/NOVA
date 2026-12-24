@@ -55,13 +55,14 @@ export class Haptics {
     // limitatore: colpetti leggeri
     if (phys.limiter && sp > 2) I = Math.max(I, 0.22);
     this.lastI = I;
-    // impulsi: ogni 70 ms (35 ms per i ritmi veloci), lunghi quanto l'intensità
+    // impulsi: il motorino dei telefoni non si sente sotto i ~35 ms, quindi impulsi di almeno 40 ms, più lunghi con
+    // l'intensità, ripetuti ogni 90–140 ms (i cordoli più fitti: tremolio a ritmo)
     this.acc += dt;
-    const period = 0.07 * rhythm;
+    const period = rhythm < 0.6 ? 0.09 : rhythm < 0.9 ? 0.11 : 0.14;
     if (this.acc < period) return;
     this.acc = 0;
     if (I < 0.08) return;
-    this.play(Math.max(8, I * period * 1000 * 0.85), I, Math.min(1, I * 1.2));
+    this.play(Math.min(period * 1000 * 0.8, 40 + I * 60), I, Math.min(1, I * 1.2));
   }
 }
 
