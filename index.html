@@ -29,7 +29,8 @@
     --orange:#e08700; --orange-soft:rgba(255,159,10,.14);
     --chip:#ffffff; --chip-border:rgba(60,60,67,.16);
     --sheet:#ffffff; --backdrop:rgba(0,0,0,.4);
-    --tabbar:rgba(249,249,251,.92);
+    --tabbar:rgba(255,255,255,.6); --bolla:rgba(255,255,255,.95);
+    --sheen:rgba(255,255,255,.5); --filo:rgba(255,255,255,.75);
     --vetro:rgba(242,242,247,.7); --vetro-alto:rgba(255,255,255,.72);
     --shadow:0 1px 3px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
   }
@@ -46,7 +47,8 @@
       --orange:#ff9f0a; --orange-soft:rgba(255,159,10,.16);
       --chip:#1c1c1e; --chip-border:rgba(84,84,88,.65);
       --sheet:#1c1c1e; --backdrop:rgba(0,0,0,.6);
-      --tabbar:rgba(22,22,24,.94);
+      --tabbar:rgba(20,20,22,.7); --bolla:rgba(255,255,255,.16);
+      --sheen:rgba(255,255,255,.13); --filo:rgba(255,255,255,.26);
       --vetro:rgba(0,0,0,.6); --vetro-alto:rgba(28,28,30,.68);
       --shadow:0 1px 3px rgba(0,0,0,.4);
     }
@@ -60,7 +62,8 @@
       --orange:#ff9f0a; --orange-soft:rgba(255,159,10,.16);
       --chip:#1c1c1e; --chip-border:rgba(84,84,88,.65);
       --sheet:#1c1c1e; --backdrop:rgba(0,0,0,.6);
-      --tabbar:rgba(22,22,24,.94);
+      --tabbar:rgba(20,20,22,.7); --bolla:rgba(255,255,255,.16);
+      --sheen:rgba(255,255,255,.13); --filo:rgba(255,255,255,.26);
       --vetro:rgba(0,0,0,.6); --vetro-alto:rgba(28,28,30,.68);
       --shadow:0 1px 3px rgba(0,0,0,.4);
   }
@@ -314,7 +317,7 @@
 
   /* ---------- CTA ---------- */
   #cta{
-    position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));
+    position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));
     display:flex;justify-content:center;padding:0 16px 10px;z-index:20;
     pointer-events:none;
   }
@@ -330,30 +333,95 @@
   #cta button:active{transform:scale(.97)}
   #cta.hidden{display:none}
 
-  /* ---------- Tab bar ---------- */
+  /* ---------- Tab bar: una bolla di vetro che galleggia ----------
+     Non è più una fascia bianca attaccata al fondo: è un confetto di vetro
+     staccato dai bordi, con dentro una bolla che scivola sulla voce scelta.
+     La molla è un'andatura con un filo di rimbalzo: il movimento sembra
+     liquido invece che meccanico. */
+  :root{ --molla:cubic-bezier(.34,1.42,.52,1); }
   #tabbar{
-    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    position:fixed;z-index:30;
+    left:50%;bottom:calc(12px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    width:calc(100% - 28px);max-width:420px;
+    display:flex;align-items:stretch;
+    padding:5px;border-radius:999px;
     background:var(--tabbar);
-    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-    border-top:.5px solid var(--sep);
-    display:flex;justify-content:space-around;
-    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    backdrop-filter:blur(26px) saturate(200%);
+    -webkit-backdrop-filter:blur(26px) saturate(200%);
+    box-shadow:
+      inset 0 .5px 0 var(--filo),               /* il filo di luce in alto */
+      inset 0 0 0 .5px var(--sheen),
+      0 1px 2px rgba(0,0,0,.06),
+      0 12px 34px rgba(0,0,0,.18);
   }
+  /* riflesso: è questo che la fa leggere come vetro e non come plastica */
+  #tabbar::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(180deg,var(--sheen),rgba(255,255,255,0) 48%);
+  }
+  /* La bolla è larga esattamente uno dei quattro posti, così si sposta di
+     un numero intero di posti: niente da misurare, e resiste alle rotazioni. */
+  #tabbar .bolla{
+    position:absolute;left:5px;top:5px;bottom:5px;
+    width:calc((100% - 10px) / 4);
+    border-radius:999px;pointer-events:none;
+    transform:translateX(calc(var(--i,0) * 100%));
+    transition:transform .52s var(--molla), opacity .25s ease;
+    will-change:transform;
+  }
+  /* figlio separato: la schiacciata vive di vita propria e non interrompe
+     la corsa orizzontale, che resta una sola transizione dall'inizio alla fine */
+  #tabbar .bolla i{
+    position:absolute;inset:0;border-radius:inherit;
+    background:var(--bolla);
+    box-shadow:
+      inset 0 .5px 0 var(--filo),
+      inset 0 0 0 .5px var(--sheen),
+      0 1px 3px rgba(0,0,0,.1);
+    transition:transform .34s var(--molla);
+  }
+  #tabbar .bolla.vola i{transform:scale(1.07,.87)}   /* si allunga mentre viaggia */
   #tabbar button{
-    flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:2px;
-    color:var(--text3);font-size:10.5px;font-weight:600;padding:4px 0;position:relative;
+    flex:1;position:relative;z-index:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:var(--text2);font-size:10.5px;font-weight:600;padding:7px 0 6px;
+    transition:color .3s ease;
   }
-  #tabbar button .ti{height:22px;opacity:.75;transition:opacity .12s}
+  #tabbar button .ti{
+    height:22px;opacity:.78;
+    transition:transform .5s var(--molla), opacity .3s ease;
+  }
   #tabbar button .ti svg{display:block}
+  #tabbar button .lb{
+    opacity:.85;white-space:nowrap;
+    transition:opacity .3s ease, transform .5s var(--molla);
+  }
+  @media (max-width:339px){ #tabbar button .lb{font-size:9.5px} }
   #tabbar button.on{color:var(--accent)}
-  #tabbar button.on .ti{opacity:1}
+  #tabbar button.on .ti{opacity:1;transform:translateY(-1px) scale(1.08)}
+  #tabbar button.on .lb{opacity:1}
+  #tabbar button:active .ti{transform:scale(.86)}
   #tabbar .badge{
-    position:absolute;top:-2px;right:calc(50% - 26px);
+    position:absolute;top:1px;right:calc(50% - 24px);
     background:var(--green);color:#fff;font-size:10px;font-weight:800;
     border-radius:999px;min-width:17px;height:17px;padding:0 4px;
     display:none;align-items:center;justify-content:center;
+    box-shadow:0 0 0 2px var(--tabbar);
   }
   #tabbar .badge.show{display:flex}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    #tabbar{background:var(--card)}
+  }
+  @media (prefers-reduced-transparency: reduce){
+    #tabbar{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
+    #tabbar::before{display:none}
+    #tabbar .bolla i{background:var(--accent-soft)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #tabbar .bolla,#tabbar .bolla i,#tabbar button .ti{transition:none}
+    #tabbar .bolla.vola i{transform:none}
+  }
 
   /* ---------- Sheet ---------- */
   #backdrop{
@@ -928,7 +996,7 @@
   }
   .prow.on .tick{background:var(--accent);border-color:var(--accent);color:#fff}
   .prep-cta{
-    position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));
+    position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));
     z-index:20;padding:0 16px 10px;display:flex;justify-content:center;pointer-events:none;
   }
   .prep-cta button{
@@ -1145,10 +1213,11 @@
 <div id="cta"><button id="cta-btn"></button></div>
 
 <nav id="tabbar">
-  <button data-t="home" class="on"><span class="ti" data-ui="home"></span>Home</button>
-  <button data-t="ing"><span class="ti" data-ui="basket"></span>Ingredienti</button>
-  <button data-t="app"><span class="ti" data-ui="tools"></span>Strumenti</button>
-  <button data-t="ric" style="position:relative"><span class="badge" id="ric-badge"></span><span class="ti" data-ui="dish"></span>Ricette</button>
+  <span class="bolla" id="bolla"><i></i></span>
+  <button data-t="home" class="on"><span class="ti" data-ui="home"></span><span class="lb">Home</span></button>
+  <button data-t="ing"><span class="ti" data-ui="basket"></span><span class="lb">Ingredienti</span></button>
+  <button data-t="app"><span class="ti" data-ui="tools"></span><span class="lb">Strumenti</span></button>
+  <button data-t="ric"><span class="badge" id="ric-badge"></span><span class="ti" data-ui="dish"></span><span class="lb">Ricette</span></button>
 </nav>
 
 <div id="cook" role="dialog" aria-modal="true">
@@ -1955,11 +2024,33 @@ addEventListener("scroll", () => {
 }, { passive: true });
 addEventListener("resize", misuraHeader);
 hd.addEventListener("transitionend", misuraHeader);
+// La bolla della barra in basso. Si sposta di un posto intero per volta, e
+// mentre viaggia si schiaccia un poco: è quello che la fa sembrare liquida.
+// Le schermate che non hanno una voce nella barra (spesa, crea, prepara) la
+// fanno sparire, altrimenti indicherebbe una voce dove non siamo.
+const ORDINE_TAB = ["home", "ing", "app", "ric"];
+let volaTimer = null;
+function muoviBolla(t) {
+  const bolla = $("#bolla");
+  if (!bolla) return;
+  const i = ORDINE_TAB.indexOf(t);
+  if (i < 0) { bolla.style.opacity = "0"; return; }
+  const prima = bolla.style.getPropertyValue("--i");
+  bolla.style.opacity = "1";
+  bolla.style.setProperty("--i", i);
+  if (prima !== "" && prima !== String(i)) {   // non al primo avvio
+    bolla.classList.add("vola");
+    clearTimeout(volaTimer);
+    volaTimer = setTimeout(() => bolla.classList.remove("vola"), 200);
+  }
+}
+
 function setTab(t) {
   state.tab = t;
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   $("#screen-" + t).classList.add("active");
   document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  muoviBolla(t);
   $("#subtitle").textContent = SUBTITLES[t];
   $("#hd-piccola").textContent = NOMI_SCHERMO[t] || "Quanto Basta";
   window.scrollTo(0, 0);
@@ -2241,7 +2332,8 @@ const TOKEN_TEMA = {
     "--orange": "#e08700", "--orange-soft": "rgba(255,159,10,.14)",
     "--chip": "#ffffff", "--chip-border": "rgba(60,60,67,.16)",
     "--sheet": "#ffffff", "--backdrop": "rgba(0,0,0,.4)",
-    "--tabbar": "rgba(249,249,251,.92)",
+    "--tabbar": "rgba(255,255,255,.6)", "--bolla": "rgba(255,255,255,.95)",
+    "--sheen": "rgba(255,255,255,.5)", "--filo": "rgba(255,255,255,.75)",
     "--vetro": "rgba(242,242,247,.7)", "--vetro-alto": "rgba(255,255,255,.72)",
     "--shadow": "0 1px 3px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05)",
   },
@@ -2254,7 +2346,8 @@ const TOKEN_TEMA = {
     "--orange": "#ff9f0a", "--orange-soft": "rgba(255,159,10,.16)",
     "--chip": "#1c1c1e", "--chip-border": "rgba(84,84,88,.65)",
     "--sheet": "#1c1c1e", "--backdrop": "rgba(0,0,0,.6)",
-    "--tabbar": "rgba(22,22,24,.94)",
+    "--tabbar": "rgba(20,20,22,.7)", "--bolla": "rgba(255,255,255,.16)",
+    "--sheen": "rgba(255,255,255,.13)", "--filo": "rgba(255,255,255,.26)",
     "--vetro": "rgba(0,0,0,.6)", "--vetro-alto": "rgba(28,28,30,.68)",
     "--shadow": "0 1px 3px rgba(0,0,0,.4)",
   },

@@ -26,6 +26,8 @@ Le selezioni vengono ricordate tra una visita e l'altra. Funziona su telefono e 
 
 **Intestazione** — in cima c'è il titolo grande; appena scorri si contrae in una barretta sottile che resta lì, con il nome della schermata e il pulsante del tema. Quello che era già appiccicato in alto (ricerca, filtri, categorie, campo della spesa) si posiziona sotto: l'altezza da contratta viene misurata, non indovinata, perché dipende dal telefono.
 
+**Barra in basso** — non è una fascia bianca attaccata al fondo: è un confetto di vetro staccato dai bordi, con dentro una **bolla che scivola** sulla voce scelta. Mentre viaggia si allunga un poco e si riappiattisce all'arrivo, così il movimento sembra liquido invece che meccanico; la corsa è una transizione sola dall'inizio alla fine, perché lo schiacciamento vive su un elemento suo e non la interrompe. La bolla è larga esattamente uno dei quattro posti e si sposta di un posto intero per volta: non c'è niente da misurare e regge rotazioni e schermi stretti. Nelle schermate che non hanno una voce nella barra (spesa, crea, prepara) sparisce, invece di indicare un posto dove non sei.
+
 Le barre che restano sono in **vetro smerigliato**: semitrasparenti, con il contenuto sfocato che ci scorre sotto (`backdrop-filter`). Dove il browser non lo sostiene, o dove l'utente ha chiesto meno trasparenza nelle impostazioni di sistema, tornano piene.
 
 Nel ricettario la riga dei filtri si ritira mentre scorri per non mangiare schermo, ma **solo se non hai filtri attivi**: uno acceso resta sempre visibile, altrimenti non si capisce perché la lista è corta.
@@ -54,7 +56,7 @@ Una volta online, dal browser del telefono si aggiunge alla schermata Home (su i
 
 L'icona sulla schermata Home si mette **una volta sola**: gli aggiornamenti arrivano da soli, non serve reinstallare nulla.
 
-Quando pubblichi una nuova versione, alza `VERSIONE` in `sw.js` (`qb-v3` → `qb-v4`): le cache vecchie vengono buttate e i telefoni prendono i file aggiornati. Rientrando nell'app viene controllato se c'è una versione nuova; quando è pronta compare in basso un riquadro **«Nuova versione pronta — Ricarica»**, così non si continua a vedere quella vecchia fino alla riapertura successiva.
+Quando pubblichi una nuova versione, alza `VERSIONE` in `sw.js` (`qb-v5` → `qb-v6`): le cache vecchie vengono buttate e i telefoni prendono i file aggiornati. Rientrando nell'app viene controllato se c'è una versione nuova; quando è pronta compare in basso un riquadro **«Nuova versione pronta — Ricarica»**, così non si continua a vedere quella vecchia fino alla riapertura successiva.
 
 ## Struttura
 
