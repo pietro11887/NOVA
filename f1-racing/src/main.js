@@ -1,46 +1,46 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=357';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=357';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=357';
+import { Track, SURF } from './track.js?v=358';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=358';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=358';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=357';
-import { BakuScenery } from './sceneryBaku.js?v=357';
-import { SpaScenery } from './scenerySpa.js?v=357';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=357';
+import { Scenery, ENV } from './scenery.js?v=358';
+import { BakuScenery } from './sceneryBaku.js?v=358';
+import { SpaScenery } from './scenerySpa.js?v=358';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=358';
 import { loadProps, PROP_NAMES, PIT_MODELS } from './props.js?v=f2335d6b';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=357';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=357';
-import { CarPhysics } from './physics.js?v=357';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=358';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=358';
+import { CarPhysics } from './physics.js?v=358';
 import { Input, PadPlayer, connectedPads } from './input.js?v=f853589c';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=dc133f59';
-import { BakuFx } from './bakuFx.js?v=357';
-import { WallMarks } from './wallMarks.js?v=357';
+import { BakuFx } from './bakuFx.js?v=358';
+import { WallMarks } from './wallMarks.js?v=358';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=357';
-import { Sound } from './audio.js?v=357';
+import { Analysis } from './analysis.js?v=358';
+import { Sound } from './audio.js?v=358';
 import { Particles, SkidMarks, Debris } from './effects.js?v=020b63e3';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=357';
-import { RacingLine } from './racingLine.js?v=357';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=357';
-import { Traffic, LANES } from './traffic.js?v=357';
-import { CityTraffic } from './cityTraffic.js?v=357';
-import { CityLife, mergeStatic } from './cityLife.js?v=357';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=358';
+import { RacingLine } from './racingLine.js?v=358';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=358';
+import { Traffic, LANES } from './traffic.js?v=358';
+import { CityTraffic } from './cityTraffic.js?v=358';
+import { CityLife, mergeStatic } from './cityLife.js?v=358';
 import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=357';
-import { PitCrew } from './pitCrew.js?v=357';
-import { buildGrassTufts } from './grassTufts.js?v=357';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=357';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=357';
-import { COMPOUNDS } from './physics.js?v=357';
-import { AIDriver } from './ai.js?v=357';
+import { PitLane, PitStop } from './pit.js?v=358';
+import { PitCrew } from './pitCrew.js?v=358';
+import { buildGrassTufts } from './grassTufts.js?v=358';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=358';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=358';
+import { COMPOUNDS } from './physics.js?v=358';
+import { AIDriver } from './ai.js?v=358';
 import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
-import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece } from './deform.js?v=2e691d26';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=357';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=357';
+import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece } from './deform.js?v=2ff4b2c9';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=358';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=358';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -71,11 +71,11 @@ import { cartoonize } from './cartoon.js?v=9c734d90';
 import { Garage } from './garage.js?v=2489f181';
 import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
-import { addLandmarks } from './landmarks.js?v=357';
+import { addLandmarks } from './landmarks.js?v=358';
 import { trackFlagHTML } from './flags.js?v=4a67e688';
-import { openLab, partObject } from './partLab.js?v=357';
+import { openLab, partObject } from './partLab.js?v=358';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=357';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=358';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -320,7 +320,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=357'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=358'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -328,7 +328,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=357`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=358`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -496,7 +496,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v357 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v358 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -1203,10 +1203,11 @@ function dent(model, P, ev) {
   // GT3: la scocca si deforma davvero (scheletro che si piega e resta piegato, come in BeamNG: deform.js)
   // F1 (anche le storiche): carbonio che si sbriciola, cellula di sicurezza che resiste; le ali hanno i loro danni
   const F1K = model.gt && (model.kind === 'f1' || !!CLASSICS[model.kind]);
-  if (model.gt && (model.kind === 'gt' || F1K)) {
+  const ROADK = model.gt && ROAD_CLS.includes(model.kind);
+  if (model.gt && (model.kind === 'gt' || F1K || ROADK)) {
     if (!model.dentMarked) { model.dentMarked = true; for (const w of model.wheels || []) w.pivot && w.pivot.traverse(o => { o.userData.noDent = true; }); }
     const skip = o => { for (let q = o; q; q = q.parent) if (q === model.labParts || (F1K && (q === model.frontWing || q === model.rearWing))) return true; return false; };
-    if (deformHit(model, ev, { skip, kind: F1K ? 'f1' : 'gt' })) dentedModels.add(model);
+    if (deformHit(model, ev, { skip, kind: F1K ? 'f1' : ROADK ? 'road' : 'gt' })) dentedModels.add(model);
     // ruote: dove la scocca rientra la ruota viene spinta via (indietro, verso dentro) e il braccio si piega
     if (model.lat && P && P.damage) {
       model.root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(model.root.matrixWorld).invert(), wp = new THREE.Vector3();
