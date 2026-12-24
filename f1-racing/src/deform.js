@@ -115,7 +115,9 @@ export function deformFlush(model) {
     if (!M.orig || M.o.geometry === M.orig) continue;
     const pos = M.o.geometry.attributes.position, a = pos.array, st = pos.itemSize || 3, cell = M.cell, base = M.base, lin = M.lin;
     let moved = false;
+    const hid = M.hidden;
     for (let v = 0, n = pos.count; v < n; v++) {
+      if (hid && hid[v]) { const j3h = v * st; a[j3h] = a[j3h + 1] = a[j3h + 2] = 0; continue; }
       let u = cell[v * 3], w = cell[v * 3 + 1], s = cell[v * 3 + 2];
       u = Math.max(0, Math.min(NX - 1.001, u)); w = Math.max(0, Math.min(NY - 1.001, w)); s = Math.max(0, Math.min(NZ - 1.001, s));
       const i = u | 0, j = w | 0, k = s | 0, fu = u - i, fw = w - j, fs = s - k;
@@ -163,6 +165,7 @@ export function deformAmount(model) {
 // vettura riparata: carrozzeria nuova
 export function deformReset(model) {
   const L = model && model.lat; if (!L) return;
+  for (const pc of L.pieces || []) { if (pc.grp.parent) pc.grp.parent.remove(pc.grp); }
   for (const M of L.meshes) if (M.orig) { const g = M.o.geometry; M.o.geometry = M.orig; if (g !== M.orig) g.dispose(); }
   model.lat = null;
 }
@@ -178,4 +181,48 @@ export function deformAt(model, x, y, z) {
     out[0] += L.disp[id] * wt; out[1] += L.disp[id + 1] * wt; out[2] += L.disp[id + 2] * wt;
   }
   return out;
+}
+
+// PEZZO CHE SI STACCA: i triangoli della carrozzeria dentro la zona (test sui punti a riposo, telaio della vettura)
+// diventano un pezzo a sé, appeso a una cerniera (hinge, telaio della vettura) dentro model.body; nella scocca
+// quei triangoli spariscono. Restituisce il gruppo (con la cerniera nell'origine) o null.
+export function splitPiece(model, test, hinge) {
+  const L = model && model.lat; if (!L) return null;
+  deformFlush(model);
+  const root = model.root, body = model.body; root.updateMatrixWorld(true);
+  const toBody = new THREE.Matrix4().copy(body.matrixWorld).invert(), h = hinge.clone().applyMatrix4(root.matrixWorld).applyMatrix4(toBody);
+  const grp = new THREE.Group(); grp.position.copy(h);
+  let any = 0;
+  for (const M of L.meshes) {
+    if (!M.orig) continue;
+    const g = M.o.geometry; if (g.index) continue;           // (carrozzerie dei modelli: triangoli separati)
+    const pos = g.attributes.position, n = pos.count, cell = M.cell, pick = [];
+    for (let t = 0; t + 2 < n; t += 3) {
+      if (M.hidden && M.hidden[t]) continue;
+      let cx = 0, cy = 0, cz = 0;
+      for (let q = 0; q < 3; q++) { const v = t + q; cx += L.x0 + cell[v * 3] * L.dx; cy += L.y0 + cell[v * 3 + 1] * L.dy; cz += L.z0 + cell[v * 3 + 2] * L.dz; }
+      if (test(cx / 3, cy / 3, cz / 3)) pick.push(t);
+    }
+    if (pick.length < 6) continue;
+    M.o.updateMatrixWorld(true);
+    const mb = new THREE.Matrix4().multiplyMatrices(toBody, M.o.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(mb);
+    const sub = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(g.attributes)) {
+      const isz = attr.itemSize, arr = new Float32Array(pick.length * 3 * isz);
+      pick.forEach((t, k) => { for (let q = 0; q < 3; q++) for (let c = 0; c < isz; c++) arr[(k * 3 + q) * isz + c] = attr.getComponent(t + q, c); });
+      sub.setAttribute(name, new THREE.BufferAttribute(arr, isz, attr.normalized));
+    }
+    const sp = sub.attributes.position, sn = sub.attributes.normal, v = new THREE.Vector3();
+    for (let k = 0; k < sp.count; k++) { v.fromBufferAttribute(sp, k).applyMatrix4(mb).sub(h); sp.setXYZ(k, v.x, v.y, v.z); if (sn) { v.fromBufferAttribute(sn, k).applyMatrix3(nm).normalize(); sn.setXYZ(k, v.x, v.y, v.z); } }
+    sub.computeBoundingSphere();
+    const mesh = new THREE.Mesh(sub, M.o.material); mesh.castShadow = M.o.castShadow; grp.add(mesh);
+    if (!M.hidden) M.hidden = new Uint8Array(n);
+    for (const t of pick) { M.hidden[t] = M.hidden[t + 1] = M.hidden[t + 2] = 1; }
+    any += pick.length;
+  }
+  if (!any) return null;
+  body.add(grp);
+  L.dirty = true; deformFlush(model);
+  (L.pieces || (L.pieces = [])).push({ grp });
+  return grp;
 }
