@@ -1,47 +1,47 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=360';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=360';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=360';
+import { Track, SURF } from './track.js?v=361';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=361';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=361';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=360';
-import { BakuScenery } from './sceneryBaku.js?v=360';
-import { SpaScenery } from './scenerySpa.js?v=360';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=360';
+import { Scenery, ENV } from './scenery.js?v=361';
+import { BakuScenery } from './sceneryBaku.js?v=361';
+import { SpaScenery } from './scenerySpa.js?v=361';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=361';
 import { loadProps, PROP_NAMES, PIT_MODELS } from './props.js?v=f2335d6b';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=360';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=360';
-import { CarPhysics } from './physics.js?v=360';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=361';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=361';
+import { CarPhysics } from './physics.js?v=361';
 import { Input, PadPlayer, connectedPads } from './input.js?v=f853589c';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=dc133f59';
-import { BakuFx } from './bakuFx.js?v=360';
-import { WallMarks } from './wallMarks.js?v=360';
+import { BakuFx } from './bakuFx.js?v=361';
+import { WallMarks } from './wallMarks.js?v=361';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=360';
-import { Sound } from './audio.js?v=360';
+import { Analysis } from './analysis.js?v=361';
+import { Sound } from './audio.js?v=361';
 import { Particles, SkidMarks, Debris } from './effects.js?v=020b63e3';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials } from './rain.js?v=360';
-import { RacingLine } from './racingLine.js?v=360';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=360';
-import { Traffic, LANES } from './traffic.js?v=360';
-import { CityTraffic } from './cityTraffic.js?v=360';
-import { CityLife, mergeStatic } from './cityLife.js?v=360';
-import { WX, WET, bestCompound } from './wx.js?v=d0b88a44';
-import { PitLane, PitStop } from './pit.js?v=360';
-import { PitCrew } from './pitCrew.js?v=360';
-import { buildGrassTufts } from './grassTufts.js?v=360';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=360';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=360';
-import { COMPOUNDS } from './physics.js?v=360';
-import { AIDriver } from './ai.js?v=360';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=361';
+import { RacingLine } from './racingLine.js?v=361';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=361';
+import { Traffic, LANES } from './traffic.js?v=361';
+import { CityTraffic } from './cityTraffic.js?v=361';
+import { CityLife, mergeStatic } from './cityLife.js?v=361';
+import { WX, WET, bestCompound, wetGrip } from './wx.js?v=de2cc821';
+import { PitLane, PitStop } from './pit.js?v=361';
+import { PitCrew } from './pitCrew.js?v=361';
+import { buildGrassTufts } from './grassTufts.js?v=361';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=361';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=361';
+import { COMPOUNDS } from './physics.js?v=361';
+import { AIDriver } from './ai.js?v=361';
 import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
 import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece } from './deform.js?v=2ff4b2c9';
 import { Haptics, buzz, padRumble } from './haptics.js?v=6bf59ec5';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=360';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=360';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=361';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=361';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -72,11 +72,11 @@ import { cartoonize } from './cartoon.js?v=9c734d90';
 import { Garage } from './garage.js?v=2489f181';
 import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
-import { addLandmarks } from './landmarks.js?v=360';
+import { addLandmarks } from './landmarks.js?v=361';
 import { trackFlagHTML } from './flags.js?v=4a67e688';
-import { openLab, partObject } from './partLab.js?v=360';
+import { openLab, partObject } from './partLab.js?v=361';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=360';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=361';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -208,6 +208,7 @@ function ultraCar(model, env = null) {
   if (!ULTRA) env = null;
   // uniformi della vettura: sporco (cresce in gara), pioggia, altezza della carrozzeria
   const U = model.paintU || (model.paintU = { uDirt: { value: 0 }, uCarWet: { value: WX.wet }, uCarY: { value: new THREE.Vector2(...(model.yr || [0, 1.2])) } });
+  if (WX.change && !carWetU.includes(U.uCarWet)) carWetU.push(U.uCarWet);
   const keep = new Set(Object.values(model.materials || {}).filter(m => m && m !== model.materials.paint));
   model.root.traverse(o => {
     if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
@@ -329,7 +330,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=360'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=361'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -337,7 +338,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=360`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=361`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -439,12 +440,12 @@ if (NIGHT) {
   else try { nightShading(track); } catch (e) { console.warn('luce notturna non disponibile', e); }
 }
 const NIGHT_GRADE = { sat: 0.92, con: 1.1, lift: 0.0, shadow: [0.9, 0.96, 1.1], high: [1.05, 1.0, 0.94] };
-document.body.classList.toggle('wet', WET);
+document.body.classList.toggle('wet', WX.wet > 0);
 document.body.classList.toggle('night', NIGHT);
 // pioggia: cielo coperto, niente sole diretto (ombre leggere), foschia d'acqua che accorcia la vista,
 // colori spenti e un po' freddi come nelle gare bagnate in TV
 const WET_GRADE = { sat: 0.74, con: 1.05, lift: 0.014, shadow: [0.95, 0.99, 1.05], high: [0.98, 1.0, 1.03] };
-if (WET && !TRACK.model) {
+if (WX.wet > 0 && !TRACK.model) {      // (meteo variabile: si parte asciutti, il cielo si chiude in wxLook)
   const R = WX.rain, heavy = R > 0.7;
   ENV.rain = R;
   const fogC = heavy ? 0x737b84 : 0xa7aeb5;
@@ -461,7 +462,7 @@ if (WET && !TRACK.model) {
   renderer.toneMappingExposure = heavy ? 0.98 : 1.04;
   }
 }
-const GRADE = WET && !TRACK.model ? WET_GRADE : NIGHT ? NIGHT_GRADE : LOOK ? LOOK.grade : null;
+const GRADE = WX.wet > 0 && !TRACK.model ? WET_GRADE : NIGHT ? NIGHT_GRADE : LOOK ? LOOK.grade : null;
 const sounds = new Sound();
 sounds.level = settings.audio; sounds.radioOn = settings.radio;
 // l'audio del browser parte solo dopo un tocco: lo si accende al primo gesto
@@ -505,7 +506,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v360 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v361 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -555,7 +556,7 @@ function build() {
 
   // effetti da ripresa TV (bagliore, colori, sfocatura in velocità): solo con grafica alta
   if (HIQ && settings.post !== false) {
-    try { post = new Post(renderer, scene, camera, { ultra: ULTRA, warm: SUNSET ? 1 : WET || NIGHT ? 0 : 0.15, bloom: NIGHT ? 0.55 : SUNSET ? 0.38 : WET ? 0.3 : 0.22, natural: !SUNSET, rays: !TRACK.model && !WET && !NIGHT, ao: true }); post.setSize(innerWidth, innerHeight); if (GRADE) post.setLook(GRADE); }
+    try { post = new Post(renderer, scene, camera, { ultra: ULTRA, warm: SUNSET ? 1 : WX.wet > 0 || NIGHT ? 0 : 0.15, bloom: NIGHT ? 0.55 : SUNSET ? 0.38 : WX.wet > 0 ? 0.3 : 0.22, natural: !SUNSET, rays: !TRACK.model && !(WX.wet > 0) && !NIGHT, ao: true }); post.setSize(innerWidth, innerHeight); if (GRADE) post.setLook(GRADE); }
     catch (e) { console.warn('effetti non disponibili', e); post = null; }
     // telefoni e schede video integrate: le ombre morbide negli angoli (AO) e la scia di movimento sono spente fin
     // dall'inizio (occupano tanta memoria video: entrando in gara il telefono poteva bloccarsi). Fisso, non cambia in gara.
@@ -607,7 +608,7 @@ function build() {
   if (WET && !TRACK.model) {
     rain = new Rain(scene, track, { quality: QS });
     spray = new Particles(scene, QS === 'low' ? 1400 : 3600, { soft: true });
-    if (WX.rain > 0.7) lightning = new Lightning();
+    if ((WX.change ? WX.peak : WX.rain) > 0.7) lightning = new Lightning();
     // asfalto a specchio: la scena riflessa sotto la pista (vetture, box, cielo), a risoluzione ridotta
     if (track.reflU) {
       try {
@@ -776,7 +777,8 @@ function startCountdown() {
   $('lightsHud').classList.remove('hidden');
   [...$('lightsHud').children].forEach(i => i.classList.remove('on'));
   scenery.setLights(0);
-  if (WET) setTimeout(() => sounds.radio(WX.rain > 0.7
+  if (WX.change) { wxS = null; setTimeout(() => sounds.radio(race ? `Asciutto per ora, ma il radar dice pioggia verso metà gara. Ti avvisiamo noi: le gomme da bagnato sono pronte ai box.` : `Asciutto, ma tra un paio di minuti arriva la pioggia. Quando la pista è bagnata rientra per le intermedie.`), 1500); }
+  else if (WET) setTimeout(() => sounds.radio(WX.rain > 0.7
     ? `Pioggia forte. Hai le ${COMPOUNDS[phys.compound].name.toLowerCase()}. Frena prima e dai gas piano, c'è tanta acqua in rettilineo.`
     : `Pista bagnata. Hai le ${COMPOUNDS[phys.compound].name.toLowerCase()}. Occhio ai cordoli e alle righe bianche, scivolano.`), 1500);
 }
@@ -2969,9 +2971,9 @@ function trialPit(h, sPrev) {
 // gomme consigliate per il resto della gara
 const suggestCompound = left => bestCompound(left >= 14 ? 'H' : left >= 6 ? 'M' : 'S');
 // gomme di partenza: sempre adatte al meteo di oggi (slick sull'asciutto, da pioggia sul bagnato)
-function startTyre() { const c = settings.raceTyre in COMPOUNDS ? settings.raceTyre : 'M'; return WET ? (COMPOUNDS[c].wet ? c : bestCompound()) : (COMPOUNDS[c].wet ? 'M' : c); }
+function startTyre() { const c = settings.raceTyre in COMPOUNDS ? settings.raceTyre : 'M'; return WET && !WX.change ? (COMPOUNDS[c].wet ? c : bestCompound()) : (COMPOUNDS[c].wet ? 'M' : c); }
 const TYRES_ALL = WET ? ['S', 'M', 'H', 'I', 'W'] : ['S', 'M', 'H'];
-const WX_NAMES = { dry: 'ASCIUTTO', light: 'PIOGGIA LEGGERA', heavy: 'PIOGGIA FORTE' };
+const WX_NAMES = { dry: 'ASCIUTTO', light: 'PIOGGIA LEGGERA', heavy: 'PIOGGIA FORTE', change: 'VARIABILE' };
 // tempo perso con una sosta (corsia a 80 km/h + cambio gomme) rispetto a un passaggio in pista
 let pitLossC = null, lapRefC = null;
 function pitLossEst() {
@@ -3591,11 +3593,115 @@ function rubberTick(h) {
   const laps = R.m / track.length;               // giri fatti in tutto (tutte le vetture)
   R.level = Math.min(1, 0.25 + laps / 80);
   // sotto la pioggia le gomme spazzano via l'acqua: la traiettoria si asciuga (molto con poca pioggia, poco col diluvio)
-  if (WET) { R.dry = (WX.wet > 0.7 ? 0.32 : 0.78) * (1 - Math.exp(-laps / 30)); if (dryMesh) dryMesh.material.opacity = R.dry * 0.85; }
+  if (WET && !WX.change) { R.dry = (WX.wet > 0.7 ? 0.32 : 0.78) * (1 - Math.exp(-laps / 30)); if (dryMesh) dryMesh.material.opacity = R.dry * 0.85; }
+  else if (WX.change) { R.dry = 0; if (dryMesh) dryMesh.material.opacity = 0; }
   R.marbles = Math.min(1, laps / 120);
   if (marblesMesh) marblesMesh.material.opacity = Math.min(0.85, R.marbles * 1.1);
   if (oilSpills.length || race) { R.oilAcc = (R.oilAcc || 0) + h; if (R.oilAcc > 0.5) { R.oilAcc = 0; oilTick(); } }
 }
+// ---- METEO VARIABILE: si parte asciutti, a metà gara arriva la pioggia (a volte poi smette).
+// WX.rain (quanta ne cade) sale in mezzo minuto; WX.wet (acqua sull'asfalto) sale più piano, in circa un giro,
+// e quando smette scende ancora più piano (la pista si asciuga). Fisica, bot, suoni e grafica leggono WX in ogni momento.
+var wxS = null; const carWetU = [];
+function wxPlan(key) {
+  const laps = race ? race.laps : 0;
+  // casuale ma uguale per tutti i giocatori online della stessa gara (seme: pista e giri)
+  let seed = 7; for (const ch of String(TRACK.id || TRACK.name || 'x') + ':' + laps) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const start = race ? Math.max(0.6, laps * (0.3 + 0.22 * rnd())) : 70 + 60 * rnd();     // giri del primo (gara) o secondi (prova)
+  const peak = 0.45 + 0.55 * rnd();                                                        // leggera ... diluvio
+  const stops = rnd() < 0.4;
+  const stop = race ? (stops && laps >= 6 ? start + laps * (0.22 + 0.13 * rnd()) : Infinity) : (stops ? start + 240 + 120 * rnd() : Infinity);
+  return { key, start, peak, stop, t: 0, rain: 0, said: {}, look: null };
+}
+// a che punto è la gara: giri fatti dal primo (frazione compresa); in prova i secondi passati
+function wxProgress() {
+  if (!race) return wxS.t;
+  const L = track.length; let best = 0;
+  for (const c of race.cars) {
+    if (c.gone) continue;
+    const s = c.phys.prCG.s, pr = c.crossings + (c.crossings === 0 && s > L * 0.5 ? s / L - 1 : s / L);
+    if (pr > best) best = pr;
+  }
+  return best;
+}
+function wxTick(dt) {
+  const live = mode === 'race' || mode === 'countdown' || mode === 'pause';
+  const key = race || trialCar || phys;
+  if (!live || mode === 'menu') { if (mode === 'menu' && wxS) { wxS = null; WX.rain = WX.wet = 0; wxLook(); } return; }
+  if (!wxS || wxS.key !== key) { wxS = wxPlan(key); WX.rain = WX.wet = 0; }
+  const S = wxS;
+  if (mode === 'race') S.t += dt;
+  const p = wxProgress(), raining = p >= S.start && p < S.stop;
+  const target = raining ? S.peak : 0;
+  S.rain += Math.max(-dt / 45, Math.min(dt / 28, target - S.rain));
+  WX.rain = Math.max(0, S.rain);
+  const wetT = Math.min(1, WX.rain * 1.12);
+  if (wetT > WX.wet) WX.wet = Math.min(wetT, WX.wet + dt * (0.25 + WX.rain) / 85);
+  else WX.wet = Math.max(wetT, WX.wet - dt / 170);
+  wxLook();
+  wxRadio(p);
+  if (racingLine && racingLine.setWeatherGrip) racingLine.setWeatherGrip(wetGrip(phys.compound, 0, WX.wet));
+}
+// messaggi della squadra: pioggia in arrivo, gomme da bagnato, ha smesso, pista asciutta
+function wxRadio(p) {
+  const S = wxS, me = PC(), done = me && me.finishT != null;
+  if (mode !== 'race' || quali || done) return;
+  const say = (k, txt, banner, col = 'yellow') => { if (S.said[k]) return false; S.said[k] = true; if (txt) sounds.radio(txt); if (banner) showBanner(banner, col, 3, true); return true; };
+  const cmp = phys.compound, onWet = !!COMPOUNDS[cmp].wet;
+  const left = race ? race.laps - race.player.crossings : 99;
+  const suggest = c => { if (me && me.pit) return; pitChoice = { compound: c, repair: pitChoice.repair }; if (race) race.playerPlan = pitChoice; pitUi(); };
+  const ahead = race ? S.start - p : (S.start - p) / 90;
+  if (ahead > 0 && ahead < 0.7) say('soon', S.peak > 0.72 ? 'Dal radar arriva un temporale, tra poco piove forte. Prepariamo le gomme da bagnato.' : 'Pioggia in arrivo tra poco, sembra leggera. Le intermedie sono pronte.', 'PIOGGIA IN ARRIVO', 'yellow');
+  if (WX.rain > 0.06) say('start', 'Sta iniziando a piovere. Per ora le slick vanno, la pista si bagna piano: decidi tu quando rientrare.', 'INIZIA A PIOVERE', 'blue');
+  if (WX.wet > 0.22 && !onWet && left >= 1) { if (say('inter', 'La pista è bagnata. Box, box per le intermedie? Le abbiamo già pronte.', 'PISTA BAGNATA · GOMME DA PIOGGIA AI BOX', 'blue')) suggest(WX.wet > 0.75 ? 'W' : 'I'); }
+  if (WX.wet > 0.82 && cmp === 'I' && left >= 3) { if (say('full', 'Diluvio, c\'è tanta acqua. Con le gomme da bagnato andresti più forte.', null)) suggest('W'); }
+  if (S.said.start && !raining(p) && WX.rain < 0.05) say('stop', 'Ha smesso di piovere. La pista si asciugherà piano, la traiettoria per prima.', 'HA SMESSO DI PIOVERE', 'green');
+  if (S.said.stop && WX.wet < 0.2 && onWet && left >= 1) { if (say('dry', 'La pista è quasi asciutta, le gomme da pioggia si stanno scaldando troppo. Slick quando vuoi.', 'PISTA QUASI ASCIUTTA · SLICK', 'green')) suggest(suggestCompound(left)); }
+  function raining(q) { return q >= S.start && q < S.stop; }
+}
+// cielo, luce, nebbia, asfalto lucido e carrozzerie bagnate seguono la pioggia di adesso
+function wxLook() {
+  const S = wxS || { look: null };
+  const r = WX.rain, h = Math.max(0, Math.min(1, (r - 0.42) / 0.58)), k = Math.min(1, r / 0.35), w = WX.wet;
+  if (rain) rain.setK(Math.min(1, r / Math.max(0.3, WX.peak)) * (r > 0.01 ? 1 : 0));
+  if (wetK.U) wetK.U.uWetK.value = w;
+  if (track.wetU) track.wetU.value = w;
+  if (track.asphMat && track.asphEnv0 != null) track.asphMat.envMapIntensity = track.asphEnv0 + (0.9 + 0.5 * w - track.asphEnv0) * Math.min(1, w * 2);
+  if (track.puddleMat) { track.puddleMat.opacity = 0.85 * Math.min(1, Math.max(0, (w - 0.25) / 0.5)); track.puddleMat.visible = w > 0.26; }
+  for (const u of carWetU) u.value = w;
+  document.body.classList.toggle('wet', w > 0.15);
+  if (TRACK.model) return;
+  const L = wxLookBase || (wxLookBase = { sun: sun.intensity, sunC: sun.color.clone(), hemi: hemi.intensity, hemiC: hemi.color.clone(), exp: renderer.toneMappingExposure,
+    near: scene.fog ? scene.fog.near : 400, far: scene.fog ? scene.fog.far : 2700, fogC: scene.fog ? scene.fog.color.clone() : new THREE.Color(ENV.horizon),
+    sky: scenery.skyMesh && scenery.skyMesh.material.uniforms ? { top: scenery.skyMesh.material.uniforms.top.value.clone(), hor: scenery.skyMesh.material.uniforms.horizon.value.clone() } : null });
+  if (k === 0 && wxLookK === 0) return;        // asciutto: non si tocca niente (le luci restano quelle della pista)
+  wxLookK = k;
+  const lerp = (a, b) => a + (b - a) * k;
+  const fogC = new THREE.Color(0xa7aeb5).lerp(new THREE.Color(0x737b84), h);
+  if (!NIGHT) {
+    sun.intensity = lerp(L.sun, 1.25 + (0.55 - 1.25) * h);
+    hemi.intensity = lerp(L.hemi, 1.15 + 0.1 * h);
+    sun.color.copy(L.sunC).lerp(new THREE.Color(0xdfe6ee), k);
+    hemi.color.copy(L.hemiC).lerp(new THREE.Color(0xbcc6d1).lerp(new THREE.Color(0xaeb8c3), h), k);
+    const exp = lerp(L.exp, 1.04 - 0.06 * h);
+    if (lightning) { hemiBase = hemi.intensity; expBase = exp; } else renderer.toneMappingExposure = exp;
+    if (tunBase) { tunBase.sun = sun.intensity; tunBase.hemi = hemi.intensity; }
+  }
+  if (scene.fog && scene.fog.isFog) {
+    if (!NIGHT) scene.fog.color.copy(L.fogC).lerp(fogC, k);
+    const near = lerp(L.near, Math.min(L.near, 140 - 100 * h) * (NIGHT ? 0.6 : 1)), far = lerp(L.far, Math.min(L.far, 2000 - 1150 * h) * (NIGHT ? 0.5 : 1));
+    if (fogBase && fogBase.f === scene.fog) { fogBase.near = near; fogBase.far = far; } else { scene.fog.near = near; scene.fog.far = far; }
+  }
+  const U = scenery.skyMesh && scenery.skyMesh.material.uniforms;
+  if (U && L.sky && !NIGHT) {
+    U.top.value.copy(L.sky.top).lerp(new THREE.Color(0x6f7984).lerp(new THREE.Color(0x4a525c), h), k);
+    U.horizon.value.copy(L.sky.hor).lerp(fogC, k);
+    if (U.rain) U.rain.value = r;
+  }
+  void S;
+}
+var wxLookBase = null, wxLookK = 0;
 // spruzzi: chi segue da vicino una vettura veloce sotto la pioggia non vede quasi niente (nebbia d'acqua davanti)
 var fogBase = null, sprayVis = 0;
 function sprayFog(dt) {
@@ -3624,7 +3730,7 @@ function buildPuddles(track) {
   const S = track.samples, n = track.count; let seed = 0;
   for (const ch of String(TRACK.id || TRACK.name || 'x')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const heavy = WX.wet > 0.7, want = heavy ? 11 : 6, spots = [];
+  const heavy = (WX.change ? WX.peak : WX.wet) > 0.7, want = heavy ? 11 : 6, spots = [];
   // punti bassi: più bassi di tutto quello che c'è 60 m prima e dopo
   const W = Math.max(3, Math.round(60 / track.step));
   for (let i = 0; i < n; i += 2) {
@@ -3635,7 +3741,7 @@ function buildPuddles(track) {
   const pick = spots.slice(0, Math.ceil(want / 2));
   while (pick.length < want) pick.push(Math.floor(rnd() * n));
   const P = track.puddles = [], sf = {};
-  const mat = new THREE.MeshStandardMaterial({ color: 0x6d7884, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+  const mat = track.puddleMat = new THREE.MeshStandardMaterial({ color: 0x6d7884, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
   for (const i of pick) {
     if (P.some(o => Math.abs(o.i - i) < 40 / track.step)) continue;
     const s = S[i], b = S[(i + 1) % n], yaw = Math.atan2(b.z - s.z, b.x - s.x);
@@ -4568,8 +4674,8 @@ function setRows() {
     }
     if (RALLY) R.push({ l: 'GOMME', v: { asfalto: 'DA ASFALTO', neve: 'INVERNALI', chiodate: 'CHIODATE' }[S.rallyTyre || 'neve'], s: { asfalto: 'le migliori sull\'asciutto, sul ghiaccio non tengono', neve: 'il compromesso di Monte Carlo: bene su neve e ghiaccio, buone sull\'asciutto', chiodate: 'sul ghiaccio tengono tre volte tanto, sull\'asciutto scivolano' }[S.rallyTyre || 'neve'], f: d => { S.rallyTyre = cyc(['asfalto', 'neve', 'chiodate'], S.rallyTyre || 'neve', d); } });
     R.push({ l: 'ORA DEL GIORNO', v: TOD_NAME[S.tod] || 'GIORNO', s: 'giorno, tramonto o notturna coi fari', f: () => { S.tod = nextTod(S.tod); pendingReload = true; } });
-    R.push({ l: 'METEO', v: WX_NAMES[S.weather || 'dry'], s: S.weather === 'heavy' ? 'tanta acqua: gomme da bagnato, spruzzi, poca visibilità' : S.weather === 'light' ? 'pista umida: gomme intermedie' : 'pista asciutta, gomme slick',
-      f: d => { S.weather = cyc(['dry', 'light', 'heavy'], S.weather || 'dry', d); S.raceTyre = S.weather === 'heavy' ? 'W' : S.weather === 'light' ? 'I' : 'M'; pendingReload = true; } });
+    R.push({ l: 'METEO', v: WX_NAMES[S.weather || 'dry'], s: S.weather === 'heavy' ? 'tanta acqua: gomme da bagnato, spruzzi, poca visibilità' : S.weather === 'light' ? 'pista umida: gomme intermedie' : S.weather === 'change' ? 'si parte asciutti, a metà gara arriva la pioggia: decidi tu quando rientrare per le gomme da bagnato' : 'pista asciutta, gomme slick',
+      f: d => { S.weather = cyc(['dry', 'change', 'light', 'heavy'], S.weather || 'dry', d); S.raceTyre = S.weather === 'heavy' ? 'W' : S.weather === 'light' ? 'I' : 'M'; pendingReload = true; } });
     if (trial && settings.free && settings.track !== 'citta') R.push({ l: 'TRAFFICO', v: S.traffic !== false ? 'SÌ · MACCHINE IN CORSIA' : 'NO · DA SOLO', s: S.traffic !== false ? 'utilitarie che viaggiano nelle tre corsie, piano a destra e veloci a sinistra' : 'l\'autostrada tutta per te', f: () => { S.traffic = S.traffic === false; } });
     if (trial && settings.free && settings.track === 'citta') R.push({ l: 'TRAFFICO', v: S.traffic !== false ? 'SÌ · MACCHINE IN CITTÀ' : 'NO · DA SOLO', s: S.traffic !== false ? 'macchine che girano per le vie, si fermano ai semafori e ti stanno dietro' : 'la città tutta per te', f: () => { S.traffic = S.traffic === false; } });
     if (trial && !settings.free) R.push({ l: 'FANTASMA DEL RECORD', v: S.ghost ? 'SÌ' : 'NO', s: 'la vettura trasparente del tuo giro migliore', f: () => { S.ghost = !S.ghost; } });
@@ -4672,7 +4778,7 @@ async function openHub() {
   $('hubQuali').classList.toggle('hidden', !q);
   if (q) $('hubQuali').innerHTML = '<div class="hqHead">RISULTATI QUALIFICA</div>' + q.results.map((r, k) => `<div class="hq${r.me ? ' me' : ''}"><span>${k + 1}</span><i style="background:${r.col}"></i><b>${r.name}</b><em>${r.time ? fmt(r.time) : 'NESSUN TEMPO'}</em></div>`).join('');
   const wxm = S.weather || 'dry';
-  $('hubWx').innerHTML = `<b>${TOD_NAME[S.tod] || 'GIORNO'}</b><span>${wxm === 'heavy' ? '⛈' : wxm === 'light' ? '🌧' : S.tod === 'night' ? '🌙' : '☀'} ${S.tod === 'night' ? '21:00' : S.tod === 'sunset' ? '19:30' : '14:00'} · ${wxm === 'dry' ? (S.tod === 'night' ? '19' : S.tod === 'sunset' ? '21' : '24') : wxm === 'light' ? '17' : '14'} °C · ${WX_NAMES[wxm]}</span>`;
+  $('hubWx').innerHTML = `<b>${TOD_NAME[S.tod] || 'GIORNO'}</b><span>${wxm === 'heavy' ? '⛈' : wxm === 'light' ? '🌧' : wxm === 'change' ? '🌦' : S.tod === 'night' ? '🌙' : '☀'} ${S.tod === 'night' ? '21:00' : S.tod === 'sunset' ? '19:30' : '14:00'} · ${wxm === 'dry' || wxm === 'change' ? (S.tod === 'night' ? '19' : S.tod === 'sunset' ? '21' : wxm === 'change' ? '20' : '24') : wxm === 'light' ? '17' : '14'} °C · ${WX_NAMES[wxm]}</span>`;
   showMenuPage('menuHub');
   // la tua vettura nel box
   const kind = CLASSIC ? CAR_CLASS : IS_F1 ? 'f1' : 'gt';
@@ -6236,6 +6342,7 @@ function frame(now) {
   scenery.skyMesh.position.copy(camera.position);
   scenery.update(mode === 'pause' ? 0 : dt);
   if (landmarks) { try { landmarks.update(mode === 'pause' ? 0 : dt); } catch (e) { showErr(e); landmarks = null; } }
+  if (WX.change) wxTick(mode === 'pause' ? 0 : dt);
   if (rain) {
     const rdt = mode === 'pause' ? 0 : dt;
     const fc = mode === 'menu' && attract && attract.shot ? attract.shot.car.phys : phys;
@@ -6252,7 +6359,7 @@ function frame(now) {
     // lampi e tuoni (pioggia forte)
     if (lightning) {
       if (hemiBase == null) { hemiBase = hemi.intensity; expBase = renderer.toneMappingExposure; }
-      const th = lightning.update(rdt);
+      const th = !WX.change || WX.rain > 0.72 ? lightning.update(rdt) : null;
       if (th) setTimeout(() => sounds.thunder(th.power), th.delay * 1000);
       hemi.intensity = hemiBase + lightning.flash * 4;
       renderer.toneMappingExposure = expBase * (1 + lightning.flash * 0.6);
@@ -6430,6 +6537,7 @@ Promise.all([fontsReady, gtLoad]).then(() => requestAnimationFrame(() => setTime
   if (onlineRe && onlineRe.code && gtReady()) { openOnline(); onJoin(onlineRe.code); }
   else if (onlineRe && onlineRe.host && gtReady()) { openOnline(); $('onHost').click(); }
   window.__game = {
+    get wx() { return { S: wxS, WX, plan: wxPlan }; },
     phys, track, startGame, startRaceGame, settings, scene, camera, get race() { return race; }, get calls() { return renderer.info.render.calls; },
     get mode() { return mode; }, get traffic() { return traffic; }, get life() { return life; }, get lap() { return lap; }, get scenery() { return scenery; }, get car() { return car; }, get debris() { return debris; }, get sc() { return sc; }, get info() { return renderer.info.render; },
     skipCountdown() { if (countdown) countdown.t = countdown.out; }, stockWing(m, show) { stockWingVisible(m, show); },

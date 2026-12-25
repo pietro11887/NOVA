@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WX } from './wx.js?v=d0b88a44';
+import { WX } from './wx.js?v=de2cc821';
 
 // Pioggia (come nei giochi di F1): gocce che cadono attorno alla telecamera e si allungano con la velocità,
 // schizzi che rimbalzano sull'asfalto, nuvole d'acqua dietro le vetture, luce rossa lampeggiante sul retro.
@@ -13,7 +13,7 @@ export class Rain {
   constructor(scene, track, { quality = 'high' } = {}) {
     this.track = track;
     const low = quality === 'low', ultra = quality === 'ultra';
-    const I = WX.rain;
+    const I = WX.change ? WX.peak : WX.rain;      // meteo variabile: si prepara tutto per il massimo, poi setK dosa
     // ---- gocce: righe sottili in una scatola che segue la telecamera (si ripetono all'infinito)
     const heavy = I > 0.7;
     this.heavy = heavy;
@@ -131,9 +131,23 @@ export class Rain {
     // ---- gocce sull'obiettivo della telecamera (sopra il gioco, sotto i comandi)
     this.lens = new LensDrops(heavy ? 1 : 0.45);
     this.rate = (low ? 260 : 650) * (0.4 + 0.6 * I);   // schizzi al secondo
+    this.base = { a: this.u.uAlpha.value, s: this.uS.uAlpha.value, rate: this.rate, lens: this.lens.amount, c: this.curtains.map(m => m.material.uniforms.uA.value) };
+    this.k = 1;
+    if (WX.change) this.setK(0);
     this.prev = new THREE.Vector3(); this.hasPrev = false;
     this.camVel = new THREE.Vector3();
     this.rnd = rand(5);
+  }
+
+  // quanta della pioggia preparata cade davvero (0 = niente, 1 = tutta): meteo che cambia in gara
+  setK(k) {
+    k = Math.max(0, Math.min(1, k));
+    if (Math.abs(k - this.k) < 0.002) return;
+    this.k = k; const B = this.base;
+    this.u.uAlpha.value = B.a * k; this.uS.uAlpha.value = B.s * k; this.rate = B.rate * k; this.lens.amount = B.lens * k;
+    this.curtains.forEach((m, j) => { m.material.uniforms.uA.value = B.c[j] * k; });
+    const vis = k > 0.01; this.drops.visible = this.splash.visible = vis; for (const m of this.curtains) m.visible = vis;
+    this.lensOff = !vis;
   }
 
   // focus: { i: indice del campione di pista più vicino } (la vettura seguita)
@@ -149,7 +163,7 @@ export class Rain {
     this.prev.copy(cp); this.hasPrev = true;
     u.uCam.value.copy(cp); u.uCamVel.value.copy(this.camVel);
     for (const c of this.curtains) c.position.set(cp.x, cp.y + 18, cp.z);
-    if (this.lens) this.lens.update(dt, this.camVel.length(), this.lensOn !== false);
+    if (this.lens) this.lens.update(dt, this.camVel.length(), this.lensOn !== false && !this.lensOff);
     // nuovi schizzi sulla pista attorno alla vettura seguita
     if (focusI == null || dt <= 0) return;
     const S = this.track.samples, n = this.track.count, r = this.rnd;
@@ -168,7 +182,7 @@ export class Rain {
     if (changed) this.sAttr.needsUpdate = true;
   }
 
-  setVisible(v) { this.drops.visible = v; this.splash.visible = v; for (const c of this.curtains) c.visible = v; }
+  setVisible(v) { v = v && this.k > 0.01; this.drops.visible = v; this.splash.visible = v; for (const c of this.curtains) c.visible = v; }
 }
 
 // nuvola d'acqua sollevata dalle ruote (come in TV: dietro le vetture veloci non si vede quasi niente)
@@ -302,8 +316,9 @@ export class Lightning {
 // Tutto bagnato (muri, barriere, cordoli, prati, marciapiedi, edifici): più scuro e più lucido,
 // pozzanghere sulle superfici piane, rivoli d'acqua che scendono su quelle verticali.
 // Si aggiunge allo shader dei materiali esistenti (nessun oggetto in più da disegnare).
+export const wetK = { U: null };   // uniforme condivisa: main.js la aggiorna quando la pista si bagna o si asciuga
 export function wetifyMaterials(roots, uTime) {
-  const U = { uWetK: { value: WX.wet }, uWetT: uTime };
+  const U = wetK.U = { uWetK: { value: WX.wet }, uWetT: uTime };
   const seen = new Set();
   for (const root of roots) {
     if (!root) continue;

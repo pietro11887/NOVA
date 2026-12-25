@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { hasProp, propInstances } from './props.js?v=f2335d6b';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=360';
-import * as tex from './textures.js?v=360';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=361';
+import * as tex from './textures.js?v=361';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
-import { WX } from './wx.js?v=d0b88a44';
+import { WX } from './wx.js?v=de2cc821';
 
 // ammaccature delle barriere morbide: [x, z, profondità, raggio] e [direzione verso l'esterno x, z, quota dell'urto]
 export const DENTS = { a: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, d: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, next: 0 };
@@ -346,7 +346,7 @@ export class Track {
           roughnessFactor = clamp(roughnessFactor * (0.6 + 0.6 * texture2D(pAr, pq).g), 0.25, 0.95);` : ''));
     };
     // pioggia: asfalto scuro e lucido che riflette cielo e palazzi, pozzanghere a specchio, cerchi delle gocce
-    if (WX.wet > 0) {
+    if (WX.wet > 0 || WX.change) {
       const base = asphMat.onBeforeCompile;
       this.wetU = { value: WX.wet }; this.rainT = { value: 0 };
       this.reflU = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, k: { value: 0 } };
@@ -408,6 +408,7 @@ export class Track {
     if (this.street) { asphMat.roughness = 0.6; asphMat.envMapIntensity = 1.6; }
     // asfalto come in F1 25: grigio chiaro e opaco (di giorno non deve sembrare blu né bagnato)
     if (this.hq && this.tod !== 'sunset') { asphMat.color.setRGB(1.5, 1.47, 1.42); asphMat.roughness = 0.85; asphMat.envMapIntensity = 0.55; }
+    this.asphEnv0 = asphMat.envMapIntensity;   // meteo variabile: main.js porta l'asfalto verso il lucido quando si bagna
     if (WX.wet > 0) { asphMat.envMapIntensity = 0.9 + 0.5 * WX.wet; }
     void asphalt;
     this.asphMat = asphMat;            // anche per la corsia box (stesso asfalto della pista)

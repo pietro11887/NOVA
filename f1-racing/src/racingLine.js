@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { ROAD_HALF_WIDTH as H } from './trackData.js?v=360';
-import { CAR, CarPhysics } from './physics.js?v=360';
-import { GEOM } from './carModel.js?v=360';
+import { ROAD_HALF_WIDTH as H } from './trackData.js?v=361';
+import { CAR, CarPhysics } from './physics.js?v=361';
+import { GEOM } from './carModel.js?v=361';
 import { ARCADE } from './driveMode.js?v=68c3b840';
-import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=360';
+import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=361';
 
 // linea ideale (colori verde/giallo/rosso): con la F1 è quella vera, al limite della vettura
 // (frenate negli ultimi metri, Eau Rouge in pieno); con la GT resta un po' prudente
-import { LINE_GRIP } from './wx.js?v=d0b88a44';
+import { LINE_GRIP as LG0 } from './wx.js?v=de2cc821';
 const LINE_MU = IS_F1 ? 1.0 : 1.3 / 1.8, LINE_BRK = IS_F1 ? 0.9 : 0.72, LINE_HS = IS_F1 ? 0.35 : 0;
 // aderenza laterale VERA di ogni vettura (misurata con la fisica del gioco in curve da 35 a 320 m di raggio):
 // accelerazione laterale massima = a0 + k·v² (m/s², v in m/s). Serve ai colori della linea, così il verde
@@ -128,6 +128,7 @@ export class RacingLine {
   // velocità consigliata dai colori: aderenza vera della vettura, senza le correzioni "imparate" dalle
   // scivolate dei bot (quelle valgono solo per i bot)
   guideProfile() {
+    const LINE_GRIP = LG0 * (this.wxK || 1);
     const a = this.arcadeOn ? ARCADE.grip : 1, sc = LINE_GRIP * a * (this.spec.lineMu || 1), b = this.arcadeOn ? ARCADE.brake : 1;
     // GT (poco carico aerodinamico): aderenza misurata in tondo, affidabile. Monoposto: il modello con
     // l'aerodinamica (in tondo ad alta velocità la prova sottostima: Curva Grande e Eau Rouge si fanno in pieno)
@@ -244,6 +245,13 @@ export class RacingLine {
   setArcade(on) {
     if (this.arcadeOn === on) return;
     this.arcadeOn = on;
+    this.speed = this.guideProfile();
+  }
+
+  // meteo che cambia: aderenza della tua gomma sulla pista di adesso (i colori frenano prima quando si bagna)
+  setWeatherGrip(k) {
+    if (Math.abs(k - (this.wxK || 1)) < 0.03) return;
+    this.wxK = k;
     this.speed = this.guideProfile();
   }
 

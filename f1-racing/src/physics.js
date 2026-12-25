@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=360';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=360';
-import { SURF, SURF_PROPS } from './track.js?v=360';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=361';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=361';
+import { SURF, SURF_PROPS } from './track.js?v=361';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -9,7 +9,7 @@ export const RALLY_TYRES = {
   chiodate: { [SURF.ROAD]: 0.8, [SURF.WET]: 0.92, [SURF.ICE]: 3.2, [SURF.SNOW]: 1.95 },
 };
 import { ARCADE } from './driveMode.js?v=68c3b840';
-import { WX, wetGrip } from './wx.js?v=d0b88a44';
+import { WX, wetGrip } from './wx.js?v=de2cc821';
 
 // Dinamica del veicolo: modello a 4 ruote con pneumatici "Pacejka" semplificati,
 // ellisse d'attrito, sospensioni molla-smorzatore (beccheggio / rollio / scuotimento),
@@ -90,14 +90,16 @@ function waterK(p, w, speed) {
   w.wetL = wet; w.aqua = 0;
   let g = wetGrip(p.compound, speed, wet);
   const P = p.track.puddles;
-  if (P && P.length && w.sf.type <= SURF.SAUSAGE) {
+  // meteo variabile: le pozzanghere si formano solo quando la pista è ben bagnata
+  const pk = WX.change ? Math.min(1, Math.max(0, (WX.wet - 0.25) / 0.5)) : 1;
+  if (P && P.length && pk > 0 && w.sf.type <= SURF.SAUSAGE) {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw), wx = p.x + c * w.x - s * w.y, wz = p.z + s * w.x + c * w.y;
     for (const o of P) {
       const dx = wx - o.x, dz = wz - o.z;
       if (dx * dx + dz * dz > o.r2) continue;
       const co = Math.cos(o.yaw), so = Math.sin(o.yaw), u = (dx * co + dz * so) / o.rx, v = (-dx * so + dz * co) / o.rz, q = u * u + v * v;
       if (q >= 1) continue;
-      const e = (1 - q) * o.depth;                                       // acqua più alta al centro
+      const e = (1 - q) * o.depth * pk;                                       // acqua più alta al centro
       const v0 = (AQUA_V[p.compound === 'I' || p.compound === 'W' ? p.compound : 'slick']) * (1.35 - 0.35 * e);
       const a = Math.min(1, Math.max(0, (speed - v0) / 10)) * (0.55 + 0.45 * e);
       w.aqua = a; w.inPuddle = e;

@@ -1,12 +1,12 @@
-import { CarPhysics, bounceE } from './physics.js?v=360';
-import { bestCompound } from './wx.js?v=d0b88a44';
-import { AIDriver } from './ai.js?v=360';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=360';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=360';
-import { PitStop } from './pit.js?v=360';
-import { PIT, TRACK } from './trackData.js?v=360';
+import { CarPhysics, bounceE } from './physics.js?v=361';
+import { bestCompound, WX } from './wx.js?v=de2cc821';
+import { AIDriver } from './ai.js?v=361';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=361';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=361';
+import { PitStop } from './pit.js?v=361';
+import { PIT, TRACK } from './trackData.js?v=361';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=360';
+import { TEAMS } from './f1Teams.js?v=361';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -380,9 +380,19 @@ export class Race {
       const hurt = flat || (left >= 3 && (d.fwL + d.fwR > 0.8 || d.rw > 0.5 || Math.max(...d.susp) > 0.5));
       const planned = left >= 2 && c.plan.length && lapNow >= c.plan[0];
       const worn = left >= 3 && c.phys.wheels.some(w => w.wear > 0.8);
-      if (planned || hurt || worn) {
+      // meteo che cambia: ogni squadra ha il suo coraggio (chi rientra subito, chi aspetta un giro in più sulle slick)
+      if (c.wxT == null) c.wxT = 0.2 + Math.random() * 0.28;
+      const cmp = c.phys.compound, onWet = cmp === 'I' || cmp === 'W', wx = WX.wet;
+      const wxPit = WX.change && (left >= 1) && (
+        (!onWet && wx > c.wxT) ||                               // slick sul bagnato: si va a montare le intermedie
+        (cmp === 'I' && wx > 0.8 + c.wxT * 0.3 && left >= 3) ||  // diluvio: da bagnato
+        (cmp === 'W' && wx < 0.5 - c.wxT * 0.5 && left >= 3) ||  // ha smesso: le intermedie bastano
+        (onWet && wx < 0.12 + c.wxT * 0.2 && left >= 2));        // pista asciutta: di nuovo slick
+      if (planned || hurt || worn || wxPit) {
         const rem = this.laps - lapNow;
-        c.pitRequest = { compound: bestCompound(rem >= 12 ? 'H' : rem >= 5 ? 'M' : 'S'), repair: hurt || d.fwL + d.fwR > 0.2 };
+        const dryC = rem >= 12 ? 'H' : rem >= 5 ? 'M' : 'S';
+        c.pitRequest = { compound: WX.change ? (wx > c.wxT * 0.8 ? (wx > 0.8 ? 'W' : 'I') : wx > 0.18 && onWet ? cmp : dryC) : bestCompound(dryC), repair: hurt || d.fwL + d.fwR > 0.2 };
+        if (wxPit && c.pitRequest.compound === cmp && !hurt && !worn && !planned) c.pitRequest = null;
         if (planned) c.plan.shift();
       }
     }

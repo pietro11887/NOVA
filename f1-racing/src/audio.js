@@ -1,4 +1,4 @@
-import { WX } from './wx.js?v=d0b88a44';
+import { WX } from './wx.js?v=de2cc821';
 // Audio del gioco, tutto sintetizzato con WebAudio (nessun file da scaricare).
 //
 // Motore: un ciclo completo del motore (due giri dell'albero, sei scoppi) viene "costruito"
@@ -13,7 +13,7 @@ import { WX } from './wx.js?v=d0b88a44';
 // con effetto doppler e posizione destra/sinistra, pubblico, box (limitatore, pistole delle
 // gomme, cric) e radio del box con la voce.
 
-import { IS_F1, IS_R26, CLASSIC, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, CAR_CLASS, ROAD_DB } from './vehicle.js?v=360';
+import { IS_F1, IS_R26, CLASSIC, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, CAR_CLASS, ROAD_DB } from './vehicle.js?v=361';
 
 const REF_RPM = 6000;                 // giri a cui è costruito il buffer del motore
 
@@ -31,7 +31,7 @@ const SND = 'assets/sounds/';
 // stradali: F40 col V8 vero fino a 7.750 giri, Uno Turbo col motore della GT più in alto (4 cilindri) fino a 6.500
 const RD = ROAD_DB[CAR_CLASS];
 const BANK = RD ? { dir: RD.snd[0], n: RD.snd[0] === 'eng-v8' ? 10 : 8, mul: RD.snd[1], voice: RD.snd[0] === 'eng-v8' ? 9 : 7, max: RD.snd[0] === 'eng-v8' ? 10000 : undefined, k: RD.rpm / 12500 } : CAR_CLASS === 'f40' ? { dir: 'eng-v8', n: 10, mul: 0.62, voice: 9, max: 10000, k: 7750 / 12500 } : CAR_CLASS === 'uno' || CAR_CLASS === 'yar' ? { dir: 'eng-gt', n: 8, mul: 1.25, voice: 7, k: 6500 / 12500 } : CAR_CLASS === 'mx5' ? { dir: 'eng-gt', n: 8, mul: 1.2, voice: 7, k: 7200 / 12500 } : CAR_CLASS === 'mul' ? { dir: 'eng-gt', n: 8, mul: 1.3, voice: 7, k: 6300 / 12500 } : IS_NASCAR ? { dir: 'eng-v8', n: 10, mul: 0.526, voice: 9, max: 10000, k: 9500 / 12500 } : IS_KART ? { dir: 'eng-gt', n: 8, mul: 1.15, voice: 7 } : IS_MOTO ? { dir: 'eng-gt', n: 8, mul: 1.05, voice: 7, k: 18000 / 12500 } : IS_INDY ? { dir: 'eng-f1', n: 10, mul: 0.84, voice: 9, k: 12000 / 12500 } : CLASSIC ? { dir: CLASSIC.snd.bank || 'eng-f1', n: 10, mul: CLASSIC.snd.mul, voice: 9, max: CLASSIC.snd.max, k: CLASSIC.rpm / 12500 } : IS_F1 ? { dir: 'eng-f1', n: 10, mul: 0.84, voice: 9 } : { dir: 'eng-gt', n: 8, mul: 0.75, voice: 7 };
-const AMB = ['crowd', 'cheer1', 'cheer2', 'cheer3', 'static', 'gun1', 'gun2', 'drop', 'jack', 'clatter', ...(WX.rain > 0 ? ['rain', 'thunder', 'water'] : [])];
+const AMB = ['crowd', 'cheer1', 'cheer2', 'cheer3', 'static', 'gun1', 'gun2', 'drop', 'jack', 'clatter', ...(WX.rain > 0 || WX.change ? ['rain', 'thunder', 'water'] : [])];
 const SFX = ['crash01', 'crash02', 'crash03', 'crash04', 'crash05', 'crash06', 'crash07', 'crash08', 'crash09', 'crash10', 'crash11', 'crash12', 'scrap', 'screech', 'shift', 'squeal', 'turbo'];
 // file in loop senza "click": si toglie il silenzio iniziale dell'mp3 e si sovrappone la fine all'inizio;
 // volume uniformato (tutti i file allo stesso livello medio)
@@ -117,7 +117,7 @@ export class Sound {
     this.buildSurfaces();
     this.buildWind();
     this.buildCrowd();
-    if (WX.rain > 0) this.buildRain();
+    if (WX.rain > 0 || WX.change) this.buildRain();
     this.buildScrape();
     this.voices = [0, 1, 2].map(() => this.makeVoice());
     this.prev = { gear: 1, thr: 0, rpm: 0, popsUntil: 0, lastPop: 0, pitBeep: 0 };
@@ -555,6 +555,8 @@ export class Sound {
     this.scrG.gain.setTargetAtTime(Math.min(0.6, this.scrape) * (this.scrS ? 1.3 : 1), t, 0.03);
     if (this.scrS) this.scrS.playbackRate.setTargetAtTime(clamp(0.7 + v / 40, 0.7, 1.6), t, 0.05);
     this.scrF.frequency.setTargetAtTime(1800 + v * 40, t, 0.05);
+    // meteo variabile: lo scroscio sale e scende con la pioggia
+    if (WX.change && this.rainG) this.rainG.gain.setTargetAtTime((this.rainS ? 0.18 + 0.3 * WX.rain : 0.05 + 0.09 * WX.rain) * Math.min(1, WX.rain * 4), t, 0.5);
     if (this.hissG) {
       this.hissG.gain.setTargetAtTime(Math.min(0.32, v * 0.0042 * WX.wet) * (car.inPit ? 0.4 : 1), t, 0.12);
       this.hissF.frequency.setTargetAtTime(900 + v * 22, t, 0.15);

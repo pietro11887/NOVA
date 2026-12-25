@@ -5,16 +5,22 @@
 let mode = 'dry';
 try {
   const s = JSON.parse(localStorage.getItem('novaf1.settings') || '{}');
-  if (s && (s.weather === 'light' || s.weather === 'heavy')) mode = s.weather;
+  if (s && (s.weather === 'light' || s.weather === 'heavy' || s.weather === 'change')) mode = s.weather;
 } catch (e) { /* storage non disponibile: asciutto */ }
 
 // rain: quanta pioggia cade (grafica); wet: quanta acqua c'è sull'asfalto (aderenza)
+// 'change' (variabile): si parte sull'asciutto e a metà gara arriva la pioggia (main.js -> wxTick cambia rain e wet
+// mentre si corre). peak = quanto pioverà al massimo: serve per preparare subito gocce, spruzzi e pozzanghere.
 export const WX = {
   mode,
+  change: mode === 'change',
   rain: mode === 'heavy' ? 1 : mode === 'light' ? 0.42 : 0,
   wet: mode === 'heavy' ? 1 : mode === 'light' ? 0.5 : 0,
+  peak: mode === 'heavy' ? 1 : mode === 'light' ? 0.42 : 0,
 };
-export const WET = WX.wet > 0;
+if (WX.change) WX.peak = 1;
+// WET: la sessione può essere bagnata (si costruiscono pioggia, schizzi, asfalto lucido...); WX.wet dice quanto lo è adesso
+export const WET = WX.wet > 0 || WX.change;
 
 // aderenza delle gomme rispetto alla slick sull'asciutto, a seconda di quanta acqua c'è (0, 0.5, 1)
 // slick: sul bagnato non scarica l'acqua e scivola; intermedia: la migliore con poca acqua;
@@ -43,4 +49,5 @@ export function bestCompound(fallback = 'M', wet = WX.wet) {
 }
 
 // quanto più piano si va in curva e in frenata (linea ideale e bot), con la gomma giusta
-export const LINE_GRIP = WET ? wetGrip(bestCompound()) : 1;
+// (meteo variabile: la linea è quella dell'asciutto, i bot rallentano da soli quando la pista si bagna)
+export const LINE_GRIP = WET && !WX.change ? wetGrip(bestCompound()) : 1;

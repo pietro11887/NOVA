@@ -1,7 +1,7 @@
-import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=360';
-import { LINE_GRIP, WX, WET, wetGrip, bestCompound } from './wx.js?v=d0b88a44';
-import { CAR } from './physics.js?v=360';
-import { SPEC, IS_F1 } from './vehicle.js?v=360';
+import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=361';
+import { LINE_GRIP, WX, WET, wetGrip, bestCompound } from './wx.js?v=de2cc821';
+import { CAR } from './physics.js?v=361';
+import { SPEC, IS_F1 } from './vehicle.js?v=361';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 
 // Pilota automatico. La "forza" (1-140: oltre 110 solo ancora più aderenza) cambia davvero il ritmo:
@@ -71,7 +71,7 @@ export class AIDriver {
     const tc = Math.max(0, Math.min(1, t));
     // pioggia: quando la traiettoria si asciuga anche i bot vanno più forte (frenano dopo, più veloci in curva)
     const dry = WET ? (this.line.track.rubber && this.line.track.rubber.dry) || 0 : 0;
-    this.dryAt = dry;
+    this.dryAt = dry; this.wetAt = WX.wet; this.cmpAt = this.phys.compound;
     const cmp = this.phys.compound || bestCompound(), LG = WET ? wetGrip(cmp, 0, WX.wet * (1 - dry)) / LINE_GRIP : 1;
     const mu = LG * LINE_GRIP * (this.spec.lineMu || 1) * this.skill.mu * this.skill.grip * (arc ? ARCADE.aiGrip + (ARCADE.aiGripTop - ARCADE.aiGrip) * Math.pow(tc, 1.3) : 1);
     const brk = Math.min(0.97, this.skill.brake * (arc ? ARCADE.brake : 1)) * LINE_GRIP * LG;
@@ -140,6 +140,8 @@ export class AIDriver {
     const i = p.prCG.i;
     this.t += dt;
     if (WET && tr.rubber && Math.abs((tr.rubber.dry || 0) - (this.dryAt || 0)) > 0.08) this.setStrength(this.strength);
+    // meteo che cambia: la pista si bagna (o si asciuga) o si sono cambiate le gomme -> frenate e curve ricalcolate
+    else if (WX.change && (Math.abs(WX.wet - (this.wetAt || 0)) > 0.03 || p.compound !== this.cmpAt)) this.setStrength(this.strength);
     const v = p.speed;
     const hwI = tr.samples[i].hw;
     const lim = hwI - 1.2;
