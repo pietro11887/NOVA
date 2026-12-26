@@ -163,6 +163,18 @@ export function deformAmount(model) {
   return r;
 }
 
+// flashback: la carrozzeria torna esattamente com'era (scheletro salvato: spostamenti dei punti)
+export function deformSet(model, disp, kind, skip = () => false) {
+  if (!model || !model.root) return false;
+  deformReset(model);
+  if (!disp) return true;
+  const L = model.lat = build(model, skip); if (!L) return false;
+  L.kind = kind; L.disp.set(disp);
+  for (const M of L.meshes) if (!M.orig) { M.orig = M.o.geometry; M.base = Float32Array.from(M.orig.attributes.position.array); M.o.geometry = M.orig.clone(); }
+  L.dirty = true; deformFlush(model);
+  return true;
+}
+
 // vettura riparata: carrozzeria nuova
 export function deformReset(model) {
   const L = model && model.lat; if (!L) return;

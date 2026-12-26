@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=363';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=363';
-import { SURF, SURF_PROPS } from './track.js?v=363';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=364';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=364';
+import { SURF, SURF_PROPS } from './track.js?v=364';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -268,7 +268,7 @@ export class CarPhysics {
       if (!keepDamage) { w.temp = 82; w.core = 80; w.wear = 0; w.flat = 0; w.dirt = 0; w.grain = 0; w.blister = 0; }   // gomme già scaldate dalle termocoperte
     }
     if (!keepDamage) { this.engTemp = 95; this.brakeTemp = 400; this.peakG = 0; this.medicalOut = false; }
-    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], bend: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], leak: [0, 0, 0, 0], failure: null };
+    if (!keepDamage) this.damage = { fwL: 0, fwR: 0, rw: 0, susp: [0, 0, 0, 0], bend: [0, 0, 0, 0], engine: 0, floor: 0, radiator: 0, gearbox: 0, chassis: 0, sideL: 0, sideR: 0, mirrorL: 0, mirrorR: 0, puncture: [0, 0, 0, 0], punctured: [false, false, false, false], leak: [0, 0, 0, 0], failure: null };
     this.projectAll();
     this.settle();
   }
@@ -303,8 +303,9 @@ export class CarPhysics {
   // riparazione ai box: tutto tranne il motore (che non si cambia in gara)
   repair() {
     const d = this.damage;
-    d.fwL = d.fwR = d.rw = d.floor = d.radiator = d.gearbox = d.sideL = d.sideR = d.mirrorL = d.mirrorR = 0;
+    d.fwL = d.fwR = d.rw = d.floor = d.radiator = d.gearbox = d.sideL = d.sideR = d.mirrorL = d.mirrorR = d.chassis = 0;
     d.susp = [0, 0, 0, 0];
+    if (d.failure === 'gearbox') d.failure = null;     // cambio sostituito
   }
 
   // secondi di lavoro per riparare i danni attuali
@@ -322,7 +323,9 @@ export class CarPhysics {
 
   totalDamage() {
     const d = this.damage;
-    return Math.min(1, (d.fwL + d.fwR) * 0.15 + d.rw * 0.2 + d.susp.reduce((a, b) => a + b, 0) * 0.15 + d.engine * 0.4);
+    // (anche cambio, radiatore, fondo, fiancate e telaio piegato: una vettura accartocciata non è "al 70%")
+    return Math.min(1, (d.fwL + d.fwR) * 0.15 + d.rw * 0.2 + d.susp.reduce((a, b) => a + b, 0) * 0.15 + d.engine * 0.4
+      + (d.gearbox || 0) * 0.3 + (d.radiator || 0) * 0.15 + (d.floor || 0) * 0.1 + ((d.sideL || 0) + (d.sideR || 0)) * 0.12 + (d.chassis || 0) * 0.6 + (d.failure ? 0.35 : 0));
   }
 
   projectAll() {
@@ -1210,6 +1213,6 @@ export class CarPhysics {
     const d = this.damage;
     if (this.damageMode === 'cosmetic' || this.arcade) return false;   // arcade: la salute non porta al ritiro
     const lim = this.damageMode === 'reduced' ? 1.5 : 1;   // con danni ridotti non ci si arriva quasi mai
-    return d.engine >= lim || d.susp.some(x => x >= lim) || d.failure === 'engine';
+    return d.engine >= lim || d.susp.some(x => x >= lim) || d.failure === 'engine' || (d.chassis || 0) >= lim;
   }
 }
