@@ -25,6 +25,9 @@ export class Particles {
         void main(){ vA = alpha; vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0);
           gl_PointSize = size * scale / -mv.z;${opts.soft ? `
           mv.xyz *= max(0.1, 1.0 - size * 0.5 / length(mv.xyz));      // un po' verso la telecamera: l'asfalto non la taglia a metà` : ''}
+${opts.cap ? `
+          gl_PointSize = min(gl_PointSize, ${opts.cap.toFixed(1)});           // fumo: mai un quadrato enorme davanti alla telecamera
+          vA *= smoothstep(0.8, 3.5, length(mv.xyz));` : ''}
           gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `
         varying float vA; varying vec3 vC;

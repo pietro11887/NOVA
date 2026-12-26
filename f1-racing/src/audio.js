@@ -13,7 +13,7 @@ import { WX } from './wx.js?v=de2cc821';
 // con effetto doppler e posizione destra/sinistra, pubblico, box (limitatore, pistole delle
 // gomme, cric) e radio del box con la voce.
 
-import { IS_F1, IS_R26, CLASSIC, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, CAR_CLASS, ROAD_DB } from './vehicle.js?v=362';
+import { IS_F1, IS_R26, CLASSIC, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, CAR_CLASS, ROAD_DB } from './vehicle.js?v=363';
 
 const REF_RPM = 6000;                 // giri a cui è costruito il buffer del motore
 
@@ -454,6 +454,9 @@ export class Sound {
   update(car, running, dt = 1 / 60) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, E = ENGINE, P = this.prev, inCar = this.view === 'in';
+    // motore rotto: il rumore del motore si spegne (restano gomme, vento e fumo)
+    const dead = !!(car.damage && car.damage.failure === 'engine');
+    if (dead !== !!this.engDead) { this.engDead = dead; this.bus.eng.gain.setTargetAtTime(dead ? 0.02 : 0.9, t, dead ? 0.6 : 0.05); }
     const rpm = clamp(car.rpm / (BANK.k || 1) * E.rpmMul, 1500, 13500);
     const thr = clamp(car.throttleOut || 0, 0, 1);
     const rate = rpm / REF_RPM;
@@ -628,6 +631,15 @@ export class Sound {
       this.burst(0.06, 'lowpass', 900 + Math.random() * 1600, 0.8, v * (0.6 + Math.random() * 0.5), at, this.bus.eng, 0.2);
       this.thump(90 + Math.random() * 60, 45, 0.07, v * 0.6, at, this.bus.eng);
     }
+  }
+
+  // motore che esplode: botto secco, poi scoppiettii e sfiato (vol 0..1 in base alla distanza)
+  engineBlow(vol = 1) {
+    if (!this.ctx) return;
+    this.thump(70, 30, 0.35, 1.1 * vol, 0, this.bus.sfx);
+    this.burst(0.5, 'lowpass', 1400, 0.7, 1.0 * vol, 0, this.bus.sfx, 0.4);
+    this.burst(1.6, 'bandpass', 2600, 0.6, 0.35 * vol, 0.15, this.bus.sfx, 1.2);
+    for (let i = 0; i < 5; i++) { const at = 0.25 + i * (0.12 + Math.random() * 0.2); this.burst(0.07, 'lowpass', 900 + Math.random() * 1200, 0.8, 0.5 * vol * (1 - i * 0.15), at, this.bus.sfx, 0.2); }
   }
 
   // urto: botta sorda, carbonio che si rompe, pezzi che rimbalzano (più strati se è forte)
