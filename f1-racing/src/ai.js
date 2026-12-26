@@ -1,7 +1,7 @@
-import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=361';
+import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=362';
 import { LINE_GRIP, WX, WET, wetGrip, bestCompound } from './wx.js?v=de2cc821';
-import { CAR } from './physics.js?v=361';
-import { SPEC, IS_F1 } from './vehicle.js?v=361';
+import { CAR } from './physics.js?v=362';
+import { SPEC, IS_F1 } from './vehicle.js?v=362';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 
 // Pilota automatico. La "forza" (1-140: oltre 110 solo ancora più aderenza) cambia davvero il ritmo:
@@ -35,6 +35,8 @@ export class AIDriver {
     this.attackProfile = this.line.speedProfile(mu * 1.02, Math.min(0.97, brk + 0.08), 120, this.hs);
     this.duelProfile = this.line.speedProfile(mu * 1.012, Math.min(0.97, brk + 0.04), 120, this.hs);
   }
+  // niente sorpassi: safety car, bandiera gialla nel tratto, bandiera blu (si fa passare chi doppia)
+  noPass() { return (this.sc && !this.sc.pass) || !!(this.flag && (this.flag.y || this.flag.blue)); }
   constructor(phys, line, strength, seed) {
     this.phys = phys;
     this.line = line;
@@ -151,7 +153,7 @@ export class AIDriver {
     // --- scadenza di errori e attacchi ---
     if (this.mistake && this.t > this.mistake.until) this.mistake = null;
     // safety car: in fila, niente attacchi né errori
-    if (this.sc && !this.sc.pass) { this.attack = null; if (this.mistake && this.mistake.type !== 'late') this.mistake = null; if (this.mistake) this.mistake = null; }
+    if (this.noPass()) { this.attack = null; if (this.mistake && this.mistake.type !== 'late') this.mistake = null; if (this.mistake) this.mistake = null; }
     if (this.attack && this.t > this.attack.until) this.attack = null;
     // passata la corda l'attacco è finito: si torna sulla traiettoria (e non si taglia la strada in uscita)
     if (this.attack && this.attack.apex != null && !this.street) { const past = (i - this.attack.apex + n) % n; if (past > 2 && past < n / 2) this.attack = null; }
@@ -219,7 +221,7 @@ export class AIDriver {
       const ov = blocker.phys.speed, closing = v - ov;
       const od = blocker.phys.prCG.d;
       // 1) sorpasso in staccata: interno della curva e frenata ritardata
-      if (!(this.sc && !this.sc.pass) && !hazard && !this.attack && brakeIdx >= 0 && !this.chicane[brakeIdx] && bestGap < 48 + (raceT > 25 ? 22 * this.craft : 0) && closing > -8 && closing < 14 && this.zone !== brakeIdx) {
+      if (!this.noPass() && !hazard && !this.attack && brakeIdx >= 0 && !this.chicane[brakeIdx] && bestGap < 48 + (raceT > 25 ? 22 * this.craft : 0) && closing > -8 && closing < 14 && this.zone !== brakeIdx) {
         this.zone = brakeIdx;
         // se chi è davanti ha già chiuso l'interno, si prova all'esterno (o si aspetta)
         const inside = this.insideAt(brakeIdx);
@@ -232,7 +234,7 @@ export class AIDriver {
       }
       // 2) sul dritto: in scia e poi fuori, dalla parte libera (meglio l'interno della curva dopo)
       const straight = this.oval || this.profile[(i + 40) % n] > v + 5 || this.profile[(i + 25) % n] > 70;
-      if (!(this.sc && !this.sc.pass) && !hazard && !this.attack && straight && brakeIdx < 0 && closing > -1) {
+      if (!this.noPass() && !hazard && !this.attack && straight && brakeIdx < 0 && closing > -1) {
         const side = od > 0 ? -1 : 1;
         this.laneTarget = Math.max(-lim, Math.min(lim, od + side * 3.3)) - this.line.off[i];
       }
@@ -263,7 +265,7 @@ export class AIDriver {
     const nA = this.nextApex[i], distBrake = nA >= 0 ? ((nA - i + n) % n) * tr.step : 999;
     // 3b) difesa sul rettilineo: chi è davanti, con uno in scia, fa una sola mossa verso l'interno
     // della curva successiva (come in F1: niente zig-zag)
-    if (!this.street && !(this.sc && !this.sc.pass) && raceT > 2 && !this.attack && !this.mistake && chaser && chaserGap > -(18 + 14 * this.craft) && distBrake > 120 && this.defStraight !== nA) {
+    if (!this.street && !this.noPass() && raceT > 2 && !this.attack && !this.mistake && chaser && chaserGap > -(18 + 14 * this.craft) && distBrake > 120 && this.defStraight !== nA) {
       this.defStraight = nA;
       const cl = chaser.phys.speed - v, clat = Math.abs(chaser.phys.prCG.d - myD);
       if (cl > 0.3 && clat < 3.2 && this.rand() < Math.min(0.97, 0.55 * (0.6 + 0.6 * this.aggr) * (0.7 + 0.5 * this.craft) + 0.45 * this.craft)) {
@@ -272,7 +274,7 @@ export class AIDriver {
     }
     // switchback: chi viene attaccato all'interno in staccata cede un po' (niente porta chiusa),
     // tiene l'esterno e poi incrocia in uscita, dove ha più trazione, per riprovarci sul dritto
-    if (!this.street && !(this.sc && !this.sc.pass) && !this.attack && brakeIdx >= 0 && distBrake < 90 && this.aggr < 0.85 - 0.5 * this.craft) {
+    if (!this.street && !this.noPass() && !this.attack && brakeIdx >= 0 && distBrake < 90 && this.aggr < 0.85 - 0.5 * this.craft) {
       const ins = this.insideAt(brakeIdx);
       for (const a of along) {
         const rel = (a.d - myD) * ins;                      // > 0: è dalla parte interna
@@ -298,14 +300,14 @@ export class AIDriver {
     // 3) difesa: chi è dietro e vicino prima di una staccata -> si copre l'interno
     // (una sola mossa, e solo se chi segue non è già affiancato né all'attacco)
     // (si chiude anche quando chi segue sta già uscendo dalla scia: finché non è affiancato)
-    if (!(this.sc && !this.sc.pass) && raceT > 2 && !this.attack && !this.mistake && chaser && brakeIdx >= 0 && !this.chicane[brakeIdx] && this.defZone !== brakeIdx && chaserGap > -34 - 14 * this.craft && chaserGap < -1.5) {
+    if (!this.noPass() && raceT > 2 && !this.attack && !this.mistake && chaser && brakeIdx >= 0 && !this.chicane[brakeIdx] && this.defZone !== brakeIdx && chaserGap > -34 - 14 * this.craft && chaserGap < -1.5) {
       this.defZone = brakeIdx;
       if (this.rand() < Math.min(0.99, (0.85 + 0.2 * this.aggr) * (0.95 + 0.4 * this.craft))) { this.mistake = { type: 'defend', until: this.t + 4, side: this.insideAt(brakeIdx), apex: brakeIdx }; }
     }
 
     // --- errori umani ---
     const lapTime = 55;
-    if (!(this.sc && !this.sc.pass) && !this.mistake && brakeIdx >= 0 && this.lastZoneRoll !== brakeIdx && raceT > 4) {
+    if (!this.noPass() && !this.mistake && brakeIdx >= 0 && this.lastZoneRoll !== brakeIdx && raceT > 4) {
       this.lastZoneRoll = brakeIdx;
       if (this.rand() < this.errPerLap / this.zonesPerLap) {
         const r = this.rand(), sev = 0.4 + 0.6 * this.rand();
@@ -317,7 +319,7 @@ export class AIDriver {
     }
     // uscita di curva: troppo gas
     const exiting = this.profile[(i + 20) % n] > v + 8 && v < 55 && Math.abs(tr.samples[i].curv) > 0.008;
-    if (!(this.sc && !this.sc.pass) && !this.mistake && exiting && this.exitZone !== (i >> 5) && raceT > 4) {
+    if (!this.noPass() && !this.mistake && exiting && this.exitZone !== (i >> 5) && raceT > 4) {
       this.exitZone = i >> 5;
       if (this.rand() < this.errPerLap / (5 * this.zonesPerLap)) { this.mistake = { type: 'power', until: this.t + 1.4 }; this.emit('power'); }
     }
@@ -332,6 +334,9 @@ export class AIDriver {
     if (m && m.type === 'wide') laneT += m.side * m.amount;
     if (m && m.type === 'defend') laneT = m.side * (lim - 0.5) - this.line.off[i];
     if (this.yield) laneT = Math.max(-lim, Math.min(lim, this.yield.side * 1.5 + this.line.off[i] * 0.5)) - this.line.off[i];
+    // bandiera blu: si lascia la traiettoria dal lato opposto a chi arriva per doppiare
+    const BF = this.flag && this.flag.blue;
+    if (BF) laneT = Math.max(-lim, Math.min(lim, BF.side * (lim - 0.4))) - this.line.off[i];
     // regola dello spazio: con una vettura affiancata non ci si sposta verso di lei
     // (le si lascia la larghezza di una macchina), salvo pericolo davanti
     if (!hazard && !this.street) for (const a of along) {
@@ -376,7 +381,7 @@ export class AIDriver {
       this.dmgProfile = hk ? this.line.speedProfile(this.mu * (1 - hurt), this.brk * (1 - 0.4 * hurt), 120, this.hs) : null;
     }
     // in duello (avversario entro ~1 s davanti o dietro) si spinge come in qualifica
-    const duel = !(this.sc && !this.sc.pass) && !this.pitting && ((blocker && bestGap < 35) || (chaser && chaserGap > -25));
+    const duel = !this.noPass() && !this.pitting && ((blocker && bestGap < 35) || (chaser && chaserGap > -25));
     // chi difende l'interno stacca tardi anche lui (non si lascia infilare)
     const defending = m && m.type === 'defend';
     const prof = this.dmgProfile || (this.attack || defending ? this.attackProfile : duel ? this.duelProfile : this.profile);
@@ -397,6 +402,9 @@ export class AIDriver {
       }
     }
     if (this.yield && ((this.yield.apex - i + n) % n) < 60) vT *= 0.95;
+    // bandiera gialla: si alza il piede (doppia gialla: si rallenta davvero, si può doversi fermare)
+    if (this.flag && this.flag.y) vT *= this.flag.y === 2 ? 0.82 : 0.95;
+    if (BF) vT *= BF.near ? 0.88 : 0.96;
     if (squeezed) vT *= 0.9;
     // con la vettura danneggiata (meno carico, sospensioni storte) si va più piano
     const dm = p.damage;

@@ -1,47 +1,47 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=361';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=361';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=361';
+import { Track, SURF } from './track.js?v=362';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=362';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=362';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=361';
-import { BakuScenery } from './sceneryBaku.js?v=361';
-import { SpaScenery } from './scenerySpa.js?v=361';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=361';
+import { Scenery, ENV } from './scenery.js?v=362';
+import { BakuScenery } from './sceneryBaku.js?v=362';
+import { SpaScenery } from './scenerySpa.js?v=362';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=362';
 import { loadProps, PROP_NAMES, PIT_MODELS } from './props.js?v=f2335d6b';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=361';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=361';
-import { CarPhysics } from './physics.js?v=361';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=362';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=362';
+import { CarPhysics } from './physics.js?v=362';
 import { Input, PadPlayer, connectedPads } from './input.js?v=f853589c';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=dc133f59';
-import { BakuFx } from './bakuFx.js?v=361';
-import { WallMarks } from './wallMarks.js?v=361';
+import { BakuFx } from './bakuFx.js?v=362';
+import { WallMarks } from './wallMarks.js?v=362';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=361';
-import { Sound } from './audio.js?v=361';
+import { Analysis } from './analysis.js?v=362';
+import { Sound } from './audio.js?v=362';
 import { Particles, SkidMarks, Debris } from './effects.js?v=020b63e3';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=361';
-import { RacingLine } from './racingLine.js?v=361';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=361';
-import { Traffic, LANES } from './traffic.js?v=361';
-import { CityTraffic } from './cityTraffic.js?v=361';
-import { CityLife, mergeStatic } from './cityLife.js?v=361';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=362';
+import { RacingLine } from './racingLine.js?v=362';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=362';
+import { Traffic, LANES } from './traffic.js?v=362';
+import { CityTraffic } from './cityTraffic.js?v=362';
+import { CityLife, mergeStatic } from './cityLife.js?v=362';
 import { WX, WET, bestCompound, wetGrip } from './wx.js?v=de2cc821';
-import { PitLane, PitStop } from './pit.js?v=361';
-import { PitCrew } from './pitCrew.js?v=361';
-import { buildGrassTufts } from './grassTufts.js?v=361';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=361';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=361';
-import { COMPOUNDS } from './physics.js?v=361';
-import { AIDriver } from './ai.js?v=361';
+import { PitLane, PitStop } from './pit.js?v=362';
+import { PitCrew } from './pitCrew.js?v=362';
+import { buildGrassTufts } from './grassTufts.js?v=362';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=362';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=362';
+import { COMPOUNDS } from './physics.js?v=362';
+import { AIDriver } from './ai.js?v=362';
 import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
 import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece } from './deform.js?v=2ff4b2c9';
 import { Haptics, buzz, padRumble } from './haptics.js?v=6bf59ec5';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=361';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=361';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=362';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=362';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -72,11 +72,11 @@ import { cartoonize } from './cartoon.js?v=9c734d90';
 import { Garage } from './garage.js?v=2489f181';
 import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
-import { addLandmarks } from './landmarks.js?v=361';
+import { addLandmarks } from './landmarks.js?v=362';
 import { trackFlagHTML } from './flags.js?v=4a67e688';
-import { openLab, partObject } from './partLab.js?v=361';
+import { openLab, partObject } from './partLab.js?v=362';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=361';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=362';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -330,7 +330,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=361'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=362'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -338,7 +338,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=361`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=362`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -506,7 +506,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v361 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v362 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -1494,6 +1494,7 @@ function physicsStep(inp, h = DT) {
     race.step(h, pc, true);
     if (race.online && net) { net.tick(race, h); const sl = net.stale(); if (sl) { if (net.role === 'host') { try { sl.conn.close(); } catch (e) { /* niente */ } net.drop(sl); } else onlineLost(onl.hostName || 'L\'host'); } }
     if (!coolAI) { stewTick(h); arcadeRescue(h); }
+    flagsTick(h);
     if (race.player.finishT == null && !race.player.waiting) raceSectors(sPrev, phys.prCG.s);
     // rally: in coda prima del proprio via, il conto alla rovescia (gli ultimi cinque secondi con i bip)
     if (race.rally && race.player.waiting) {
@@ -2132,6 +2133,102 @@ function stewTick(dt) {
     penalize(sec, `HAI CAUSATO UNA COLLISIONE CON ${f.isPlayer ? v.name : who}`, f);
   }
   stew.inv = stew.inv.filter(I => !I.done);
+}
+
+// ---------------------------------------------------------------- bandiere nel tratto (regolamento FIA)
+// - Gialla: vettura ferma, girata o lenta fuori pista più avanti. Niente sorpassi nel tratto (si restituisce la posizione).
+// - Doppia gialla: vettura ferma in pista. Bisogna rallentare (alzare il piede): ammonizione, poi 5 s.
+// - Blu: chi sta per essere doppiato deve lasciar passare. Bot: si spostano dalla traiettoria e alzano il piede.
+//   Tu: avviso, poi ultimo avviso, poi 5 s se continui a non far passare.
+// I pannelli luminosi dei commissari si accendono gialli solo nel tratto dell'incidente.
+let flg = null, flagHud = null;
+function flagsTick(dt) {
+  if (!race || quali || mode !== 'race') { flagHud = null; return; }
+  if (!flg || flg.key !== race) flg = { key: race, zones: [], blueT: 0, blueOff: 0, blueWarn: 0, said: new Set(), inZ: null, dyWarn: 0 };
+  const L = track.length, scOn = !!(sc && sc.active), me = race.player;
+  const wrap = g => (g < -L / 2 ? g + L : g > L / 2 ? g - L : g);
+  // 1) incidenti: chi è fermo, si sta girando o è lento fuori pista (resta gialla 5 s dopo che è ripartito)
+  const Z = [];
+  for (const c of race.cars) {
+    if (c.gone || c.pit || c.phys.inPit || c.finishT != null) { c.flagInc = 0; continue; }
+    const p = c.phys;
+    if (race.t > 6 && (p.speed < 7 || Math.abs(p.yawRate) > 2.2 || (allOff(p) && p.speed < 18) || c.retired)) c.flagInc = race.t;
+    if (c.flagInc && race.t - c.flagInc < 5) {
+      const pr = p.prCG, hw = track.samples[pr.i].hw;
+      Z.push({ c, s: pr.s, x: p.x, z: p.z, dbl: Math.abs(pr.d) < hw + 0.5 && (p.speed < 7 || !!c.retired) });
+    }
+  }
+  Z.sort((a, b) => b.dbl - a.dbl);
+  flg.zones = scOn ? [] : Z.slice(0, 4);
+  if (scenery.setFlagZones) scenery.setFlagZones(flg.zones.map(z => ({ x: z.x, z: z.z, r: 230, dbl: z.dbl })));
+  const yellowAt = c => {
+    let y = 0, by = null; const s = c.phys.prCG.s;
+    for (const z of flg.zones) { if (z.c === c) continue; const g = wrap(z.s - s); if (g > -30 && g < 250 && (z.dbl ? 2 : 1) > y) { y = z.dbl ? 2 : 1; by = z.c; } }
+    return { y, by };
+  };
+  // 2) doppiati: chi ti sta per doppiare è dietro di te in pista ma ha mezzo giro (o più) in più
+  const blueFor = c => {
+    if (scOn || c.pit || c.phys.inPit || c.finishT != null || c.retired) return null;
+    let best = null, bg = 1e9;
+    for (const a of race.cars) {
+      if (a === c || a.gone || a.pit || a.retired || a.finishT != null) continue;
+      if (race.progress(a) - race.progress(c) < L * 0.5) continue;
+      const g = wrap(c.phys.prCG.s - a.phys.prCG.s);          // > 0: a è dietro
+      if (g > -4 && g < 75 && g < bg) { bg = g; best = a; }
+    }
+    if (!best) return null;
+    return { by: best, gap: bg, near: bg < 30, side: c.phys.prCG.d >= best.phys.prCG.d ? 1 : -1 };
+  };
+  for (const c of race.cars) {
+    if (c.gone || !c.ai || c.isPlayer) continue;
+    const y = yellowAt(c).y, b = blueFor(c);
+    c.ai.flag = y || b ? { y, blue: b } : null;
+    // tu stai doppiando un bot: la squadra ti avvisa (una volta per vettura)
+    if (b && b.by === me && !flg.said.has('lap' + c.slot)) { flg.said.add('lap' + c.slot); feed(`🟦 BANDIERA BLU A ${c.name} · TI LASCIA PASSARE`, 'yellow'); if (flg.said.size < 4) sounds.radio(`${c.name} è doppiato, ha la bandiera blu: si sposta e ti lascia passare.`); }
+  }
+  // 3) tu
+  if (me.finishT != null || me.pit || dnfTimer >= 0) { flagHud = null; flg.inZ = null; return; }
+  const Y = yellowAt(me), B = blueFor(me);
+  flagHud = B ? { t: 'BANDIERA BLU', c: 'blue' } : Y.y ? { t: Y.y === 2 ? 'DOPPIA GIALLA' : 'BANDIERA GIALLA', c: 'yellow' } : null;
+  // gialla: entrata nel tratto
+  if (Y.y && !flg.inZ) {
+    const ahead = race.cars.filter(c => c !== me && !c.gone && !c.pit && !flg.zones.some(z => z.c === c) && (() => { const g = wrap(c.phys.prCG.s - me.phys.prCG.s); return g > 0 && g < 300; })()).map(c => c.slot);
+    flg.inZ = { dbl: Y.y === 2, ahead, lifted: false };
+    showBanner(Y.y === 2 ? 'DOPPIA BANDIERA GIALLA · RALLENTA, PRONTO A FERMARTI' : 'BANDIERA GIALLA · NON SORPASSARE', 'yellow', 2.6, true);
+    const k = 'y' + (Y.by ? Y.by.slot : '') + Y.y;
+    if (!flg.said.has(k)) { flg.said.add(k); sounds.radio(Y.y === 2 ? `Doppia gialla, ${Y.by ? Y.by.name : 'una vettura'} è ferma in pista. Rallenta, rallenta!` : `Gialla, ${Y.by ? Y.by.name + ' è fuori' : 'incidente davanti'}. Niente sorpassi.`); }
+  }
+  if (flg.inZ) {
+    const I = flg.inZ;
+    if (Y.y === 2) I.dbl = true;
+    if (lastCmd.throttle < 0.55 || lastCmd.brake > 0.15) I.lifted = true;
+    // sorpasso nel tratto giallo: va restituito (stesso conto alla rovescia dei commissari)
+    for (const sl of I.ahead.slice()) {
+      const c = race.cars.find(x => x.slot === sl); if (!c) continue;
+      if (wrap(c.phys.prCG.s - me.phys.prCG.s) < -3 && c.phys.speed > 10 && !c.pit && !c.phys.inPit) {
+        I.ahead.splice(I.ahead.indexOf(sl), 1);
+        if (stew && !stew.give && race.progress(c) > race.progress(me) - L * 0.5) {
+          stew.give = { slots: [sl], until: race.t + 12, why: 'SORPASSO IN REGIME DI BANDIERA GIALLA' };
+          feed(`BANDIERA GIALLA: RESTITUISCI LA POSIZIONE A ${c.name}`, 'yellow'); sounds.radio(`Hai superato ${c.name} con la bandiera gialla: restituisci la posizione, subito.`);
+        }
+      }
+    }
+    if (!Y.y) {
+      if (I.dbl && !I.lifted) {
+        if (flg.dyWarn++ === 0) { feed('AMMONIZIONE · NON HAI RALLENTATO CON LA DOPPIA GIALLA', 'yellow'); scBadge('AMM', 'bw', 3); sounds.radio('Direzione gara: con la doppia gialla devi rallentare. La prossima volta è penalità.'); }
+        else penalize(5, 'NON HAI RALLENTATO CON LA DOPPIA BANDIERA GIALLA');
+      }
+      flg.inZ = null;
+    }
+  }
+  // blu: avviso, ultimo avviso, penalità se non fai passare
+  if (B) {
+    flg.blueOff = 0; flg.blueT += dt;
+    const k = 'b' + B.by.slot;
+    if (!flg.said.has(k)) { flg.said.add(k); flg.blueT = 0; flg.blueWarn = 0; showBanner(`BANDIERA BLU · FAI PASSARE ${B.by.name}`, 'blue', 3, true); sounds.radio(`Bandiera blu, sta arrivando ${B.by.name} che ti doppia. Lascialo passare, spostati dalla traiettoria.`); }
+    if (flg.blueT > 9 && flg.blueWarn === 0) { flg.blueWarn = 1; feed(`ULTIMO AVVISO · BANDIERA BLU, FAI PASSARE ${B.by.name}`, 'yellow'); sounds.radio('Ultimo avviso per la bandiera blu! Fallo passare o arriva la penalità.'); }
+    if (flg.blueT > 18) { flg.blueT = 0; flg.blueWarn = 0; penalize(5, 'BANDIERE BLU IGNORATE'); }
+  } else if ((flg.blueOff += dt) > 3) { flg.blueT = 0; flg.blueWarn = 0; }
 }
 
 // ---------------------------------------------------------------- telecamera
@@ -3052,7 +3149,8 @@ function towerHud(st) {
     if (sc.phase === 'out') { flag = 'SAFETY CAR'; fc = 'yellow'; }
     else if (sc.phase === 'in') { flag = 'SAFETY CAR RIENTRA'; fc = 'amber'; }
     else { flag = 'RIPARTENZA'; fc = 'amber'; }
-  } else if (lead && lead.finishT != null) { flag = 'BANDIERA A SCACCHI'; fc = 'white'; }
+  } else if (flagHud && mode === 'race') { flag = flagHud.t; fc = flagHud.c; }
+  else if (lead && lead.finishT != null) { flag = 'BANDIERA A SCACCHI'; fc = 'white'; }
   else if (L > 1 && lead && lead.crossings === L - 1 && mode === 'race') { flag = 'ULTIMO GIRO'; fc = 'white'; }
   if (hudCache.flag !== flag) { hudCache.flag = flag; const el = $('twFlag'); el.textContent = flag; el.className = 'twFlag ' + fc + (flag ? '' : ' hidden'); }
   // 5 righe: tu al centro (o in cima / in fondo se sei tra i primi o gli ultimi)

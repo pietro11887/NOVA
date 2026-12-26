@@ -51,6 +51,7 @@ button { font-family: var(--font); }
 .banner.purple { border-color: var(--purple); } .banner.purple i { border-color: var(--purple); }
 .banner.red { border-color: var(--red); } .banner.red i { border-color: var(--red); }
 .banner.green { border-color: var(--green); } .banner.green i { border-color: var(--green); }
+.banner.blue { border-color: #2f7cff; } .banner.blue i { border-color: #2f7cff; background: #2f7cff; }
 @keyframes pop { from { transform: translateX(-50%) scale(0.85); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 
 #lightsHud { position: absolute; top: 28%; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; background: #111; padding: 10px 14px; border-radius: 10px; border: 2px solid #333; }
@@ -590,6 +591,7 @@ body.trialSetup .raceOnly { display: none !important; }
 #hud .twFlag { font-size: 9px; font-weight: 900; letter-spacing: 1.2px; padding: 2px 6px; text-align: center; color: #111; }
 #hud .twFlag.yellow { background: #f5c518; animation: scBlink 0.9s infinite; }
 #hud .twFlag.amber { background: #f5c518; }
+#hud .twFlag.blue { background: #2f7cff; color: #fff; animation: scBlink 0.9s infinite; }
 #hud .twFlag.white { background: #e9edf3; }
 #hud .twRows { padding: 2px 0 3px; }
 #hud .twRow { display: grid; grid-template-columns: 14px 3px 1fr 8px 46px; align-items: center; gap: 4px; height: 15px; padding: 0 6px 0 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; color: #fff; font-variant-numeric: tabular-nums; background: none; }

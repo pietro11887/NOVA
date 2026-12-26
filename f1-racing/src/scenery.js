@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { buildPitComplex } from './pitComplex.js?v=361';
+import { buildPitComplex } from './pitComplex.js?v=362';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as tex from './textures.js?v=361';
-import { sponsorAt, TRACK } from './trackData.js?v=361';
+import * as tex from './textures.js?v=362';
+import { sponsorAt, TRACK } from './trackData.js?v=362';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=361';
+import { buildTrees } from './trees.js?v=362';
 import { drawFlag } from './flags.js?v=4a67e688';
 import { hasProp, propClone, propInstances, propBox, propTinted } from './props.js?v=f2335d6b';
 
@@ -743,6 +743,38 @@ export class Scenery {
     if (cams.length) this.group.add(propInstances('tvcam', cams));
     if (panels.length) {
       const fm = this.flagMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, emissive: 0xffc400, emissiveIntensity: 0, roughness: 0.3 });
+      // bandiere nel tratto (incidente): fino a 4 zone {x, z, raggio, tipo 1 gialla / 2 doppia gialla}; i pannelli
+      // dentro una zona si accendono gialli anche se la pista altrove è verde (calcolato nello shader, posizione per posizione)
+      const FZ = this.flagZoneU = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, FT = { value: 0 };
+      this.flagZones = [];
+      fm.onBeforeCompile = sh => {
+        sh.uniforms.uFlagZ = FZ; sh.uniforms.uFlagT = FT;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFlagP;')
+          .replace('#include <project_vertex>', `#include <project_vertex>
+          { vec4 fwp = vec4(transformed, 1.0);
+            #ifdef USE_BATCHING
+            fwp = batchingMatrix * fwp;
+            #endif
+            #ifdef USE_INSTANCING
+            fwp = instanceMatrix * fwp;
+            #endif
+            vFlagP = (modelMatrix * fwp).xz; }`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFlagP; uniform vec4 uFlagZ[4]; uniform float uFlagT;')
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          for (int k = 0; k < 4; k++) {
+            vec4 z = uFlagZ[k];
+            if (z.z > 0.0 && distance(vFlagP, z.xy) < z.z) {
+              float on = z.w > 1.5 ? step(0.0, sin(uFlagT * 9.0)) * 0.95 + 0.05 : 1.0;
+              totalEmissiveRadiance = max(totalEmissiveRadiance, vec3(1.0, 0.77, 0.0) * 2.4 * on);
+            }
+          }`);
+      };
+      fm.customProgramCacheKey = () => 'flagPanelZ';
+      this.animated.push(t => {
+        FT.value = t;
+        const Z = this.flagZones || [];
+        for (let k = 0; k < 4; k++) { const z = Z[k], v = FZ.value[k]; if (z && this.flagState === 0) v.set(z.x, z.z, z.r, z.dbl ? 2 : 1); else v.set(0, 0, 0, 0); }
+      });
       this.group.add(this.propWithFace('ledpanel', panels, 'Glass1Mtl', fm));
       this.flagState = 0;
       // 0 spento, 1 giallo lampeggiante (safety car), 2 verde (pista libera)
@@ -942,6 +974,8 @@ export class Scenery {
 
   // pannelli luminosi dei commissari: 0 spenti, 1 gialli (safety car), 2 verdi
   setFlagPanels(st) { this.flagState = st; }
+  // zone di bandiera gialla nel tratto: [{x, z, r, dbl}] (main.js, flagsTick)
+  setFlagZones(Z) { this.flagZones = Z; }
 
   setLights(nOn) {
     if (!this.lights) return;     // (autostrada: niente semafori di partenza)
