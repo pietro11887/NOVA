@@ -1,12 +1,12 @@
-import { CarPhysics, bounceE } from './physics.js?v=364';
+import { CarPhysics, bounceE } from './physics.js?v=365';
 import { bestCompound, WX } from './wx.js?v=de2cc821';
-import { AIDriver } from './ai.js?v=364';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=364';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=364';
-import { PitStop } from './pit.js?v=364';
-import { PIT, TRACK } from './trackData.js?v=364';
+import { AIDriver } from './ai.js?v=365';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=365';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=365';
+import { PitStop } from './pit.js?v=365';
+import { PIT, TRACK } from './trackData.js?v=365';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=364';
+import { TEAMS } from './f1Teams.js?v=365';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 
@@ -138,7 +138,7 @@ export class Race {
       // Formula 1: piloti e scuderie veri; le scuderie di testa sono un filo più veloci
       let strength = opts.strength;
       if (isP2) {
-        const P = opts.p2; car.human2 = true; car.name = P.name || 'GIOCATORE 2'; car.team = P.team || null; car.gv = P.gv || null; car.orig = !!P.gv;
+        const P = opts.p2; car.human2 = true; phys.human = true; car.name = P.name || 'GIOCATORE 2'; car.team = P.team || null; car.gv = P.gv || null; car.orig = !!P.gv;
         car.color = P.team ? parseInt(P.team.colors[0].slice(1), 16) : P.color ?? 0x27c3ea; car.accent = P.team ? parseInt(P.team.colors[1].slice(1), 16) : P.accent ?? 0xffffff;
       }
       if (!isPlayer && !isP2 && opts.grid && opts.grid[bi]) {

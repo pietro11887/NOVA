@@ -1,47 +1,47 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=364';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=364';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=364';
+import { Track, SURF } from './track.js?v=365';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=365';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=365';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=364';
-import { BakuScenery } from './sceneryBaku.js?v=364';
-import { SpaScenery } from './scenerySpa.js?v=364';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=364';
+import { Scenery, ENV } from './scenery.js?v=365';
+import { BakuScenery } from './sceneryBaku.js?v=365';
+import { SpaScenery } from './scenerySpa.js?v=365';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=365';
 import { loadProps, PROP_NAMES, PIT_MODELS } from './props.js?v=f2335d6b';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=364';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=364';
-import { CarPhysics } from './physics.js?v=364';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=365';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=365';
+import { CarPhysics } from './physics.js?v=365';
 import { Input, PadPlayer, connectedPads } from './input.js?v=f853589c';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=dc133f59';
-import { BakuFx } from './bakuFx.js?v=364';
-import { WallMarks } from './wallMarks.js?v=364';
+import { BakuFx } from './bakuFx.js?v=365';
+import { WallMarks } from './wallMarks.js?v=365';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=364';
-import { Sound } from './audio.js?v=364';
+import { Analysis } from './analysis.js?v=365';
+import { Sound } from './audio.js?v=365';
 import { Particles, SkidMarks, Debris } from './effects.js?v=9fd90567';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=364';
-import { RacingLine } from './racingLine.js?v=364';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=364';
-import { Traffic, LANES } from './traffic.js?v=364';
-import { CityTraffic } from './cityTraffic.js?v=364';
-import { CityLife, mergeStatic } from './cityLife.js?v=364';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=365';
+import { RacingLine } from './racingLine.js?v=365';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=365';
+import { Traffic, LANES } from './traffic.js?v=365';
+import { CityTraffic } from './cityTraffic.js?v=365';
+import { CityLife, mergeStatic } from './cityLife.js?v=365';
 import { WX, WET, bestCompound, wetGrip } from './wx.js?v=de2cc821';
-import { PitLane, PitStop } from './pit.js?v=364';
-import { PitCrew } from './pitCrew.js?v=364';
-import { buildGrassTufts } from './grassTufts.js?v=364';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=364';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=364';
-import { COMPOUNDS } from './physics.js?v=364';
-import { AIDriver } from './ai.js?v=364';
+import { PitLane, PitStop } from './pit.js?v=365';
+import { PitCrew } from './pitCrew.js?v=365';
+import { buildGrassTufts } from './grassTufts.js?v=365';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=365';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=365';
+import { COMPOUNDS } from './physics.js?v=365';
+import { AIDriver } from './ai.js?v=365';
 import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
 import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece, deformSet } from './deform.js?v=1471f004';
 import { Haptics, buzz, padRumble } from './haptics.js?v=6bf59ec5';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=364';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=364';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=365';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=365';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -72,11 +72,11 @@ import { cartoonize } from './cartoon.js?v=9c734d90';
 import { Garage } from './garage.js?v=2489f181';
 import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
-import { addLandmarks } from './landmarks.js?v=364';
+import { addLandmarks } from './landmarks.js?v=365';
 import { trackFlagHTML } from './flags.js?v=4a67e688';
-import { openLab, partObject } from './partLab.js?v=364';
+import { openLab, partObject } from './partLab.js?v=365';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=364';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=365';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -147,8 +147,12 @@ try {
 // qualità: 'low' (leggera), 'high' (alta), 'ultra' (massima: tutto al massimo, anche se pesa)
 // grafica MINIMA (telefoni Android deboli): come la leggera, più risoluzione ridotta, niente ombre né
 // antialiasing, avversari con la vettura semplice e la tua nella versione leggera
-const MINQ = settings.quality === 'min', QS = MINQ ? 'low' : settings.quality;
-const ULTRA = settings.quality === 'ultra', HIQ = QS !== 'low';
+// MODALITÀ FLUIDA (scelta nelle impostazioni): prima di tutto 60 fotogrammi al secondo fissi, come nei giochi per
+// telefono. Niente effetti da ripresa TV, ombre più leggere, niente riflessi dell'asfalto bagnato, Ultra diventa Alta,
+// e se il telefono fa ancora fatica si disegna con un po' meno pixel e le ombre a fotogrammi alterni. Contatore in alto.
+const FLUID = !!settings.fluid;
+const MINQ = settings.quality === 'min', QS = MINQ ? 'low' : FLUID && settings.quality === 'ultra' ? 'high' : settings.quality;
+const ULTRA = settings.quality === 'ultra' && !FLUID, HIQ = QS !== 'low';
 // ultra: carrozzerie con vernice trasparente lucida (clearcoat) e, sulla tua vettura, i riflessi veri
 // di quello che ha intorno (una ripresa a 360° aggiornata mentre guidi)
 const ccCache = new Map();
@@ -287,7 +291,7 @@ fillLoading(settings.track);
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MINQ, powerPreference: 'high-performance' });
 // ultra: si disegna a risoluzione più alta dello schermo (immagine più nitida, bordi più puliti)
-renderer.setPixelRatio(MINQ ? 0.75 : ULTRA ? Math.min(2, Math.max(1.25, devicePixelRatio * 1.25)) : Math.min(devicePixelRatio, QS === 'low' ? 1.5 : 2));
+renderer.setPixelRatio(MINQ ? 0.75 : FLUID ? Math.min(devicePixelRatio, 1.25) : ULTRA ? Math.min(2, Math.max(1.25, devicePixelRatio * 1.25)) : Math.min(devicePixelRatio, QS === 'low' ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -296,7 +300,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(ENV.horizon, 420, 2700);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, MINQ ? 2500 : 9000);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, MINQ ? 2500 : FLUID ? 4000 : 9000);
 // schermo diviso (due giocatori, due controller): la telecamera del giocatore 2 e il suo controller
 const camera2 = new THREE.PerspectiveCamera(50, 1, 0.1, MINQ ? 2500 : 9000);
 const p2In = new PadPlayer(), cam2 = { init: false, yaw: 0, cy: 0, mode: 1 };
@@ -315,7 +319,7 @@ const hemi = new THREE.HemisphereLight(0xd6e8ff, 0x5d7a3a, 1.2);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe7c8, 2.7);
 sun.castShadow = true;
-let shadowSize = QS === 'low' ? 1024 : ULTRA ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096;
+let shadowSize = QS === 'low' || FLUID ? 1024 : ULTRA ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096;
 sun.shadow.mapSize.set(shadowSize, shadowSize);
 // con grafica alta l'ombra copre molto più spazio (palazzi e alberi lontani) con la stessa nitidezza
 const SHR = ULTRA ? 190 : HIQ ? 140 : 70;
@@ -330,7 +334,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=364'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=365'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -338,7 +342,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=364`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=365`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -506,7 +510,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v364 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v365 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -555,7 +559,7 @@ function build() {
   }
 
   // effetti da ripresa TV (bagliore, colori, sfocatura in velocità): solo con grafica alta
-  if (HIQ && settings.post !== false) {
+  if (HIQ && settings.post !== false && !FLUID) {
     try { post = new Post(renderer, scene, camera, { ultra: ULTRA, warm: SUNSET ? 1 : WX.wet > 0 || NIGHT ? 0 : 0.15, bloom: NIGHT ? 0.55 : SUNSET ? 0.38 : WX.wet > 0 ? 0.3 : 0.22, natural: !SUNSET, rays: !TRACK.model && !(WX.wet > 0) && !NIGHT, ao: true }); post.setSize(innerWidth, innerHeight); if (GRADE) post.setLook(GRADE); }
     catch (e) { console.warn('effetti non disponibili', e); post = null; }
     // telefoni e schede video integrate: le ombre morbide negli angoli (AO) e la scia di movimento sono spente fin
@@ -596,6 +600,7 @@ function build() {
   scene.add(racingLine.build());
   if (!TRACK.model && !TRACK.town) bakuFx = new BakuFx(scene, track, racingLine, scenery, { high: HIQ });
   phys = new CarPhysics(track);
+  phys.human = true;          // (sterzo pesante delle GT: solo per chi guida, i bot hanno il loro controllo)
   applyTune();      // le mie auto: potenza, peso, aderenza… cambiati nel garage
   phys.on('impact', onImpact);
   // MotoGP: caduta (si riparte da soli dopo qualche secondo, fermi a bordo pista)
@@ -610,7 +615,7 @@ function build() {
     spray = new Particles(scene, QS === 'low' ? 1400 : 3600, { soft: true });
     if ((WX.change ? WX.peak : WX.rain) > 0.7) lightning = new Lightning();
     // asfalto a specchio: la scena riflessa sotto la pista (vetture, box, cielo), a risoluzione ridotta
-    if (track.reflU) {
+    if (track.reflU && !FLUID) {
       try {
         const q = ULTRA ? 0.5 : HIQ ? 0.34 : 0.22, pr = Math.min(devicePixelRatio, 1.5);
         reflector = new Reflector(new THREE.PlaneGeometry(10, 10), { textureWidth: Math.round(innerWidth * pr * q), textureHeight: Math.round(innerHeight * pr * q), clipBias: 0.003 });
@@ -1767,7 +1772,17 @@ function updateModel(car, phys, dt) {
   // la carrozzeria è ingrandita: si rialza perché le ruote tocchino l'asfalto
   const S = car.scale || 1;
   car.body.position.y = (GEOM.cgHeight + 0.02) * S - GEOM.cgHeight + (Math.random() - 0.5) * vib;
-  car.body.rotation.set(phys.roll + (Math.random() - 0.5) * vib * 0.6, 0, phys.pitch, 'YZX');
+  // la carrozzeria si abbassa davanti nelle frenate forti e si siede dietro in accelerazione (come si vede in TV):
+  // molla smorzata sulle forze G, così in staccata il muso "picchia" e poi si assesta
+  if (dt > 0 && !phys.spec.moto) {
+    const gl = Math.max(-2.6, Math.min(1.2, phys.gLong || 0)), tgt = gl * (gl < 0 ? 0.016 : 0.011);
+    const vs = car.visPitch || (car.visPitch = { p: 0, v: 0 });
+    // (a piccoli passi: stabile anche se il telefono va a scatti)
+    for (let k = 0, n = Math.min(40, Math.ceil(Math.min(dt, 0.25) / 0.006)), h = Math.min(dt, 0.25) / n; k < n; k++) { vs.v += ((tgt - vs.p) * 140 - vs.v * 16) * h; vs.p += vs.v * h; }
+    vs.p = Math.max(-0.06, Math.min(0.04, vs.p)); if (!Number.isFinite(vs.p)) { vs.p = 0; vs.v = 0; }
+  }
+  const vp = car.visPitch ? car.visPitch.p : 0;
+  car.body.rotation.set(phys.roll + (Math.random() - 0.5) * vib * 0.6, 0, phys.pitch + vp, 'YZX');
   // in volo o mentre si ribalta: orientamento 3D completo dalla fisica libera
   const tq = phys.tumble && phys.tumble.q;
   if (tq) { r.quaternion.set(tq[0], tq[1], tq[2], tq[3]); car.body.rotation.set(0, 0, 0); }
@@ -2311,6 +2326,9 @@ function flagsTick(dt) {
 
 // ---------------------------------------------------------------- telecamera
 const CAMS = ['TV', 'INSEGUIMENTO', 'T-CAM', 'ABITACOLO'];
+// auto: la prima visuale è "da dietro" come nei giochi di guida per telefono (vedi updateCamera)
+const CS_CAR = !(IS_F1 || IS_INDY || ['mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(CAR_CLASS)) && !IS_MOTO && !IS_KART && !TRUCKS.includes(CAR_CLASS);
+const camName = i => (i === 0 && CS_CAR ? 'DA DIETRO' : CAMS[i]);
 const qTmp = new THREE.Quaternion(), qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
 const qTcam = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.12);   // T-Cam: 7 gradi verso il basso
 // pit stop come in TV: inquadratura di tre quarti dal lato della corsia mentre cambiano le gomme
@@ -2326,8 +2344,10 @@ function pitCamera() {
   camState.init = false;
   return true;
 }
+const camUpTmp = new THREE.Vector3();
 function updateCamera(dt) {
   const portrait = camera.aspect < 0.85;
+  camera.up.set(0, 1, 0);
   if (camMode !== 3 || (IS_F1 && ARC()) || mode === 'menu') hideCockpit();
   const cy = Math.cos(phys.yaw), sy = Math.sin(phys.yaw);
   car.helmet.forEach(h => h.visible = camMode !== 3);
@@ -2343,32 +2363,53 @@ function updateCamera(dt) {
     camera.fov = baseFov; camera.updateProjectionMatrix();
     return;
   }
-  if (camMode === 1) {
+  // auto (GT, stradali, prototipi) con la visuale da dietro di base (camMode 0): inquadratura come nei giochi di
+  // guida per telefono (Countersteer), stesse proporzioni dello schermo: vettura larga ~1/6, a 2/3 dell'altezza,
+  // orizzonte a 1/4 dall'alto; la visuale si inclina con la pista e mostra la vettura di traverso quando scivola
+  const CSCAR = CS_CAR;
+  if (camMode === 1 || (camMode === 0 && CSCAR)) {
     // inseguimento come in F1 25: bassa (circa 1,5 m) e vicina, la vettura grande in basso e la pista davanti.
     // Segue le curve con un piccolo ritardo; in accelerazione si allontana un po', in frenata si avvicina
     // (moto: più vicina, è piccola)
     // Come nel gioco F1 ufficiale la vettura riempie il basso dello schermo: angolo stretto (42°, 62° sul telefono in
     // verticale), telecamera un po' alta che guarda verso il basso (si vede il dorso, non solo il retro).
     // Distanza e altezza secondo la grandezza del mezzo: monoposto, moto, kart, camion, le altre auto
+    // Auto (GT, stradali, prototipi): come nei giochi di guida per telefono (Countersteer): più indietro e con un
+    // angolo più largo, la vettura piccola al centro e tanta pista davanti; la visuale si inclina con la pista
+    // (Eau Rouge, sopraelevate) e la vettura si vede girare di traverso quando scivola.
     const OPEN = IS_F1 || IS_INDY || ['mp45', 'f2002', 'f2004', 'rb8', 'w11'].includes(CAR_CLASS), TRUCK = TRUCKS.includes(CAR_CLASS);
-    const [d0, h0] = OPEN ? [5.0, 1.62] : IS_MOTO ? [3.7, 1.5] : IS_KART ? [3.0, 1.15] : TRUCK ? [9.8, 3.7] : [5.6, 1.8];
-    const dist = d0 * (portrait ? 1.16 : 1), h = h0 * (portrait ? 1.2 : 1);
+    const CS = camMode === 0 && CSCAR;
+    const [d0, h0] = CS ? [7.8, 2.9] : OPEN ? [5.0, 1.62] : IS_MOTO ? [3.7, 1.5] : IS_KART ? [3.0, 1.15] : TRUCK ? [9.8, 3.7] : [5.6, 1.8];
+    const dist = d0 * (portrait && !CS ? 1.16 : 1), h = h0 * (portrait && !CS ? 1.2 : 1);
     let target = phys.yaw;
     if (phys.speed > 5) {
       const vh = Math.atan2(phys.vz, phys.vx);
       const d = Math.abs(lerpAngle(0, vh - phys.yaw, 1));
-      if (d < 1.4) target = lerpAngle(phys.yaw, vh, 0.3);
+      if (d < 1.4) target = lerpAngle(phys.yaw, vh, CS ? 0.55 : 0.3);
     }
-    if (!camState.init) { camState.yaw = target; camState.dk = 0; camState.cy = phys.y; camState.init = true; }
+    if (!camState.init) { camState.yaw = target; camState.dk = 0; camState.cy = phys.y; camState.roll = 0; camState.init = true; }
     camState.yaw = lerpAngle(camState.yaw, target, 1 - Math.exp(-dt * 7.5));
-    const gl = Math.max(-1, Math.min(1, (phys.gLong || 0) / 4));
+    const gl = Math.max(-1, Math.min(1, (phys.gLong || 0) / 4)) * (CS ? 0.5 : 1);
     camState.dk += (gl * 0.55 - camState.dk) * (1 - Math.exp(-dt * 3.5));
     camState.cy += (phys.y - camState.cy) * (1 - Math.exp(-dt * 10));
     const dd = dist + camState.dk, ccy = Math.cos(camState.yaw), csy = Math.sin(camState.yaw);
     camera.position.set(phys.x - ccy * dd, camState.cy + h, phys.z - csy * dd);
     camera.up.set(0, 1, 0);
-    camera.lookAt(phys.x + cy * 6, camState.cy + (TRUCK ? -0.6 : -0.35), phys.z + sy * 6);
-    baseFov = SPLITV ? 50 : portrait ? 62 : 42;
+    if (CS) {
+      // inclinazione della pista e della vettura (rollio), smorzata: l'orizzonte si piega con la strada
+      // (l'alto della telecamera va verso l'alto della vettura, solo per il rollio: niente su e giù del beccheggio)
+      const tq = phys.tumble && phys.tumble.q;
+      const upW = camUpTmp.set(0, 1, 0);
+      if (!tq && car.body) { car.body.updateWorldMatrix(true, false); upW.set(0, 1, 0).transformDirection(car.body.matrixWorld); const f = upW.x * ccy + upW.z * csy; upW.x -= f * ccy; upW.z -= f * csy; upW.normalize(); }
+      const cu = camState.upV || (camState.upV = new THREE.Vector3(0, 1, 0));
+      cu.lerp(upW.set(upW.x * 0.75, 1 - (1 - upW.y) * 0.75, upW.z * 0.75).normalize(), 1 - Math.exp(-dt * 5)).normalize();
+      camera.up.copy(cu);
+      camera.lookAt(phys.x + ccy * 6, camState.cy - 0.6, phys.z + csy * 6);
+      baseFov = SPLITV ? 56 : portrait ? 74 : 54;
+    } else {
+      camera.lookAt(phys.x + cy * 6, camState.cy + (TRUCK ? -0.6 : -0.35), phys.z + sy * 6);
+      baseFov = SPLITV ? 50 : portrait ? 62 : 42;
+    }
   } else if (camMode === 0) {
     // 0 = visuale TV da dietro, alta e distante (come nei giochi arcade di F1)
     const dist = (camMode === 0 ? (portrait ? 12.5 : 12) : (portrait ? 9.5 : 8)) * (IS_MOTO ? 0.6 : 1);
@@ -3566,7 +3607,8 @@ const SET_LABELS = {
   ghost: v => `Fantasma record: ${v ? 'ON' : 'OFF'}`,
   post: v => `Effetti TV: ${v !== false ? 'ON' : 'OFF'}`,
   tod: v => `Ora: ${TOD_NAME[v] || 'GIORNO'}`,
-  cam: v => `Telecamera: ${CAMS[v]}`,
+  cam: v => `Telecamera: ${camName(v)}`,
+  fluid: v => `Modalità fluida (60 fps): ${v ? 'Sì' : 'No'}`,
   quality: v => `Grafica: ${v === 'ultra' ? 'Ultra (massima)' : v === 'high' ? 'Alta' : v === 'min' ? 'Minima' : 'Leggera'}`,
   track: v => `Circuito: ${v === 'baku' ? 'Baku (Azerbaijan)' : 'Nova'}`,
   raceTyre: v => `Gomme di partenza: ${COMPOUNDS[v].name}`,
@@ -3601,6 +3643,7 @@ document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click',
   else if (k === 'radio') { settings.radio = !settings.radio; sounds.radioOn = settings.radio; if (settings.radio) sounds.radio('Radio controllo.'); }
   else if (k === 'track') { settings.track = settings.track === 'baku' ? 'nova' : 'baku'; saveSettings(); location.reload(); return; }
   else if (k === 'post') { settings.post = settings.post === false; saveSettings(); location.reload(); return; }
+  else if (k === 'fluid') { settings.fluid = !settings.fluid; saveSettings(); location.reload(); return; }
   else if (k === 'tod') { settings.tod = nextTod(settings.tod); saveSettings(); location.reload(); return; }
   else if (k === 'quality') { settings.hiSafe = false; settings.quality = settings.quality === 'min' ? 'low' : QS === 'low' ? 'high' : settings.quality === 'high' ? 'ultra' : 'min'; saveSettings(); location.reload(); return; }
   else if (k === 'raceTyre') { settings.raceTyre = cyc(TYRES_ALL, settings.raceTyre, 1); }
@@ -5335,7 +5378,7 @@ function cycleCam() {
   camMode = (camMode + 1) % CAMS.length; settings.cam = camMode; saveSettings();
   camState.init = false;
   if (post && post.cut) post.cut();
-  showBanner(`TELECAMERA: ${CAMS[camMode]}`, 'yellow', 1.2);
+  showBanner(`TELECAMERA: ${camName(camMode)}`, 'yellow', 1.2);
 }
 
 function rescue() {
@@ -6539,7 +6582,7 @@ function frame(now) {
   // Se il dispositivo fa fatica (sotto ~50 fotogrammi al secondo) le ombre si ricalcolano a fotogrammi alterni.
   perfAvg += (Math.min(0.1, dt) - perfAvg) * 0.05;
   // (niente adattamenti automatici: grafica sempre esattamente come la qualità scelta, anche se il gioco rallenta)
-  perfSlow = false;
+  perfSlow = FLUID && perfAvg > 1 / 55;
   shadowTick++;
   const shadowNow = !perfSlow || shadowTick % 2 === 0;
   if (shadowNow) {
@@ -6612,6 +6655,7 @@ function frame(now) {
     post.draw(dt, camera, sp, postFx());
   } else renderer.render(scene, camera);
   if (DEBUG) debugTick(now);
+  if (FLUID) { dynRes(dt); fpsTick(dt); }
   input.endFrame();
 }
 
@@ -6619,7 +6663,18 @@ function frame(now) {
 // Risoluzione dinamica (grafica alta e ultra), come nelle console: se il gioco scende sotto ~55 fotogrammi
 // al secondo si disegna con meno pixel (gli effetti restano tutti); quando torna fluido si risale piano.
 // Si misura su finestre di 1,5 s, solo in pista (il menu e la pausa non contano).
-const DYN = { base: 0, scale: 1, t: 0, n: 0, sum: 0, good: 0, min: ULTRA ? 0.5 : 0.55 };
+const DYN = { base: 0, scale: 1, t: 0, n: 0, sum: 0, good: 0, min: FLUID ? 0.7 : ULTRA ? 0.5 : 0.55 };
+// contatore dei fotogrammi al secondo (modalità fluida), in alto a destra come nei giochi per telefono
+const fpsC = { t: 0, n: 0, el: null };
+function fpsTick(dt) {
+  if (dt <= 0 || dt > 1) return;
+  fpsC.t += dt; fpsC.n++;
+  if (fpsC.t < 0.5) return;
+  if (!fpsC.el) { fpsC.el = document.createElement('div'); fpsC.el.id = 'fpsC'; document.body.appendChild(fpsC.el); }
+  const f = Math.round(fpsC.n / fpsC.t); fpsC.t = 0; fpsC.n = 0;
+  fpsC.el.textContent = f; fpsC.el.className = f >= 55 ? 'ok' : f >= 40 ? 'mid' : 'bad';
+  fpsC.el.style.display = mode === 'race' || mode === 'countdown' ? '' : 'none';
+}
 // Grafica Alta su schede video deboli (integrate): se il gioco va sotto i ~48 fotogrammi al secondo si tolgono,
 // uno alla volta, gli effetti che costano tanto e si notano poco; la risoluzione si abbassa solo alla fine.
 //  1) ombre morbide negli angoli (AO) e scia di movimento  2) antialiasing multicampione (resta quello finale)

@@ -1417,3 +1417,7 @@ body.split::after { content: ''; position: fixed; top: 0; bottom: 0; left: calc(
 #hud2 .h2Spd { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
 #hud2 .h2Spd small { font-size: 11px; margin-left: 4px; opacity: 0.7; }
 #hud2 .h2Warn { position: absolute; top: 45%; left: 50%; transform: translateX(-50%); background: rgba(216,35,31,0.85); padding: 10px 16px; border-radius: 8px; font-weight: 900; letter-spacing: 1px; }
+
+/* modalità fluida: fotogrammi al secondo */
+#fpsC { position: fixed; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 48px); right: calc(max(16px, env(safe-area-inset-right)) + 6px); font: 700 11px/1 'Titillium Web', Arial, sans-serif; color: #fff; opacity: 0.8; pointer-events: none; z-index: 40; }
+#fpsC.mid { color: #f5c518; } #fpsC.bad { color: #ff5a4a; }

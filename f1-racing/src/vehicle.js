@@ -82,6 +82,9 @@ const SPECS = {
     inertia: { Iz: 1780, Ipitch: 1450, Iroll: 460 },
     susp: { springK: 231000, damperC: 11000, arbK: [185000, 92000] },
     steer: 0.73,
+    // sterzo da GT vera: più pesante (si gira meno in fretta) e, in velocità, meno angolo: la vettura non "punta"
+    // di scatto come una monoposto (prima a 200 km/h si poteva dare molto più sterzo di quello che le gomme tengono)
+    steerRate: 8, steerHi: 0.78,
     heat: { slide: 42000, roll: 0.075 },
     hull: [
       [2.3, -0.92, 'fwL'], [2.3, 0.92, 'fwR'], [2.45, 0, 'nose'],
@@ -317,6 +320,7 @@ SPECS.hyper = {
   inertia: { Iz: 1550, Ipitch: 1300, Iroll: 400 },
   susp: { springK: 200000, damperC: 9500, arbK: [160000, 80000] },
   steer: 0.85,
+  steerRate: 9, steerHi: 0.8,       // (come le GT: sterzo più pesante e meno angolo in velocità)
   heat: { slide: 55000, roll: 0.065 },
   hull: [
     [2.45, -0.95, 'fwL'], [2.45, 0.95, 'fwR'], [2.55, 0, 'nose'],

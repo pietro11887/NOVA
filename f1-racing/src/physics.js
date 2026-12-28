@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=364';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=364';
-import { SURF, SURF_PROPS } from './track.js?v=364';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=365';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=365';
+import { SURF, SURF_PROPS } from './track.js?v=365';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -346,8 +346,10 @@ export class CarPhysics {
   // in più sotto i ~55 km/h: tornanti come La Source o Monaco (raggio ~10 m) si fanno senza andare larghi
   // arcade: più aderenza = curve più strette alla stessa velocità, quindi anche più sterzo
   maxSteer(v) {
-    const base = ((this.spec || SPEC).steer * (0.33 / (1 + v / 18.5) + 0.014)) * (this.arcade ? ARCADE.grip : 1) + 0.14 * Math.max(0, 1 - v / 16);
-    return base;
+    const sp = this.spec || SPEC;
+    const base = (sp.steer * (0.33 / (1 + v / 18.5) + 0.014)) * (this.arcade ? ARCADE.grip : 1) + 0.14 * Math.max(0, 1 - v / 16);
+    // GT: oltre ~70 km/h l'angolo massimo cala fino a steerHi (da ~160 km/h in su)
+    return sp.steerHi ? base * (1 - (1 - sp.steerHi) * Math.max(0, Math.min(1, (v - 20) / 25))) : base;
   }
 
   step(dt, inp) {
@@ -382,7 +384,7 @@ export class CarPhysics {
     } else this.revTimer = 0;
 
     const targetSteer = inp.steer * this.maxSteer(speed);
-    this.steer += (targetSteer - this.steer) * Math.min(1, dt * 14);
+    this.steer += (targetSteer - this.steer) * Math.min(1, dt * ((this.human && this.spec.steerRate) || 14));
 
     // --- cambio ---
     if (this.shiftTimer > 0) this.shiftTimer -= dt;
