@@ -1,11 +1,11 @@
 import { PUBLIC } from './edition.js?v=f01fe25a';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildPitComplex } from './pitComplex.js?v=368';
-import { Scenery, ENV } from './scenery.js?v=368';
-import { PIT, TRACK } from './trackData.js?v=368';
+import { buildPitComplex } from './pitComplex.js?v=369';
+import { Scenery, ENV } from './scenery.js?v=369';
+import { PIT, TRACK } from './trackData.js?v=369';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=368';
+import { buildTrees } from './trees.js?v=369';
 
 // Circuit de Spa-Francorchamps ricostruito da dati pubblici (OpenStreetMap + modello del terreno EU-DEM):
 // colline vere delle Ardenne, boschi di abeti dove ci sono davvero, prati, strade e case del posto
@@ -271,16 +271,32 @@ export class SpaScenery extends Scenery {
       count++;
     };
     const tb = this.terrainBox;
-    // fascia lungo la pista: un albero ogni ~5-6 m dove c'è il bosco, più rado verso l'interno
-    for (const band of [[8, 70, 5.5], [70, 190, 9]]) {
-      const [d0, d1, sp] = band;
-      for (let x = tb.x0; x < tb.x1 && count < max; x += sp) for (let z = tb.z0; z < tb.z1 && count < max; z += sp) {
-        const px = x + (r() - 0.5) * sp * 0.9, pz = z + (r() - 0.5) * sp * 0.9;
-        const cl = this.clearance(px, pz).d;
-        if (cl < d0 || cl > d1 || !this.inForest(px, pz) || !this.free(px, pz, 2)) continue;
-        put(px, pz, cl, r() < 0.8 ? 'pine' : 'broad');
-      }
+    // fascia lungo la pista: un albero ogni ~5-6 m dove c'è il bosco, più rado verso l'interno.
+    // Prima si raccolgono tutti i posti buoni, poi si sceglie a caso fino al limite: così il bosco è fitto
+    // lungo tutto il giro (scorrendo la mappa in ordine il limite finiva prima di arrivare all'altra metà)
+    // Subito dietro le barriere (fino a ~45 m) gli abeti ci sono quasi ovunque, come a Spa vera, anche dove
+    // la mappa non segna bosco (non nei prati grandi, sulle strade o dove ci sono tribune e case)
+    const BANDS = [[8, 45, true, 0.45], [45, 70, false, 0.25], [70, 190, false, 0.2]], cand = [[], [], []], sp = 5;
+    // (prima una griglia grossa da 20 m: i riquadri lontani dalla pista si saltano senza misurare ogni punto)
+    const CG = 20, cnx = Math.ceil((tb.x1 - tb.x0) / CG) + 1, far = new Uint8Array(cnx * (Math.ceil((tb.z1 - tb.z0) / CG) + 1));
+    for (let cx = 0; cx < cnx; cx++) for (let cz = 0; cz * CG < tb.z1 - tb.z0 + CG; cz++) far[cz * cnx + cx] = this.clearance(tb.x0 + (cx + 0.5) * CG, tb.z0 + (cz + 0.5) * CG).d > 190 + CG ? 1 : 0;
+    for (let x = tb.x0, ix = 0; x < tb.x1; x += sp, ix++) for (let z = tb.z0, iz = 0; z < tb.z1; z += sp, iz++) {
+      if (far[Math.floor((z - tb.z0) / CG) * cnx + Math.floor((x - tb.x0) / CG)]) continue;
+      const px = x + (r() - 0.5) * sp * 0.9, pz = z + (r() - 0.5) * sp * 0.9;
+      const cl = this.clearance(px, pz).d;
+      const b = cl < 8 ? -1 : cl < 45 ? 0 : cl < 70 ? 1 : cl < 190 ? 2 : -1;
+      if (b < 0 || (b === 2 && (ix + iz) % 3)) continue;       // (più in là: un posto ogni ~9 m)
+      const forest = this.inForest(px, pz);
+      if (!forest && !(BANDS[b][2] && !this.inMeadow(px, pz) && r() < 0.55)) continue;
+      if (!this.free(px, pz, 2)) continue;
+      cand[b].push([px, pz, cl]);
     }
+    BANDS.forEach(([, , edge, share], b) => {
+      const C = cand[b];
+      for (let k = C.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = C[k]; C[k] = C[j]; C[j] = t; }
+      const budget = Math.round(max * share);
+      for (let k = 0; k < C.length && k < budget && count < max; k++) put(C[k][0], C[k][1], C[k][2], r() < (edge ? 0.88 : 0.8) ? 'pine' : 'broad');
+    });
     // alberi sparsi nei prati e lungo le strade
     for (let t = 0; t < 2500 && count < max; t++) {
       const x = tb.x0 + r() * (tb.x1 - tb.x0), z = tb.z0 + r() * (tb.z1 - tb.z0);

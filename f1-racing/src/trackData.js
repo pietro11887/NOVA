@@ -111,6 +111,8 @@ export function spaTrack(data) {
     pitPath: data.pit,
     pit: { halfW: 3.0, speed: 80 / 3.6, side: -1, boxGap: 12 },
     grid: { pole: 330, gap: 8, lat: 3.0 },
+    // vie di fuga in asfalto alle curve vere (posizioni dai dati di OpenStreetMap, metri dal punto 0 dei dati)
+    runoffs: Object.entries(data.corners || {}).filter(([n]) => n !== 'Kemmel').map(([n, s]) => ({ s, before: 60, after: 110, both: n === 'Eau Rouge' || n === 'Raidillon' })),
   };
 }
 
@@ -557,6 +559,22 @@ export function buildTrack(points) {
     s.sausageL = chicane && s.curv < 0;
     s.sausageR = chicane && s.curv > 0;
   });
+  // vie di fuga in asfalto vere (Spa): all'esterno delle curve famose, da poco prima a dopo l'uscita
+  // (Eau Rouge e Raidillon: da tutti e due i lati, come dopo i lavori del 2022)
+  if (def.runoffs) {
+    const wrapD = d => (d < -length / 2 ? d + length : d > length / 2 ? d - length : d);
+    for (const r of def.runoffs) {
+      let cs = 0;
+      samples.forEach((s, i) => { if (Math.abs(wrapD(sOrig(i) - r.s)) < 40) cs += s.curv; });
+      const outL = cs > 0;            // curva a destra -> esterno a sinistra
+      samples.forEach((s, i) => {
+        const d = wrapD(sOrig(i) - r.s);
+        if (d < -r.before || d > r.after) return;
+        if (r.both || outL) { s.pavedL = true; s.gravelL = false; }
+        if (r.both || !outL) { s.pavedR = true; s.gravelR = false; }
+      });
+    }
+  }
   // pista da modello 3D: cordoli, ghiaia, vie di fuga in asfalto e barriere come nel modello
   if (def.side) {
     const D = def.side, nD = D.length;

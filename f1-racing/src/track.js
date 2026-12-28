@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hasProp, propInstances } from './props.js?v=f2335d6b';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=368';
-import * as tex from './textures.js?v=368';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=369';
+import * as tex from './textures.js?v=369';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=de2cc821';
 
@@ -54,6 +54,7 @@ export class Track {
     // prova di rally: gli intermedi a un terzo e a due terzi della prova (non dell'anello col ritorno nascosto)
     if (TRACK.stage) { const a = TRACK.stage.start, Lp = this.length - a; this.sectorIdx = [0, Math.round((a + Lp / 3) / this.step), Math.round((a + 2 * Lp / 3) / this.step)]; }
     this.street = !!TRACK.street;
+    this.spaRunoff = TRACK.id === 'spa' && !TRACK.model;
     this.city = !!TRACK.city;
     this.highway = !!TRACK.highway;
     this.rally = !!TRACK.rally;
@@ -254,7 +255,7 @@ export class Track {
     if (this.city) { out.h = 0.12 * Math.min(1, (ad - H - 0.6) / 0.1); out.type = SURF.KERB; return out; }
     // in città oltre il bordo c'è asfalto (vie di fuga, marciapiede ribassato); così anche le vie
     // di fuga asfaltate delle piste moderne
-    if (this.street || (left ? s.pavedL : s.pavedR)) { out.h = -0.01; return out; }
+    if (this.street || ((left ? s.pavedL : s.pavedR) && !(this.spaRunoff && ad > H + K + 14))) { out.h = -0.01; return out; }
     // ovali: fascia d'asfalto piatta all'interno (apron), poi prato
     const apron = left ? s.apronL : s.apronR;
     if (apron && ad < H + apron) { out.h = -0.01; return out; }
@@ -262,6 +263,7 @@ export class Track {
     const edge = H + (hasKerb ? K : 0);
     out.h = -Math.min(0.08, (ad - edge) * 0.03);
     if (gravel && ad > H + K + 4) { out.type = SURF.GRAVEL; out.h -= 0.04; return out; }
+    if (gravel && this.spaRunoff && ad > edge) { out.h = -0.006; return out; }     // (Spa: fascia d'asfalto dipinta)
     out.type = SURF.GRASS;
     out.h += 0.02 * Math.sin(pr.s * 0.45);
     return out;
@@ -438,7 +440,18 @@ export class Track {
     }
 
     // Cordoli
-    const kt = tex.kerb(); kt.anisotropy = aniso;
+    const SPA = TRACK.id === 'spa';
+    const kt = SPA ? tex.kerb('#cf1820', '#f0bd10') : tex.kerb(); kt.anisotropy = aniso;
+    // Spa: oltre il cordolo, all'esterno delle curve, 4 m d'asfalto dipinto a strisce nero-giallo-rosso prima della ghiaia
+    if (SPA && !this.street) {
+      const rt = tex.runoffStripes(); rt.anisotropy = aniso;
+      const rMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.78 });
+      g.add(this.ribbon([[E(1, K), 0.004], [E(1, K + 4), -0.004]], i => !!(S[i].gravelL || S[i].pavedL), rMat, 6));
+      g.add(this.ribbon([[E(-1, -K - 4), -0.004], [E(-1, -K), 0.004]], i => !!(S[i].gravelR || S[i].pavedR), rMat, 6));
+      // e poi l'asfalto della via di fuga, fino a 14 m dal cordolo
+      g.add(this.ribbon([[E(1, K + 4), 0.004], [E(1, K + 14), 0.004]], i => !!S[i].pavedL, asphMat, 10, true));
+      g.add(this.ribbon([[E(-1, -K - 14), 0.004], [E(-1, -K - 4), 0.004]], i => !!S[i].pavedR, asphMat, 10, true));
+    }
     const kerbMat = new THREE.MeshStandardMaterial({ map: kt, roughness: 0.6 });
     {
       // cordoli consumati: gomma nera e polvere a chiazze (non vernice nuova)

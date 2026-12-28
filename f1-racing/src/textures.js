@@ -69,11 +69,12 @@ export function trackAsphalt() {
   return finish(c);
 }
 
-export function kerb() {
+export function kerb(colA = '#c8172a', colB = '#f2f2ee') {
   // cordolo da F1: blocchi rossi e bianchi verniciati, nervature trasversali, bordo esterno più scuro
+  // (Spa: rossi e gialli dal 2017)
   const [c, g] = canvas(128, 512);
-  g.fillStyle = '#c8172a'; g.fillRect(0, 0, 128, 256);
-  g.fillStyle = '#f2f2ee'; g.fillRect(0, 256, 128, 256);
+  g.fillStyle = colA; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = colB; g.fillRect(0, 256, 128, 256);
   // giunti tra i blocchi
   g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, 128, 3); g.fillRect(0, 256, 128, 3);
   // nervature (il "dente" che fa vibrare la vettura)
@@ -349,4 +350,17 @@ export function brandBoard(b) {
   const [c, g] = canvas(512, 128);
   drawBrand(g, b, 0, 0, 512, 128);
   return finish(c, false);
+}
+
+// via di fuga dipinta (Spa): strisce nero, giallo e rosso come la bandiera belga, sull'asfalto oltre il cordolo
+// (u = verso l'esterno, v = lungo la pista; la texture si ripete ogni ~6 m)
+export function runoffStripes() {
+  const [c, g] = canvas(128, 384);
+  const cols = ['#202022', '#e8b40c', '#c8191f'];
+  for (let k = 0; k < 3; k++) { g.fillStyle = cols[k]; g.fillRect(0, k * 128, 128, 128); }
+  // vernice consumata dalle gomme e granuli dell'asfalto
+  const r = rand(29);
+  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + r() * 0.08})`; g.fillRect(r() * 128, r() * 384, 1 + r() * 2, 1 + r() * 2); }
+  for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(15,14,13,${0.08 + r() * 0.14})`; g.fillRect(r() * 50, r() * 384, 3 + r() * 14, 10 + r() * 50); }
+  return finish(c);
 }
