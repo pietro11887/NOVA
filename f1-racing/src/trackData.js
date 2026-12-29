@@ -104,9 +104,26 @@ export function bakuTrack(data) {
 
 // Spa-Francorchamps ricostruita da dati pubblici: tracciato, corsia box, boschi, prati, strade ed edifici
 // da OpenStreetMap, quote dal modello del terreno EU-DEM (tracks/spaData.js, generato da build_spa.py)
+// Raidillon vero: il modello del terreno (quadretti da 25 m) lo "ammorbidisce" al 12%. Quello vero sale al 17-18%:
+// dopo la compressione in fondo a Eau Rouge un muro di circa 200 m, poi la cresta e il Kemmel che sale piano.
+// Si ridistribuisce la stessa salita (stesse quote all'inizio e alla fine) con la pendenza vera; il resto non cambia.
+function steepRaidillon(points) {
+  const P = points.map(p => p.slice()), cum = [0];
+  for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]));
+  const S0 = 940, S1 = 1570, at = s => { let k = cum.findIndex(c => c >= s); return k < 0 ? 0 : k; };
+  const i0 = at(S0), i1 = at(S1), y0 = P[i0][1], y1 = P[i1][1];
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const r = 0.2, shape = x => x < 990 ? ss(940, 990, x) : x < 1150 ? 1 : x < 1220 ? 1 - (1 - r) * ss(1150, 1220, x) : x < 1480 ? r : r * (1 - ss(1480, 1570, x));
+  const acc = [0];
+  for (let i = i0 + 1; i <= i1; i++) acc.push(acc[acc.length - 1] + shape((cum[i] + cum[i - 1]) / 2) * (cum[i] - cum[i - 1]));
+  const k = (y1 - y0) / acc[acc.length - 1];
+  for (let i = i0; i <= i1; i++) P[i][1] = y0 + acc[i - i0] * k;
+  return P;
+}
+
 export function spaTrack(data) {
   return {
-    id: 'spa', name: PUBLIC ? PUB_TRACKS.spa[0].toUpperCase() : 'SPA-FRANCORCHAMPS', points: data.points, xzScale: 1, hw: 6.4, street: false, data,
+    id: 'spa', name: PUBLIC ? PUB_TRACKS.spa[0].toUpperCase() : 'SPA-FRANCORCHAMPS', points: steepRaidillon(data.points), xzScale: 1, hw: 6.4, street: false, data,
     lineShift: 230,               // traguardo tra la Bus Stop e la Source, la griglia ci sta tutta prima della Source
     pitPath: data.pit,
     pit: { halfW: 3.0, speed: 80 / 3.6, side: -1, boxGap: 12 },

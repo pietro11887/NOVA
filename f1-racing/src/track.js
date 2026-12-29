@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hasProp, propInstances } from './props.js?v=f2335d6b';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=369';
-import * as tex from './textures.js?v=369';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=370';
+import * as tex from './textures.js?v=370';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=de2cc821';
 
@@ -55,6 +55,9 @@ export class Track {
     if (TRACK.stage) { const a = TRACK.stage.start, Lp = this.length - a; this.sectorIdx = [0, Math.round((a + Lp / 3) / this.step), Math.round((a + 2 * Lp / 3) / this.step)]; }
     this.street = !!TRACK.street;
     this.spaRunoff = TRACK.id === 'spa' && !TRACK.model;
+    // nomi delle curve (Spa: dai dati di OpenStreetMap): posizione lungo la pista, per i cartelli e la scritta a schermo
+    this.cornerNames = TRACK.data && TRACK.data.corners ? Object.entries(TRACK.data.corners)
+      .map(([name, ds]) => ({ name: ({ 'Double Gauche': 'Pouhon', 'Chicane': 'Bus Stop' })[name] || name, s: ((ds + (TRACK.lineShift || 0)) % this.length + this.length) % this.length })).sort((a, b) => a.s - b.s) : [];
     this.city = !!TRACK.city;
     this.highway = !!TRACK.highway;
     this.rally = !!TRACK.rally;
@@ -1061,8 +1064,26 @@ export class Track {
         }
       }
     }
+    // cartelli col nome della curva, all'esterno, poco prima dell'ingresso (fondo scuro, scritta bianca)
+    for (const C of SHOW_CORNER_BOARDS ? this.cornerNames : []) {
+      const i = (Math.round((C.s - 70) / this.step) + n) % n, s = S[i];
+      let cs = 0; for (let j = 0; j < 40; j++) cs += S[(i + 10 + j) % n].curv;
+      const outer = cs > 0 ? 1 : -1;
+      const wall = outer > 0 ? s.wallL : s.wallR, d = Math.min(wall - 1.2, s.hw + 9) * outer;
+      if (Math.abs(d) < s.hw + 3) continue;
+      const mat = new THREE.MeshStandardMaterial({ map: tex.text(C.name.toUpperCase(), '#ffffff', 1024, 160, 'bold 104px "Titillium Web", Arial, sans-serif', '#16171b'), roughness: 0.55, side: THREE.DoubleSide });
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.12), mat);
+      b.position.set(s.x + s.nx * d, s.y + 2.3, s.z + s.nz * d);
+      b.rotation.y = Math.atan2(-s.tx, -s.tz) - outer * 0.35;      // guarda chi arriva, un po' girato verso la pista
+      for (const px of [-3.1, 3.1]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.3), white); pole.position.set(px, -1.2, -0.03); b.add(pole); }
+      b.castShadow = true;
+      g.add(b);
+    }
   }
 }
+
+// cartelli col nome delle curve: spenti (il giocatore li preferisce senza); la scritta a schermo è in main.js (cornerTick, non chiamata)
+const SHOW_CORNER_BOARDS = false;
 
 // barriere TecPro (blocchi di schiuma nelle vie di fuga dei circuiti cittadini): blocchi rossi e bianchi con cinghie
 function tecPro() {

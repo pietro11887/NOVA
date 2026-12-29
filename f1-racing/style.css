@@ -1421,3 +1421,9 @@ body.split::after { content: ''; position: fixed; top: 0; bottom: 0; left: calc(
 /* modalità fluida: fotogrammi al secondo */
 #fpsC { position: fixed; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 48px); right: calc(max(16px, env(safe-area-inset-right)) + 6px); font: 700 11px/1 'Titillium Web', Arial, sans-serif; color: #fff; opacity: 0.8; pointer-events: none; z-index: 40; }
 #fpsC.mid { color: #f5c518; } #fpsC.bad { color: #ff5a4a; }
+
+/* nome della curva in arrivo (come la grafica TV) */
+#cornerName { position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 104px); left: 50%; transform: translate(-50%, -6px); pointer-events: none; z-index: 30;
+  font: 700 17px/1 'Titillium Web', Arial, sans-serif; letter-spacing: 3px; color: #fff; background: rgba(12, 12, 15, 0.74); border-left: 4px solid #e2001a; padding: 7px 16px 6px; opacity: 0; transition: opacity 0.35s, transform 0.35s; white-space: nowrap; }
+#cornerName.on { opacity: 1; transform: translate(-50%, 0); }
+body.split #cornerName { display: none; }
