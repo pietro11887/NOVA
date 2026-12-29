@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hasProp, propInstances } from './props.js?v=f2335d6b';
-import { PIT, TRACK } from './trackData.js?v=370';
+import { PIT, TRACK } from './trackData.js?v=371';
 
 // Corsia box: percorso parallelo al rettilineo, limitatore a 80 km/h, piazzole e pit stop.
 // In corsia la vettura è "guidata" lungo il percorso (come fanno molti giochi di F1),
@@ -349,13 +349,26 @@ export class PitStop {
     for (const w of phys.wheels) { w.spin = this.v; w.slide = 0; w.lock = false; w.spinning = false; }
     phys.projectAll();
     for (const w of phys.wheels) { w.ground = w.pr.y; w.comp = 0.013; }
+    // ultimi metri: la vettura raggiunge l'asfalto vero della pista (quota e inclinazione). Negli ovali l'uscita
+    // è sulla sopraelevata, più alta della corsia: senza questo la vettura usciva "dentro" la pista e decollava
+    const kE = Math.max(0, Math.min(1, (this.p - (lane.length - 60)) / 60));
+    if (kE > 0) {
+      let gy = 0; const W = phys.wheels;
+      for (const w of W) gy += (w.pr.y + (w.sf.h || 0)) / 4;
+      const f = kE * kE * (3 - 2 * kE);
+      phys.y += (gy + phys.h - phys.y) * f;
+      const gh = w => w.pr.y + (w.sf.h || 0), roll = Math.atan2((gh(W[0]) + gh(W[2])) / 2 - (gh(W[1]) + gh(W[3])) / 2, 2 * phys.tw);
+      if (Math.abs(roll) < 0.7) phys.roll = roll * f;
+    }
     phys.y += 0.07 * lift;
   }
 
   finish() {
     const phys = this.car.phys;
     phys.inPit = false;
-    // riprende la fisica: stato coerente con la posizione in uscita
-    for (const w of phys.wheels) { w.ground = w.pr.y + w.sf.h; w.comp = w.ground + phys.h + 0.013 - phys.y; }
+    // riprende la fisica: appoggiata sull'asfalto della pista (quota, beccheggio e rollio della sopraelevata), ferma in verticale
+    phys.projectAll();
+    phys.settle();
+    phys.vy = 0; phys.pitchRate = 0; phys.rollRate = 0;
   }
 }
