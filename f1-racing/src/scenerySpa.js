@@ -1,11 +1,11 @@
 import { PUBLIC } from './edition.js?v=f01fe25a';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildPitComplex } from './pitComplex.js?v=371';
-import { Scenery, ENV } from './scenery.js?v=371';
-import { PIT, TRACK } from './trackData.js?v=371';
+import { buildPitComplex } from './pitComplex.js?v=372';
+import { Scenery, ENV } from './scenery.js?v=372';
+import { PIT, TRACK } from './trackData.js?v=372';
 import { setAniso, triplanar, meadow } from './pbr.js?v=b890b6bc';
-import { buildTrees } from './trees.js?v=371';
+import { buildTrees } from './trees.js?v=372';
 
 // Circuit de Spa-Francorchamps ricostruito da dati pubblici (OpenStreetMap + modello del terreno EU-DEM):
 // colline vere delle Ardenne, boschi di abeti dove ci sono davvero, prati, strade e case del posto

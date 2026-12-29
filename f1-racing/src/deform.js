@@ -51,14 +51,16 @@ export function deformHit(model, ev, { skip = () => false, onCloned = null, kind
   if (!L) { L = model.lat = build(model, skip); if (!L) return false; L.kind = kind; }
   const F1 = L.kind === 'f1', ROAD = L.kind === 'road';
   // stradali: lamiera sottile e scocca meno rigida: a parità di urto si schiacciano di più (e il tetto cede di più)
-  const D = Math.min(ROAD ? 1.5 : 1.15, (ev.tumble ? Math.min(ROAD ? 0.75 : 0.5, crushDepth(ev.impact) * (ROAD ? 0.9 : 0.6)) : crushDepth(ev.impact, ev.soft) * (ROAD ? 1.35 : 1)) * (F1 ? 0.75 : 1));
+  const D = Math.min(ROAD ? 1.5 : 1.15, (ev.floor ? Math.min(0.3, crushDepth(ev.impact) * 0.35) : ev.tumble ? Math.min(ROAD ? 0.75 : 0.5, crushDepth(ev.impact) * (ROAD ? 0.9 : 0.6)) : crushDepth(ev.impact, ev.soft) * (ROAD ? 1.35 : 1)) * (F1 ? 0.75 : 1));
   if (D < 0.006) return false;
   // punto d'urto e direzione (verso l'interno) nel telaio della vettura
   model.root.updateMatrixWorld(true); _inv.copy(model.root.matrixWorld).invert();
   const c = new THREE.Vector3(ev.x, ev.y ?? model.root.position.y + 0.5, ev.z).applyMatrix4(_inv);
   const midY = L.y0 + L.hgt * 0.45;
   let dir;
-  if (ev.tumble) { c.set(c.x * 0.5, L.y0 + L.hgt, c.z * 0.3); dir = new THREE.Vector3(0, -1, 0); }
+  // atterraggio sulle ruote da in alto: il fondo e le sospensioni salgono dentro la scocca (dal basso)
+  if (ev.floor) { c.set(L.x0 + L.len / 2, L.y0, L.z0 + L.wid / 2); dir = new THREE.Vector3(0, 1, 0); }
+  else if (ev.tumble) { c.set(c.x * 0.5, L.y0 + L.hgt, c.z * 0.3); dir = new THREE.Vector3(0, -1, 0); }
   else {
     c.y = Math.min(L.y0 + L.hgt * 0.75, Math.max(L.y0 + L.hgt * 0.2, c.y));
     // il punto sulla superficie: si porta il contatto sul bordo della scatola della vettura

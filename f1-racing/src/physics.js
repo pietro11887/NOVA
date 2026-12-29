@@ -1,6 +1,6 @@
-import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=371';
-import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=371';
-import { SURF, SURF_PROPS } from './track.js?v=371';
+import { GEOM, CAR_SCALE, IZ_K } from './carModel.js?v=372';
+import { SPEC, IS_F1, IS_R26, CLASSIC } from './vehicle.js?v=372';
+import { SURF, SURF_PROPS } from './track.js?v=372';
 // gomme da rally per superficie (moltiplicano l'aderenza): asfalto (slick da asciutto), invernali (Sottozero),
 // chiodate (con le punte d'acciaio: sul ghiaccio tengono tre volte di più, sull'asciutto scivolano)
 export const RALLY_TYRES = {
@@ -881,7 +881,9 @@ export class CarPhysics {
       // asfalto (o terreno): spinge in su, attrito che rallenta e fa rotolare
       const d = pr.y - py;
       if (d > 0) {
-        const N = Math.max(0, k * d - c * vy);
+        // (la molla del contatto non va oltre ~25 cm: dopo una caduta da in alto la scocca si schiaccia, non si carica
+        //  come una molla che poi la rilancia in aria)
+        const N = Math.max(0, k * Math.min(d, 0.25) - c * vy);
         fy += N;
         const vt = Math.hypot(vx, vz);
         if (vt > 1e-3) { const f = Math.min(0.65 * N, m / 4 * vt / dt * 0.5); fx -= f * vx / vt; fz -= f * vz / vt; }
@@ -918,6 +920,13 @@ export class CarPhysics {
       }
     }
     this.vx += Fx / m * dt; this.vy += Fy / m * dt; this.vz += Fz / m * dt;
+    // urto contro il terreno: la lamiera e il carbonio assorbono quasi tutta l'energia; rimbalza al massimo
+    // con 1/5 della velocità con cui è arrivata (prima una caduta forte la faceva ripartire in aria)
+    if (nTouch) {
+      T.inV = Math.max(T.inV || 0, hitMax);
+      const cap = 0.2 * T.inV + 1.2;
+      if (this.vy > cap) this.vy = cap;
+    } else if (T.inV) T.inV = Math.max(0, T.inV - 20 * dt);
     this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
     // rotazione: inerzia nel riferimento della vettura (rollio, imbardata, beccheggio)
     const tb = qRot(qConj(q), [tqx, tqy, tqz]);
@@ -932,6 +941,16 @@ export class CarPhysics {
     // urti forti: danni, suoni, scatola nera
     if (hitMax > 4) {
       const ev = { impact: hitMax, part: hitMax > 12 ? 'nose' : 'sideL', x: hitAt[0], y: hitAt[1], z: hitAt[2], nx: hitAt[3], nz: hitAt[4], scrape: 0, wall: hitAt[3] !== 0 || hitAt[4] !== 0, tumble: true, g: hitMax / 0.06 / G };
+      // caduta sulle ruote (dritta): si rompono sospensioni e fondo, il tetto resta com'è
+      const upNow = qRot(q, [0, 1, 0]);
+      if (!ev.wall && upNow[1] > 0.6) {
+        ev.floor = true;
+        if (this.damageMode !== 'cosmetic') {
+          const dk = Math.max(0, (hitMax - 7) / 13) * this.dmgScale;
+          for (let i = 0; i < 4; i++) { this.damage.susp[i] = Math.min(1, this.damage.susp[i] + dk); if (dk > 0.2 && this.damage.bend && !this.damage.bend[i]) this.damage.bend[i] = Math.random() < 0.5 ? -1 : 1; }
+          this.damage.floor = Math.min(1, (this.damage.floor || 0) + dk * 0.8);
+        }
+      }
       this.noteG(ev.g);
       this.applyDamage(ev.part, hitMax * 0.6);
       for (const fn of this.listeners.impact) fn(ev);
