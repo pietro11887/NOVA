@@ -648,6 +648,28 @@ export function buildTrack(points) {
     }
   }
 
+  // bordi lisci: la larghezza presa dalle foto dall'alto (e quella ristretta in curva dal raggio, che cambia un po'
+  // da un punto all'altro) faceva i bordi e le righe bianche seghettati. Media pesata su ~±16 m lungo la pista.
+  {
+    const W = 8, wts = []; for (let k = -W; k <= W; k++) wts.push(Math.exp(-(k * k) / (2 * 4 * 4)));
+    const sm = key => {
+      if (samples[0][key] == null) return;
+      const out = samples.map((s, i) => {
+        if (s.hidden) return s[key];
+        let a = 0, w = 0;
+        for (let k = -W; k <= W; k++) { const o = samples[(i + k + count) % count]; if (o.hidden || o[key] == null) continue; a += o[key] * wts[k + W]; w += wts[k + W]; }
+        return w ? a / w : s[key];
+      });
+      samples.forEach((s, i) => { s[key] = out[i]; });
+    };
+    sm('hwL'); sm('hwR'); sm('hw');
+    samples.forEach(s => {
+      if (s.hidden) return;
+      if (s.hwL != null) s.hw = Math.min(s.hw, s.hwL, s.hwR);
+      s.wallL = Math.max(s.wallL, (s.hwL ?? s.hw) + 1); s.wallR = Math.max(s.wallR, (s.hwR ?? s.hw) + 1);
+    });
+  }
+
   // corsia box: il muretto box separa la pista dalla corsia, la barriera esterna (solo grafica)
   // sta oltre la corsia
   // riga della mappa delle superfici (foto satellitari) di ogni campione

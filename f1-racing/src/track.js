@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hasProp, propInstances } from './props.js?v=f2335d6b';
-import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=373';
-import * as tex from './textures.js?v=373';
+import { buildTrack, KERB_WIDTH as K, KERB, TRACK, PIT, sponsorAt, bankAt } from './trackData.js?v=374';
+import * as tex from './textures.js?v=374';
 import { texSet, triplanar } from './pbr.js?v=b890b6bc';
 import { WX } from './wx.js?v=de2cc821';
 
@@ -423,8 +423,17 @@ export class Track {
     // linee bianche di bordo pista
     const white = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.7 });
     if (!this.city) {
-      g.add(this.ribbon([[E(1, -0.55), 0.012], [E(1, -0.05), 0.012]], null, white));
-      g.add(this.ribbon([[E(-1, 0.05), 0.012], [E(-1, 0.55), 0.012]], null, white));
+      // riga dipinta con i bordi sfumati (texture con trasparenza ai lati, e le sue versioni rimpicciolite per la
+      // distanza): sul telefono, a risoluzione ridotta, i bordi netti della riga diventavano "a dentini"
+      const lc = document.createElement('canvas'); lc.width = 64; lc.height = 4;
+      const lg = lc.getContext('2d'), gr = lg.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, 'rgba(244,244,244,0)'); gr.addColorStop(0.16, 'rgba(244,244,244,1)'); gr.addColorStop(0.84, 'rgba(244,244,244,1)'); gr.addColorStop(1, 'rgba(244,244,244,0)');
+      lg.fillStyle = gr; lg.fillRect(0, 0, 64, 4);
+      const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = aniso; lt.wrapS = THREE.ClampToEdgeWrapping; lt.wrapT = THREE.RepeatWrapping;
+      const lineMat = new THREE.MeshStandardMaterial({ map: lt, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const lL = this.ribbon([[E(1, -0.6), 0.012], [E(1, 0.0), 0.012]], null, lineMat), lR = this.ribbon([[E(-1, 0.0), 0.012], [E(-1, 0.6), 0.012]], null, lineMat);
+      lL.renderOrder = lR.renderOrder = 1;
+      g.add(lL); g.add(lR);
     } else this.cityStreet(aniso);
     // fascia d'erba più scura lungo il bordo pista (come nelle riprese TV)
     if (!this.street && !this.surfTex) {

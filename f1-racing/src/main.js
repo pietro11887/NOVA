@@ -1,47 +1,47 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=373';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=373';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=373';
+import { Track, SURF } from './track.js?v=374';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=374';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=374';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=373';
-import { BakuScenery } from './sceneryBaku.js?v=373';
-import { SpaScenery } from './scenerySpa.js?v=373';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=373';
+import { Scenery, ENV } from './scenery.js?v=374';
+import { BakuScenery } from './sceneryBaku.js?v=374';
+import { SpaScenery } from './scenerySpa.js?v=374';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=374';
 import { loadProps, PROP_NAMES, PIT_MODELS } from './props.js?v=f2335d6b';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=373';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=373';
-import { CarPhysics } from './physics.js?v=373';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=374';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=374';
+import { CarPhysics } from './physics.js?v=374';
 import { Input, PadPlayer, connectedPads } from './input.js?v=f853589c';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=dc133f59';
-import { BakuFx } from './bakuFx.js?v=373';
-import { WallMarks } from './wallMarks.js?v=373';
+import { BakuFx } from './bakuFx.js?v=374';
+import { WallMarks } from './wallMarks.js?v=374';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=373';
-import { Sound } from './audio.js?v=373';
+import { Analysis } from './analysis.js?v=374';
+import { Sound } from './audio.js?v=374';
 import { Particles, SkidMarks, Debris } from './effects.js?v=9fd90567';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=373';
-import { RacingLine } from './racingLine.js?v=373';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=373';
-import { Traffic, LANES } from './traffic.js?v=373';
-import { CityTraffic } from './cityTraffic.js?v=373';
-import { CityLife, mergeStatic } from './cityLife.js?v=373';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=374';
+import { RacingLine } from './racingLine.js?v=374';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=374';
+import { Traffic, LANES } from './traffic.js?v=374';
+import { CityTraffic } from './cityTraffic.js?v=374';
+import { CityLife, mergeStatic } from './cityLife.js?v=374';
 import { WX, WET, bestCompound, wetGrip } from './wx.js?v=de2cc821';
-import { PitLane, PitStop } from './pit.js?v=373';
-import { PitCrew } from './pitCrew.js?v=373';
-import { buildGrassTufts } from './grassTufts.js?v=373';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=373';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=373';
-import { COMPOUNDS } from './physics.js?v=373';
-import { AIDriver } from './ai.js?v=373';
+import { PitLane, PitStop } from './pit.js?v=374';
+import { PitCrew } from './pitCrew.js?v=374';
+import { buildGrassTufts } from './grassTufts.js?v=374';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=374';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=374';
+import { COMPOUNDS } from './physics.js?v=374';
+import { AIDriver } from './ai.js?v=374';
 import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
 import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece, deformSet } from './deform.js?v=ee8deb68';
 import { Haptics, buzz, padRumble } from './haptics.js?v=6bf59ec5';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=373';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=373';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=374';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=374';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -72,11 +72,11 @@ import { cartoonize } from './cartoon.js?v=9c734d90';
 import { Garage } from './garage.js?v=2489f181';
 import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
-import { addLandmarks } from './landmarks.js?v=373';
+import { addLandmarks } from './landmarks.js?v=374';
 import { trackFlagHTML } from './flags.js?v=4a67e688';
-import { openLab, partObject } from './partLab.js?v=373';
+import { openLab, partObject } from './partLab.js?v=374';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=373';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=374';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -334,7 +334,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=373'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=374'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -342,7 +342,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=373`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=374`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -510,7 +510,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v373 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v374 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -1776,11 +1776,17 @@ function updateModel(car, phys, dt) {
   // la carrozzeria si abbassa davanti nelle frenate forti e si siede dietro in accelerazione (come si vede in TV):
   // molla smorzata sulle forze G, così in staccata il muso "picchia" e poi si assesta
   if (dt > 0 && !phys.spec.moto) {
-    const gl = Math.max(-2.6, Math.min(1.2, phys.gLong || 0)), tgt = gl * (gl < 0 ? 0.016 : 0.011);
+    // (solo frenate vere: sotto ~0,5 g quasi niente; la carrozzeria segue la forza media degli ultimi istanti,
+    //  così un tocco di freno non la fa "picchiare", e l'inclinazione massima resta di circa 1,2°)
+    const vs0 = car.visPitch || (car.visPitch = { p: 0, v: 0, g: 0 });
+    if (vs0.g == null) vs0.g = 0;
+    vs0.g += ((phys.gLong || 0) - vs0.g) * Math.min(1, dt * 3);
+    const gl = Math.max(-2.2, Math.min(1.0, vs0.g)), glE = gl < 0 ? Math.min(0, gl + 0.45) : Math.max(0, gl - 0.3);
+    const tgt = glE * (gl < 0 ? 0.012 : 0.007);
     const vs = car.visPitch || (car.visPitch = { p: 0, v: 0 });
     // (a piccoli passi: stabile anche se il telefono va a scatti)
-    for (let k = 0, n = Math.min(40, Math.ceil(Math.min(dt, 0.25) / 0.006)), h = Math.min(dt, 0.25) / n; k < n; k++) { vs.v += ((tgt - vs.p) * 140 - vs.v * 16) * h; vs.p += vs.v * h; }
-    vs.p = Math.max(-0.06, Math.min(0.04, vs.p)); if (!Number.isFinite(vs.p)) { vs.p = 0; vs.v = 0; }
+    for (let k = 0, n = Math.min(40, Math.ceil(Math.min(dt, 0.25) / 0.006)), h = Math.min(dt, 0.25) / n; k < n; k++) { vs.v += ((tgt - vs.p) * 70 - vs.v * 15) * h; vs.p += vs.v * h; }
+    vs.p = Math.max(-0.025, Math.min(0.015, vs.p)); if (!Number.isFinite(vs.p)) { vs.p = 0; vs.v = 0; }
   }
   const vp = car.visPitch ? car.visPitch.p : 0;
   car.body.rotation.set(phys.roll + (Math.random() - 0.5) * vib * 0.6, 0, phys.pitch + vp, 'YZX');
