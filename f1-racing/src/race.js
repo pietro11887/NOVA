@@ -1,12 +1,12 @@
-import { CarPhysics, bounceE } from './physics.js?v=375';
+import { CarPhysics, bounceE } from './physics.js?v=376';
 import { bestCompound, WX } from './wx.js?v=de2cc821';
-import { AIDriver } from './ai.js?v=375';
-import { CAR_SCALE, IZ_K } from './carModel.js?v=375';
-import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=375';
-import { PitStop } from './pit.js?v=375';
-import { PIT, TRACK } from './trackData.js?v=375';
+import { AIDriver } from './ai.js?v=376';
+import { CAR_SCALE, IZ_K } from './carModel.js?v=376';
+import { SPEC, IS_F1, IS_R26 } from './vehicle.js?v=376';
+import { PitStop } from './pit.js?v=376';
+import { PIT, TRACK } from './trackData.js?v=376';
 import { TOW_LEVELS } from './driveMode.js?v=68c3b840';
-import { TEAMS } from './f1Teams.js?v=375';
+import { TEAMS } from './f1Teams.js?v=376';
 
 // Gara contro i bot: griglia, contatti tra vetture, giri, classifica e distacchi.
 

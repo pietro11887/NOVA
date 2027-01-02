@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ROAD_HALF_WIDTH as H } from './trackData.js?v=375';
-import { CAR, CarPhysics } from './physics.js?v=375';
-import { GEOM } from './carModel.js?v=375';
+import { ROAD_HALF_WIDTH as H } from './trackData.js?v=376';
+import { CAR, CarPhysics } from './physics.js?v=376';
+import { GEOM } from './carModel.js?v=376';
 import { ARCADE } from './driveMode.js?v=68c3b840';
-import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=375';
+import { IS_F1, CAR_CLASS, SPEC } from './vehicle.js?v=376';
 
 // linea ideale (colori verde/giallo/rosso): con la F1 è quella vera, al limite della vettura
 // (frenate negli ultimi metri, Eau Rouge in pieno); con la GT resta un po' prudente
@@ -38,6 +38,12 @@ const steerK = (v, arc) => STEER_C * CarPhysics.prototype.maxSteer.call({ arcade
 const FRIC = 1.0;
 const loadMu = v => Math.max(0.62, 1 - LOAD_SENS * K_AERO * v * v / G);
 
+// quanto la traiettoria può andare oltre il limite normale dove c'è un cordolo basso (m): con il margine di 1,6 m
+// il centro della vettura arriva a ~0,4 m dalla riga bianca e la ruota interna sale sul cordolo
+const KERB_ON = 1.2;
+// nelle chicane: fino a dove arriva il cordolo (le ruote interne tutte sopra)
+const CHICANE_KERB = 1.4;
+
 export class RacingLine {
   constructor(track, margin = 1.6, spec = SPEC) {
     this.track = track;
@@ -51,7 +57,10 @@ export class RacingLine {
     const lo = new Float64Array(n), hi = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       // bordi per lato (piste da modello) oppure simmetrici
-      const LL = Math.max(0.6, (S[i].hwL ?? S[i].hw) - margin), LR = Math.max(0.6, (S[i].hwR ?? S[i].hw) - margin);
+      // sui cordoli bassi si sale (come i piloti veri nelle chicane e all'apice: ~60-80 cm di ruota sul cordolo);
+      // sulle "salsicce" (cordoli alti) no
+      const kL = S[i].kerbL && !S[i].sausageL ? KERB_ON : 0, kR = S[i].kerbR && !S[i].sausageR ? KERB_ON : 0;
+      const LL = Math.max(0.6, (S[i].hwL ?? S[i].hw) - margin + kL), LR = Math.max(0.6, (S[i].hwR ?? S[i].hw) - margin + kR);
       const room = 1 / Math.max(1e-4, Math.abs(S[i].curv)) - R_MIN;
       lo[i] = -LR; hi[i] = LL;
       if (S[i].curv > 0) lo[i] = Math.min(LL, Math.max(-LR, -room));
@@ -67,6 +76,25 @@ export class RacingLine {
       return out;
     };
     const loS = smoothBound(lo, Math.max), hiS = smoothBound(hi, Math.min);
+    // chicane (due curve di verso opposto entro ~90 m): i piloti tagliano sui cordoli bassi da tutte e due le parti
+    // per andare più dritti. La levigatura dei bordi, in tratti così corti, toglieva tutto lo spazio dei cordoli:
+    // qui lo si ridà per intero (fino al bordo esterno del cordolo, meno mezza vettura), raccordato in ~20 m
+    const zone = new Float64Array(n);
+    {
+      const chic = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const c = S[i].curv; if (Math.abs(c) < 0.015) continue;
+        for (let j = -45; j <= 45; j++) { const o = S[(i + j + n) % n].curv; if (Math.abs(o) > 0.015 && Math.sign(o) !== Math.sign(c)) { chic[i] = 1; break; } }
+      }
+      const W = 10;
+      for (let i = 0; i < n; i++) { let m = 0; for (let k = -W; k <= W; k++) m = Math.max(m, chic[(i + k + n) % n] * (1 - Math.abs(k) / (W + 1))); zone[i] = m; }
+      for (let i = 0; i < n; i++) {
+        if (!zone[i]) continue;
+        const q = S[i], edgeL = (q.hwL ?? q.hw) + (q.kerbL && !q.sausageL ? CHICANE_KERB : 0) - 1.0, edgeR = (q.hwR ?? q.hw) + (q.kerbR && !q.sausageR ? CHICANE_KERB : 0) - 1.0;
+        hiS[i] = Math.max(hiS[i], hiS[i] + (edgeL - hiS[i]) * zone[i]);
+        loS[i] = Math.min(loS[i], loS[i] - (edgeR + loS[i]) * zone[i]);
+      }
+    }
     for (let i = 0; i < n; i++) if (loS[i] > hiS[i]) { const c = (loS[i] + hiS[i]) / 2; loS[i] = hiS[i] = c; }
 
     // 1) offset laterali: rilassamento verso il punto medio dei vicini (riduce la curvatura),
@@ -86,6 +114,32 @@ export class RacingLine {
           off[i] += (d - off[i]) * 0.35;
           off[i] = Math.max(loS[i], Math.min(hiS[i], off[i]));
         }
+      }
+    }
+    // chicane: la traiettoria si tende come un elastico (ogni punto verso il punto medio dei vicini, cioè la strada
+    // più corta e più dritta) dentro i limiti, cordoli bassi compresi: la "S" si schiaccia sopra i cordoli come fanno i
+    // piloti. Poi due passate leggere a scala corta per togliere gli spigoli sui punti di corda.
+    if (zone.some(z => z > 0)) {
+      const inZ = i => zone[i] > 0 || zone[(i + 15) % n] > 0 || zone[(i - 15 + n) % n] > 0;
+      for (const [span, its] of [[12, 250], [7, 250], [4, 250]]) {
+        for (let it = 0; it < its; it++) for (let i = 0; i < n; i++) {
+          if (!inZ(i)) continue;
+          const a = (i - span + n) % n, b = (i + span) % n;
+          const mx = (px(a) + px(b)) / 2, mz = (pz(a) + pz(b)) / 2;
+          const d = (mx - S[i].x) * S[i].nx + (mz - S[i].z) * S[i].nz;
+          const w = Math.max(zone[i], zone[(i + 15) % n], zone[(i - 15 + n) % n]);
+          off[i] += (d - off[i]) * 0.4 * w;
+          off[i] = Math.max(loS[i], Math.min(hiS[i], off[i]));
+        }
+      }
+      // arrotondamento dei punti di corda (poche passate: abbastanza da allargare il raggio, non da tornare alla S)
+      for (const [span, its] of [[6, 30], [3, 30]]) for (let it = 0; it < its; it++) for (let i = 0; i < n; i++) {
+        if (!inZ(i)) continue;
+        const a2 = (i - 2 * span + n) % n, a1 = (i - span + n) % n, b1 = (i + span) % n, b2 = (i + 2 * span) % n;
+        const mx = (-px(a2) + 4 * px(a1) + 4 * px(b1) - px(b2)) / 6, mz = (-pz(a2) + 4 * pz(a1) + 4 * pz(b1) - pz(b2)) / 6;
+        const d = (mx - S[i].x) * S[i].nx + (mz - S[i].z) * S[i].nz;
+        off[i] += (d - off[i]) * 0.35;
+        off[i] = Math.max(loS[i], Math.min(hiS[i], off[i]));
       }
     }
     // levigatura finale (i bordi sono lisci, quindi resta liscia anche dopo il controllo dei limiti)

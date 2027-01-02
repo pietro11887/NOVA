@@ -1,7 +1,7 @@
-import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=375';
+import { ROAD_HALF_WIDTH as H, PIT } from './trackData.js?v=376';
 import { LINE_GRIP, WX, WET, wetGrip, bestCompound } from './wx.js?v=de2cc821';
-import { CAR } from './physics.js?v=375';
-import { SPEC, IS_F1 } from './vehicle.js?v=375';
+import { CAR } from './physics.js?v=376';
+import { SPEC, IS_F1 } from './vehicle.js?v=376';
 import { ARCADE } from './driveMode.js?v=68c3b840';
 
 // Pilota automatico. La "forza" (1-140: oltre 110 solo ancora più aderenza) cambia davvero il ritmo:
@@ -355,7 +355,9 @@ export class AIDriver {
     let off = this.line.off[j] + this.lane + wob;
     const hwJL = s.hwL ?? s.hw, hwJR = s.hwR ?? s.hw;
     const wideErr = m && m.type === 'wide';                          // l'errore può portare fuori pista
-    off = Math.max(-(wideErr ? hwJR + 3 : hwJR - 1.3), Math.min(wideErr ? hwJL + 3 : hwJL - 1.3, off));
+    // (sui cordoli bassi si può salire con le ruote, come la traiettoria ideale; sulle salsicce no)
+    const kxL = s.kerbL && !s.sausageL ? 1.15 : 0, kxR = s.kerbR && !s.sausageR ? 1.15 : 0;
+    off = Math.max(-(wideErr ? hwJR + 3 : hwJR - 1.3 + kxR), Math.min(wideErr ? hwJL + 3 : hwJL - 1.3 + kxL, off));
     // in entrata di curva non si stringe addosso al giocatore affiancato: il punto verso cui si sterza
     // (più avanti, dove la traiettoria va alla corda) resta a una macchina di distanza da lui.
     // Se non c'è spazio, si alza il piede e si cede.
