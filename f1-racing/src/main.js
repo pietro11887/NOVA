@@ -1,47 +1,47 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Track, SURF } from './track.js?v=376';
-import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=376';
-import { RealScenery, CLIMATES } from './sceneryReal.js?v=376';
+import { Track, SURF } from './track.js?v=377';
+import { ROAD_HALF_WIDTH, KERB_WIDTH, selectTrack, bakuTrack, spaTrack, realTrack, TRACK, PIT } from './trackData.js?v=377';
+import { RealScenery, CLIMATES } from './sceneryReal.js?v=377';
 import { buildTrackDetail } from './trackDetail.js?v=557c776b';
-import { Scenery, ENV } from './scenery.js?v=376';
-import { BakuScenery } from './sceneryBaku.js?v=376';
-import { SpaScenery } from './scenerySpa.js?v=376';
-import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=376';
+import { Scenery, ENV } from './scenery.js?v=377';
+import { BakuScenery } from './sceneryBaku.js?v=377';
+import { SpaScenery } from './scenerySpa.js?v=377';
+import { createCar, mergeCar, GEOM, CAR_SCALE } from './carModel.js?v=377';
 import { loadProps, PROP_NAMES, PIT_MODELS } from './props.js?v=f2335d6b';
-import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=376';
-import { SafetyCar, CAR_LEN } from './safetyCar.js?v=376';
-import { CarPhysics } from './physics.js?v=376';
+import { loadGT, createGT, gtReady, loadKind, hasKind, loadF1Team, hasF1Team, loadInterior, attachInterior, updateArms, GT_VARIANTS, GT3_ALL, HY_VARIANTS, gridVariants, loadVariant, interiorKind, hasInterior, POPUP_DOWN } from './gtModel.js?v=377';
+import { SafetyCar, CAR_LEN } from './safetyCar.js?v=377';
+import { CarPhysics } from './physics.js?v=377';
 import { Input, PadPlayer, connectedPads } from './input.js?v=f853589c';
 import { PadNav } from './padNav.js?v=9131f548';
 import { Post } from './post.js?v=dc133f59';
-import { BakuFx } from './bakuFx.js?v=376';
-import { WallMarks } from './wallMarks.js?v=376';
+import { BakuFx } from './bakuFx.js?v=377';
+import { WallMarks } from './wallMarks.js?v=377';
 import { FB_EVERY, FB_KEEP, snapRace, restoreRace } from './flashback.js?v=d58abba2';
 import { Recorder, Replay, HZ as REPLAY_HZ, saveReplay, loadReplay } from './replay.js?v=e015a777';
 import { BlackBox } from './blackbox.js?v=cd9bd544';
-import { Analysis } from './analysis.js?v=376';
-import { Sound } from './audio.js?v=376';
+import { Analysis } from './analysis.js?v=377';
+import { Sound } from './audio.js?v=377';
 import { Particles, SkidMarks, Debris } from './effects.js?v=9fd90567';
-import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=376';
-import { RacingLine } from './racingLine.js?v=376';
-import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=376';
-import { Traffic, LANES } from './traffic.js?v=376';
-import { CityTraffic } from './cityTraffic.js?v=376';
-import { CityLife, mergeStatic } from './cityLife.js?v=376';
+import { Rain, sprayFor, addRainLight, blinkRainLights, Lightning, wetifyMaterials, wetK } from './rain.js?v=377';
+import { RacingLine } from './racingLine.js?v=377';
+import { Race, DRIVERS, GT_PLAYER_BOX } from './race.js?v=377';
+import { Traffic, LANES } from './traffic.js?v=377';
+import { CityTraffic } from './cityTraffic.js?v=377';
+import { CityLife, mergeStatic } from './cityLife.js?v=377';
 import { WX, WET, bestCompound, wetGrip } from './wx.js?v=de2cc821';
-import { PitLane, PitStop } from './pit.js?v=376';
-import { PitCrew } from './pitCrew.js?v=376';
-import { buildGrassTufts } from './grassTufts.js?v=376';
-import { Online, NET_VER, MAX_GUESTS } from './online.js?v=376';
-import { Friends, cleanId, cleanName, userName } from './friends.js?v=376';
-import { COMPOUNDS } from './physics.js?v=376';
-import { AIDriver } from './ai.js?v=376';
+import { PitLane, PitStop } from './pit.js?v=377';
+import { PitCrew } from './pitCrew.js?v=377';
+import { buildGrassTufts } from './grassTufts.js?v=377';
+import { Online, NET_VER, MAX_GUESTS } from './online.js?v=377';
+import { Friends, cleanId, cleanName, userName } from './friends.js?v=377';
+import { COMPOUNDS } from './physics.js?v=377';
+import { AIDriver } from './ai.js?v=377';
 import { openCompare, simulateRefLap } from './lapCompare.js?v=9d68977f';
 import { deformHit, deformFlush, deformReset, deformAmount, deformAt, splitPiece, deformSet } from './deform.js?v=ee8deb68';
 import { Haptics, buzz, padRumble } from './haptics.js?v=6bf59ec5';
-import { TRACKS, outlinePath } from './tracks/catalog.js?v=376';
-import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=376';
+import { TRACKS, outlinePath } from './tracks/catalog.js?v=377';
+import { CAR_CLASS, IS_F1, IS_R26, IS_MP45, IS_KART, IS_MOTO, IS_INDY, IS_NASCAR, IS_HYPER, IS_ROAD, ROAD_CLS, ROAD_DB, CLASSIC, CLASSICS, SPEC, SPECS } from './vehicle.js?v=377';
 // chiave dei record/campionati per categoria ('' GT3, '.f1' F1 2026, '.r26' macchine speciali)
 // kart e NASCAR: categorie a sé con i loro colori (KART_LIVERIES / NASCAR_LIVERIES)
 const XCLS = IS_KART || IS_MOTO || IS_INDY || IS_NASCAR || IS_ROAD;
@@ -72,11 +72,11 @@ import { cartoonize } from './cartoon.js?v=9c734d90';
 import { Garage } from './garage.js?v=2489f181';
 import { addNightLights, nightShading } from './nightLights.js?v=82966c28';
 import { PUBLIC, pubText, pubPage } from './edition.js?v=f01fe25a';
-import { addLandmarks } from './landmarks.js?v=376';
+import { addLandmarks } from './landmarks.js?v=377';
 import { trackFlagHTML } from './flags.js?v=4a67e688';
-import { openLab, partObject } from './partLab.js?v=376';
+import { openLab, partObject } from './partLab.js?v=377';
 import { PodiumStage } from './podium3d.js?v=3db5a117';
-import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=376';
+import { TEAMS, TEAMS_2026, SEASONS, kindOfTeam, teamById, f1Grid, loadLiveryMaps } from './f1Teams.js?v=377';
 
 // ---------------------------------------------------------------- utilità
 const $ = id => document.getElementById(id);
@@ -334,7 +334,7 @@ const sunTmp = new THREE.Vector3(), sunU = new THREE.Vector3(), sunV = new THREE
 // pista scelta: i dati di Baku (OpenStreetMap) si caricano solo se servono
 let CITY = null;      // Nova City (guida libera): città inventata, si guida ovunque (city.js)
 if (settings.track === 'citta') {
-  try { CITY = await import('./city.js?v=376'); selectTrack(CITY.cityTrackDef()); }
+  try { CITY = await import('./city.js?v=377'); selectTrack(CITY.cityTrackDef()); }
   catch (e) { console.warn('città non caricata', e); CITY = null; settings.track = 'nova'; }
 } else if (settings.track === 'baku') {
   try { const mod = await import('./tracks/bakuData.js?v=9d35ef21'); selectTrack(bakuTrack(mod.default)); }
@@ -342,7 +342,7 @@ if (settings.track === 'citta') {
 } else if (TRACKS.find(t => t.id === settings.track && t.real)) {
   // circuito vero del calendario (fabbrica di piste)
   const meta = TRACKS.find(t => t.id === settings.track);
-  try { const mod = await import(`./tracks/${meta.id}Data.js?v=376`); selectTrack(realTrack(meta, mod.default)); }
+  try { const mod = await import(`./tracks/${meta.id}Data.js?v=377`); selectTrack(realTrack(meta, mod.default)); }
   catch (e) { console.warn('circuito non caricato', meta.id, e); settings.track = 'nova'; }
 } else if (settings.track === 'spa') {
   // Spa: tracciato, terreno, boschi ed edifici veri (OpenStreetMap + modello del terreno)
@@ -510,7 +510,7 @@ function debugTick(now) {
   const gl = renderer.getContext(), I = renderer.info;
   let px = '?';
   try { const b = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); px = [...b].join(','); } catch (e) { px = 'err'; }
-  dbgBox.textContent = `v376 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
+  dbgBox.textContent = `v377 ${mode} fps ${fps.toFixed(0)} q ${settings.quality} tod ${settings.tod || 'day'} post ${!!post}\n`
     + `lost ${gl.isContextLost()} gl2 ${renderer.capabilities.isWebGL2} buf ${gl.drawingBufferWidth}x${gl.drawingBufferHeight} canvas ${canvas.clientWidth}x${canvas.clientHeight}\n`
     + `calls ${I.render.calls} tris ${I.render.triangles} prog ${I.programs ? I.programs.length : '?'} geo ${I.memory.geometries} tex ${I.memory.textures} exp ${renderer.toneMappingExposure.toFixed(2)} px ${px}\n`
     + `grafica livello ${GOV.lvl}/${GOV_MAX} gpu ${(GOV.gpu || '?').slice(0, 60)}\n`
@@ -5466,7 +5466,19 @@ const tmpAudio = new THREE.Vector3();
 // Mentre sei nel menu i bot corrono davvero sul circuito e la regia li riprende come in TV:
 // inquadrature da dietro, di lato, da bordo pista con il teleobiettivo, dall'elicottero.
 var attract = null;
+// video del menu: sul titolo e sul menu a riquadri c'è il video (gare registrate), quindi la gara dei bot dal vivo
+// sullo sfondo non serve (risparmia batteria); se il video non va, si torna alla gara dal vivo
+const menuVidOK = () => !!$('menuVid') && !document.documentElement.classList.contains('noVid');
+function menuVideoTick() {
+  const on = mode === 'menu' && menuVidOK() && (!$('menuTitle').classList.contains('hidden') || !$('menuHome').classList.contains('hidden'));
+  if (on === !!menuVideoTick.on) return;
+  menuVideoTick.on = on;
+  document.body.classList.toggle('menuVideo', on);
+  const v = $('menuVid'); if (!v) return;
+  if (on) { if (window.__menuVidPlay) window.__menuVidPlay(); } else v.pause();
+}
 function startAttract() {
+  if (menuVidOK() && mode === 'menu') return;
   if (!gtReady() || mode !== 'menu') return;
   clearRace();
   resetSession();
@@ -6447,6 +6459,7 @@ $('wpClose').addEventListener('click', () => $('wheelPair').classList.add('hidde
 let lastT = performance.now(), motoSt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  menuVideoTick();
   let dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   let inp = input.update(dt);
@@ -6803,6 +6816,7 @@ Promise.all([fontsReady, gtLoad]).then(() => requestAnimationFrame(() => setTime
   refreshDriveMode();
   checkOrientation();
   $('loading').classList.add('hidden');
+  document.documentElement.classList.remove('vidBoot');     // (gioco pronto: il titolo col video diventa "tocca per iniziare")
   // dopo il cambio di circuito si riprende dal punto del menu in cui si era
   let next = null;
   try { next = sessionStorage.getItem('novaf1.next'); sessionStorage.removeItem('novaf1.next'); } catch (e) { /* niente */ }

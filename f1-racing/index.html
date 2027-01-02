@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=376">
+<link rel="stylesheet" href="style.css?v=377">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -133,7 +133,10 @@
 </div>
 
 <div id="menu" class="overlay menuScreen">
+  <!-- video del menu: parte subito all'apertura (gare registrate dal gioco), il gioco intanto si carica dietro -->
+  <video id="menuVid" muted playsinline preload="auto" poster="assets/video/poster.jpg"></video>
   <div id="menuFade"></div>
+  <div id="bootLoad"><i></i><span>CARICAMENTO</span></div>
 
   <!-- schermata del titolo (come all'avvio di F1 25): gara dei bot sullo sfondo, "premi un tasto" -->
   <div class="menuPage hidden" id="menuTitle">
@@ -165,7 +168,7 @@
       <button class="row" id="garageBtn" style="--c:#e9edf2"><i class="stripe"></i><span class="rT"><b>Garage</b><small>Tutte le vetture e le moto, da vicino</small></span></button>
       <button class="row" id="settingsTile" style="--c:#6b7280"><i class="stripe"></i><span class="rT"><b>Impostazioni</b><small>Comandi, telecamera, grafica e audio</small></span></button>
     </nav>
-    <div class="navMini homeMini"><button id="friendsBtn">👥 Amici <b id="frBadge" class="frBadge hidden"></b></button><button id="recordsBtn">🏆 Record</button><button id="wheelBtn" class="deskWheel">🎮 Volante telefono</button><button id="helpBtn">Comandi</button><button id="creditsBtn">Crediti</button><button id="fsBtn" class="touchOnly">Schermo intero</button><span class="ver">v376</span></div>
+    <div class="navMini homeMini"><button id="friendsBtn">👥 Amici <b id="frBadge" class="frBadge hidden"></b></button><button id="recordsBtn">🏆 Record</button><button id="wheelBtn" class="deskWheel">🎮 Volante telefono</button><button id="helpBtn">Comandi</button><button id="creditsBtn">Crediti</button><button id="fsBtn" class="touchOnly">Schermo intero</button><span class="ver">v377</span></div>
     <div class="liveTag" id="liveTag"><i></i><span id="liveText">IN PISTA</span></div>
   </div>
 
@@ -469,6 +472,22 @@
 <!-- presentazione del circuito prima della partenza -->
 <div id="introCard" class="hidden"><div class="icBox"><span class="icKind" id="icKind">GRAN PREMIO</span><b id="icName"></b><small id="icInfo"></small></div><button id="introSkip">SALTA ›</button></div>
 
-<script type="module" src="src/main.js?v=376"></script>
+<script>
+// video del menu: si sceglie e parte prima ancora che arrivi il gioco (che è grosso); alla fine di una clip parte la successiva
+(function () {
+  var next = null; try { next = sessionStorage.getItem('novaf1.next'); } catch (e) { /* niente */ }
+  if (!next) document.documentElement.classList.add('vidBoot');
+  var v = document.getElementById('menuVid'); if (!v) return;
+  var L = ['menu_gt3', 'menu_f1', 'menu_moto', 'menu_rally'].map(function (n) { return 'assets/video/' + n + '.mp4'; });
+  var k = Math.floor(Math.random() * L.length), fails = 0;
+  function play() { var p = v.play(); if (p && p.catch) p.catch(function () { /* autoplay bloccato: resta il primo fotogramma */ }); }
+  function nx() { v.src = L[k % L.length]; k++; play(); }
+  v.addEventListener('ended', nx);
+  v.addEventListener('error', function () { if (++fails >= 2) document.documentElement.classList.add('noVid'); else nx(); });
+  window.__menuVidPlay = play;
+  nx();
+})();
+</script>
+<script type="module" src="src/main.js?v=377"></script>
 </body>
 </html>
